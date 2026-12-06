@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações']};
+const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações','Ciclo'],prunings:['Área','Ciclo','Data de poda']};
 const roles=['Administrador','Operador','Consulta'];
-const labels={products:'Produtos',areas:'Áreas',apps:'Aplicações'};
+const labels={products:'Produtos',areas:'Áreas',apps:'Aplicações',prunings:'Podas'};
 const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
 const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
 async function hash(pass,salt){
@@ -48,8 +48,15 @@ async function api(req,db,secure){
  if(!post)return out((await q('SELECT id,data,version FROM '+action+' ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})));
  if(me.role===roles[2])fail('Seu perfil permite apenas consulta.',403);
  const d=b.data;if(!Array.isArray(d)||d.length!==fields[action].length||d.some(v=>v!=null&&!['number','string'].includes(typeof v)||String(v??'').length>4000)||!String(d[0]??'').trim())fail('Revise os campos obrigatórios.');
+ if(action==='prunings'){
+ if(!Number.isSafeInteger(Number(d[0]))||Number(d[0])<1)fail('Selecione uma área cadastrada.');d[0]=String(Number(d[0]));
+ if(!/^\d{4}\.[12]$/.test(String(d[1]))||!dateOK(d[2]))fail('Informe um ciclo válido e a data de poda.');
+ if(!await q('SELECT id FROM areas WHERE id=?',d[0]).first())fail('Selecione uma área cadastrada.');
+ if(b.id){const old=await q('SELECT data FROM prunings WHERE id=?',b.id).first();if(!old)fail('Poda inexistente.');const previous=JSON.parse(old.data);if(String(previous[0])!==String(d[0])||previous[1]!==d[1])fail('Área e ciclo da poda não podem ser alterados.');}
+ }
  if(action==='areas'&&(!d[1]||!d[3]||!(Number(d[2])>0)||(d[4]&&!dateOK(d[4]))))fail('Revise os dados da área.');
  if(action==='apps'){
+ if(!/^\d{4}\.[12]$/.test(String(d[5])))fail('Selecione o ciclo da aplicação.');
  if(!dateOK(d[0])||!d[3])fail('Informe a data e o responsável.');
  if(!await q('SELECT id FROM areas WHERE id=?',d[1]).first()||!await q('SELECT id FROM products WHERE id=?',d[2]).first())fail('Selecione área e produto cadastrados.')
  }

@@ -36,7 +36,7 @@ export function createDatabase(pool){
    });
   },
   async insertRecord(table,data,actor){
-   if(!['products','areas','apps'].includes(table))throw new Error('Cadastro inválido.');
+   if(!['products','areas','apps','prunings'].includes(table))throw new Error('Cadastro inválido.');
    return transaction(async client=>{
     // Serialize allocation so failed or concurrent inserts do not skip codes.
     await client.query('LOCK TABLE '+table+' IN EXCLUSIVE MODE');
@@ -57,6 +57,17 @@ export function createDatabase(pool){
       }
      }
      await client.query('INSERT INTO migrations VALUES(1)');
+    }
+    const cyclesApplied=await client.query('SELECT id FROM migrations WHERE id=2');
+    if(!cyclesApplied.rowCount){
+     // Existing dates belong to the documented 2027.1 schedule, even in 2026.
+     await client.query(`INSERT INTO prunings(id,data,actor)
+      SELECT id,jsonb_build_array(id::text,'2027.1',data::jsonb->>4)::text,'Migração de ciclos'
+      FROM areas WHERE COALESCE(data::jsonb->>4,'')<>''`);
+     // Do not guess the cycle of existing applications.
+     await client.query(`UPDATE apps SET data=(data::jsonb || '[""]'::jsonb)::text,
+      actor='Migração de ciclos',version=version+1 WHERE jsonb_array_length(data::jsonb)=5`);
+     await client.query('INSERT INTO migrations VALUES(2)');
     }
     const admins=await client.query('SELECT id FROM users LIMIT 1');
     if(!admins.rowCount){

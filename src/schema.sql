@@ -53,3 +53,18 @@ CREATE TRIGGER audit_areas AFTER INSERT OR UPDATE ON areas
 DROP TRIGGER IF EXISTS audit_apps ON apps;
 CREATE TRIGGER audit_apps AFTER INSERT OR UPDATE ON apps
  FOR EACH ROW EXECUTE FUNCTION audit_record('Aplicações');
+
+-- A separate record per area/cycle preserves all previous seasons.
+CREATE TABLE IF NOT EXISTS prunings (
+ id integer PRIMARY KEY,
+ data text NOT NULL CHECK(jsonb_array_length(data::jsonb)=3)
+   CHECK((data::jsonb->>1) ~ '^[0-9]{4}\.[12]$'),
+ actor text, version integer NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS pruning_area_cycle
+ ON prunings ((data::jsonb->>0),(data::jsonb->>1));
+DROP TRIGGER IF EXISTS audit_prunings ON prunings;
+CREATE TRIGGER audit_prunings AFTER INSERT OR UPDATE ON prunings
+ FOR EACH ROW EXECUTE FUNCTION audit_record('Podas');
+ALTER TABLE apps DROP CONSTRAINT IF EXISTS apps_data_check;
+ALTER TABLE apps ADD CONSTRAINT apps_data_check CHECK(jsonb_array_length(data::jsonb) IN (5,6));
