@@ -1,0 +1,162 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UAL | Portal Fitossanitário</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f3;color:#192f26;font:16px/1.45 "Segoe UI",Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid #c9d8cc;background:white;color:#173c2c;border-radius:7px;padding:9px 14px;font-weight:600}button:hover{background:#e3f2e6}button:disabled{opacity:.45;cursor:default}.primary{background:#08683c;color:white;border-color:#08683c}.primary:hover{background:#09542f}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.045em}h2{font-size:21px;letter-spacing:-.025em}small,.muted{color:#567263}small{font-size:14px}.frame{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}aside{background:#112f24;color:#fff;padding:26px 16px;display:flex;flex-direction:column;gap:7px}aside img{width:104px;border-radius:9px;display:block;margin:0 10px 20px}aside small{margin:16px 12px 3px;color:#a8c9b6}aside button{text-align:left;color:#e5f3e9;background:none;border-color:transparent}aside button:hover,aside button.active{background:#275640;color:white}.account{margin-top:auto;padding-top:30px}.top{background:white;border-bottom:1px solid #d7e3d9;padding:17px 4%;display:flex;justify-content:space-between;gap:8px}.content{padding:32px 4%}.hero{background:#174832;color:white;padding:32px;border-radius:15px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;right:-25px;top:-100px;width:34%;height:380px;transform:rotate(28deg);background:repeating-linear-gradient(to right,transparent 0 13px,#ffffff17 14px 16px);pointer-events:none}.hero small{color:#cde5d5}.hero button{margin-top:16px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}.card,.panel,dialog,.login{background:white;border:1px solid #d8e4da;border-radius:12px}.card{padding:19px;text-align:left}.card b{display:block;font-size:30px;color:#124d32}.panel{margin-top:22px;overflow:hidden}.bar,.foot,.heading{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.bar,.foot{padding:16px 20px}.bar input{max-width:300px}.scroll{overflow:auto}table{border-collapse:collapse;width:auto;font-size:14px}td,th{text-align:left;padding:12px 15px;border-top:1px solid #e1eae2;white-space:nowrap}th{background:#eff5f0;color:#3a5946}td button{padding:4px 9px}.foot{border-top:1px solid #e1eae2}.empty{padding:30px;color:#617569}.login{width:min(430px,94%);margin:8vh auto;padding:32px;border-top:4px solid #158047}.login img{width:125px}.login h1{margin:16px 0}.login button{width:100%;margin-top:16px}label{display:grid;gap:5px;font-size:14px;font-weight:600;margin:9px 0}input,select,textarea{width:100%;background:white;border:1px solid #adc3b3;padding:9px 10px;border-radius:6px;min-width:0;color:#182e22}dialog{width:min(760px,95vw);max-height:88vh;color:inherit;padding:24px}dialog::backdrop{background:#0a231a88}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.error{color:#a12528;font-weight:600;margin-top:8px}.badge{background:#e5f1e6;color:#215e36;border-radius:20px;padding:3px 10px}details{white-space:normal;min-width:130px}pre{white-space:pre-wrap}.titleline{border-left:4px solid #bb3136;padding-left:12px}.actions{display:flex;gap:8px}.login small{display:block} @media(max-width:780px){.frame{display:block}aside{flex-direction:row;align-items:center;overflow:auto;padding:8px;position:sticky;top:0;z-index:2}aside img{width:50px;margin:0}aside button{white-space:nowrap}aside small,.account{display:none}.content{padding:16px}.cards{gap:6px}.card{padding:10px;font-size:14px}.hero{padding:22px}.top{font-size:14px}.grid{grid-template-columns:1fr}.bar{padding:12px}.bar input{max-width:100%}}
+/* Medidas do portal comercial adaptadas à marca UAL */
+body{background:#f4f6f9;color:#202a35}
+.frame{grid-template-columns:198px minmax(0,1fr)}
+aside{height:100dvh;position:sticky;top:0;padding:0 7px 10px;gap:0;background:#112f24;overflow-y:auto;font-family:Arial,sans-serif}
+.brand{height:72px;min-height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff20}
+.brand img{max-width:150px;max-height:62px;width:auto;margin:0 8px;border-radius:5px}
+.brand button{padding:0;width:25px;height:25px;text-align:center;font-size:22px}
+aside nav{padding-top:10px}aside nav>button,aside summary{width:100%;min-height:42px;padding:9px 8px;font-size:14px;font-weight:600;border-radius:6px}
+aside details{min-width:0;border-bottom:1px solid #ffffff20}
+aside summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none}
+aside summary::after{content:'⌄'}aside details[open]>summary::after{transform:rotate(180deg)}
+aside summary:hover{background:#275640}
+.branch{margin:0 0 8px 12px;padding-left:8px;border-left:1px solid #62816e}
+.branch button,.branch summary{font:500 12px/18px Arial,sans-serif;padding:4px 3px;min-height:28px;width:100%;border-radius:7px}
+.branch details{border:0}
+.account{border-top:1px solid #ffffff20;padding:12px 4px 0;margin-top:auto}
+.account strong{display:block;font-size:11px}.account small{display:block;font-size:11px;margin:0;color:#b7d8c4}
+.account button{font-size:12px;padding:5px}
+.top{height:72px;padding:12px 16px;align-items:center;gap:18px}.top strong{font-size:21px;line-height:23.1px}.top span{font-size:14px}
+.content{padding:24px 20px}h1{font-size:28px;letter-spacing:-.025em}.panel{border-radius:10px}
+table{font:13px/18px Arial,sans-serif}td,th{padding:1px 5px;height:22px;text-align:center;vertical-align:middle;border:1px solid #dbe3ec}th{background:#d9d9d9;color:#202a35}tbody tr:nth-child(even){background:#f5f7f9}td button{height:20px;padding:0 6px;font:12px Arial,sans-serif;background:#e2e2e2;border-radius:4px}
+.bar{padding:12px;gap:10px}.bar input{max-width:none;flex:1;min-width:180px;height:40px;border-radius:10px}
+.reopen{display:none}.collapsed{grid-template-columns:minmax(0,1fr)}.collapsed aside{display:none}.collapsed .reopen{display:block;position:fixed;left:0;top:85px;z-index:5;width:25px;height:44px;padding:0;border:0;border-radius:0 6px 6px 0;background:#112f24;color:white}.collapsed .content{padding-left:34px}
+@media(max-width:780px){.frame{display:block}aside{position:relative;height:auto;display:block;padding:0 7px 10px}aside nav{display:block}.brand{height:72px}.brand img{width:auto}.account{display:block;padding-top:8px;margin-top:10px}.account small{display:block}.top{height:72px}.content{padding:16px 10px}.heading{gap:10px}.bar{flex-wrap:wrap}.bar input{flex-basis:100%}.collapsed .content{padding-left:30px}}
+
+main,.content,.panel{min-width:0;max-width:100%}
+.scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.scroll table{display:inline-table;vertical-align:top;width:auto;min-width:0;max-width:none;table-layout:auto}
+td,th{width:auto;max-width:none}
+.scroll details{min-width:0}
+.scroll pre{white-space:pre;max-width:none}
+td,th{white-space:nowrap;padding:3px 8px;border-color:#cbded0}
+th{background:#d8e9dc}tbody tr:nth-child(even){background:#eef6f0}tbody tr:hover{background:#e0eee3}
+input,select,textarea{background:#f0f7f2;border-color:#aac9b3}input:focus,select:focus,textarea:focus{outline:2px solid #258052;outline-offset:1px;background:white}
+.account{display:flex;align-items:center;gap:8px;padding:10px 3px}
+.avatar{display:flex;align-items:center;justify-content:center;background:#a42b3b;border-radius:50%;width:34px;height:34px;flex-shrink:0;font-size:12px;font-weight:bold}
+.account .identity{padding:0;text-align:left;flex:1;min-width:0}.account strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account .identity small{font-size:10px;margin:2px 0 0}.account .exit{font-size:22px;padding:3px;width:30px}
+dialog.product-dialog{width:min(1320px,96vw);max-height:94dvh;padding:20px 24px}
+.product-dialog .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 16px}
+.product-dialog label{margin:6px 0}.product-dialog .wide{grid-column:span 2}.product-dialog .grid>p{grid-column:1/-1}.product-dialog .grid>span{display:none}
+.product-dialog .foot{padding:12px 0 0;margin-top:12px}
+@media(max-width:1000px){.product-dialog .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.product-dialog .grid{grid-template-columns:repeat(2,minmax(0,1fr))}dialog.product-dialog{padding:16px}}
+@media(max-width:460px){.product-dialog .grid{grid-template-columns:1fr}.product-dialog .wide{grid-column:auto}}
+.top-scroll{width:100%;height:20px;overflow-x:scroll;overflow-y:hidden;background:#eef6f0;overscroll-behavior-x:contain}
+.top-scroll[hidden]{display:none}
+.top-scroll>div{height:1px}
+.top-scroll:focus-visible{outline:2px solid #258052;outline-offset:-2px}
+</style><div id="root"></div><dialog id="modal"></dialog><script>function exportXlsx(title,rows){
+ const enc=new TextEncoder(),xml=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const ns='http://schemas.openxmlformats.org/',main=ns+'spreadsheetml/2006/main',rel=ns+'package/2006/relationships',doc=ns+'officeDocument/2006/relationships';
+ const sheet=rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{const ref=String.fromCharCode(65+j)+(i+1);return typeof v==='number'?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xml(v)+'</t></is></c>'}).join('')+'</row>').join('');
+ const files={'[Content_Types].xml':'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+ '_rels/.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+doc+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+ 'xl/workbook.xml':'<workbook xmlns="'+main+'" xmlns:r="'+doc+'"><sheets><sheet name="'+xml(title)+'" sheetId="1" r:id="r1"/></sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+rel+'"><Relationship Id="r1" Type="'+doc+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+ 'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+main+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>'+rows[0].map((_,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+Math.min(60,Math.max(14,...rows.slice(0,150).map(r=>String(r[j]??'').length+2)))+'" customWidth="1"/>').join('')+'</cols><sheetData>'+sheet+'</sheetData></worksheet>'};
+ const parts=[],central=[];let pos=0;
+ const pack=(size,fields)=>{let arr=new Uint8Array(size),v=new DataView(arr.buffer);for(const [i,n,num] of fields)v[n===4?'setUint32':'setUint16'](i,num,true);return arr};
+ for(const [path,s] of Object.entries(files)){
+ const name=enc.encode(path),data=enc.encode(s);let crc=-1;for(const b of data){crc^=b;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}crc=(~crc)>>>0;
+ const local=pack(30,[[0,4,0x04034b50],[4,2,20],[14,4,crc],[18,4,data.length],[22,4,data.length],[26,2,name.length]]);
+ central.push(pack(46,[[0,4,0x02014b50],[4,2,20],[6,2,20],[16,4,crc],[20,4,data.length],[24,4,data.length],[28,2,name.length],[42,4,pos]]),name);
+ parts.push(local,name,data);pos+=30+name.length+data.length}
+ const count=central.length/2,end=pack(22,[[0,4,0x06054b50],[8,2,count],[10,2,count],[12,4,central.reduce((n,a)=>n+a.length,0)],[16,4,pos]]);
+ const url=URL.createObjectURL(new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='UAL - '+title+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+
+</script><script>const $=s=>document.querySelector(s),root=$('#root'),modal=$('#modal'),logo='/logo.jpg';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const titles={home:'Dashboard',areas:'Áreas',products:'Produtos',apps:'Fitossanitário',users:'Usuários',audit:'Log de alterações'};
+let me,fields,db={},view='home',term='',page=0;
+const code=n=>String(n).padStart(4,'0'),fmt=v=>typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:8}):v??'',date=s=>s?s.split('-').reverse().join('/'):'A conferir';
+async function api(path,body){const opts=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};const r=await fetch('/api/'+path,opts),d=await r.json();if(!r.ok)throw Error(d.error||'Falha na conexão.');return d}
+async function boot(){const s=await api('session');me=s.me;fields=s.fields;if(!me){root.innerHTML='<form class="login"><img src="'+logo+'" alt="UAL — Uruás Agrícola"><small>Portal UAL · Fitossanitário</small><h1>'+(s.setup?'Primeiro acesso':'Entrar no portal')+'</h1>'+(s.setup?'<p>Crie o acesso do administrador da Uruás Agrícola.</p>':'')+'<label>Usuário<input name="name" required maxlength="100" autocomplete="username"></label><label>Senha<input name="pass" type="password" autocomplete="'+(s.setup?'new-password':'current-password')+'" '+(s.setup?'minlength="8" placeholder="Mínimo de 8 caracteres"':'')+' required></label><p class="error" role="alert"></p><button class="primary">'+(s.setup?'Criar administrador':'Entrar')+'</button></form>';bindForm($('.login'),async b=>{await api(s.setup?'setup':'login',b);await boot()});return}await navigate('home')}
+function bindForm(form,handler){form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit],button.primary');btn.disabled=true;try{await handler(Object.fromEntries(new FormData(form)))}catch(err){form.querySelector('.error').textContent=err.message}finally{btn.disabled=false}}}
+async function navigate(next){view=next;term='';page=0;const keys=['products','areas','apps',...(['users','audit'].includes(view)?[view]:[])];await Promise.all(keys.map(async k=>db[k]=await api(k)));shell()}
+function nav(k){return '<button data-go="'+k+'" class="'+(k===view?'active':'')+'">'+titles[k]+'</button>'}
+let collapsed=false;
+let tableObserver;
+function group(label,content,open=false,name='main'){return '<details name="'+name+'" '+(open?'open':'')+'><summary>'+label+'</summary><div class="branch">'+content+'</div></details>'}
+function shell(){
+ tableObserver?.disconnect();
+ const field=['areas','products','apps'].includes(view),admin=['users','audit'].includes(view);
+ root.innerHTML='<div class="frame '+(collapsed?'collapsed':'')+'"><button class="reopen" data-act="sidebar" aria-label="Abrir menu">☰</button><aside><div class="brand"><img src="'+logo+'" alt="UAL"><button data-act="sidebar" aria-label="Recolher menu">×</button></div><nav>'+nav('home')+group('Campo',group('Cadastro',nav('products')+nav('areas'),['areas','products'].includes(view),'campo')+group('Produção',nav('apps'),view==='apps','campo'),field)+(me.role==='Administrador'?group('Usuários e permissões',nav('users')+nav('audit'),admin):'')+'</nav><div class="account"><span class="avatar">'+esc(me.name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())+'</span><button class="identity" data-act="password" title="Trocar minha senha"><strong>'+esc(me.name)+'</strong><small>'+esc(me.role)+'</small></button><button class="exit" data-act="logout" aria-label="Sair do portal" title="Sair">⏻</button></div></aside><main><header class="top"><strong>Portal UAL</strong><span>Uruás Agrícola Ltda.</span></header><div class="content" id="content"></div></main></div>';
+ if(view==='home')home();else list()
+}
+function breadcrumb(){return ['areas','products'].includes(view)?'Campo / Cadastro / '+titles[view]:view==='apps'?'Campo / Produção / Fitossanitário':'Administração / '+titles[view]}
+function home(){const ha=db.areas.reduce((n,r)=>n+Number(r.data[2]||0),0),pending=db.areas.filter(r=>!r.data[4]).length;
+ $('#content').innerHTML='<section class="hero"><small>Portal UAL / Operação agrícola</small><h1>Fitossanitário</h1><p>Gestão de áreas, produtos e aplicações.</p><button data-go="apps">Abrir controle de aplicações</button></section><div class="cards">'+[['areas',db.areas.length,'Áreas cadastradas'],['products',db.products.length,'Registros de produtos'],['apps',db.apps.length,'Aplicações registradas']].map(([k,v,l])=>'<button class="card" data-go="'+k+'">'+l+'<b>'+v+'</b></button>').join('')+'</div><section class="panel"><div class="bar"><div><h2>Áreas por variedade</h2><small>'+fmt(ha)+' ha cadastrados</small></div><button data-go="areas">Consultar áreas</button></div><div class="scroll"><table><thead><tr><th>Variedade</th><th>Válvulas</th><th>Área total (ha)</th></tr></thead><tbody>'+Object.entries(db.areas.reduce((a,r)=>{const k=r.data[3];const x=a[k]??=[0,0];x[0]++;x[1]+=Number(r.data[2]);return a},Object.create(null))).map(([k,[n,h]])=>'<tr><td>'+esc(k)+'</td><td>'+n+'</td><td>'+fmt(h)+'</td></tr>').join('')+'</tbody></table></div></section>'+(pending?'<p class="muted" style="margin-top:12px">'+pending+' áreas com data de poda a conferir.</p>':'')}
+const caption=v=>({products:'Cadastro de produtos',areas:'Cadastro de áreas',apps:'Fitossanitário',users:'Usuários e permissões',audit:'Log de alterações'}[v]);
+function areaName(id){const d=db.areas.find(r=>r.id==id)?.data;return d?'Latada '+d[0]+' · '+d[1]+' · '+d[3]:''}
+function prodName(id){const r=db.products.find(r=>r.id==id);return r?code(r.id)+' · '+r.data[0]:''}
+function headers(){if(view==='users')return ['Usuário','Perfil'];if(view==='audit')return ['Data (UTC)','Usuário','Ação','Cadastro','Registro','Antes','Depois'];return [...(view==='products'?['Código']:[]),...fields[view]]}
+function values(r){if(view==='users')return [r.name,r.role];if(view==='audit')return [r.at,r.actor,r.action,r.entity,r.record,detail(r.previous,r.entity),detail(r.current,r.entity)];if(view==='products')return [code(r.id),...r.data];if(view==='areas')return [...r.data.slice(0,4),date(r.data[4])];return [date(r.data[0]),areaName(r.data[1]),prodName(r.data[2]),...r.data.slice(3)]}
+function detail(raw,entity){if(!raw)return '';const d=JSON.parse(raw),k={Produtos:'products','Áreas':'areas','Aplicações':'apps'}[entity];return Array.isArray(d)?d.map((v,i)=>(fields[k]?.[i]||['Usuário','Perfil'][i])+': '+(v??'')).join('\n'):Object.values(d).join(' · ')}
+const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function filtered(){return db[view].filter(r=>!term||values(r).some(v=>fold(v).includes(fold(term))))}
+const editable=()=>view!=='audit'&&me.role!=='Consulta';
+function list(){const add={areas:'Nova área',products:'Novo produto',apps:'Registrar aplicação',users:'Novo usuário'};$('#content').innerHTML='<div class="heading"><div class="titleline"><small>'+breadcrumb()+'</small><h1>'+caption(view)+'</h1></div>'+(editable()?'<button class="primary" data-act="add">'+add[view]+'</button>':'')+'</div><section class="panel"><div class="bar"><input id="query" type="search" aria-label="Pesquisar registros" placeholder="Pesquisar neste cadastro…"><button data-act="xlsx">Exportar XLSX</button></div><div id="table"></div></section>';$('#query').oninput=e=>{term=e.target.value;page=0;table()};table()}
+function table(){
+ tableObserver?.disconnect();
+ const all=filtered(),pages=Math.max(1,Math.ceil(all.length/25)),head=headers();
+ page=Math.min(page,pages-1);
+ const actionHeader=editable()?'<th scope="col">Ação</th>':'';
+ const rows=all.slice(page*25,(page+1)*25).map(r=>{
+  const cells=values(r).map((v,i)=>'<td>'+(view==='audit'&&i>4&&v?'<details><summary>Detalhes</summary><pre>'+esc(v)+'</pre></details>':esc(fmt(v)))+'</td>').join('');
+  const action=editable()?'<td><button data-edit="'+r.id+'">Editar</button></td>':'';
+  return '<tr>'+cells+action+'</tr>'
+ }).join('');
+ $('#table').innerHTML='<div class="top-scroll" tabindex="0" role="region" aria-label="Rolagem horizontal superior da tabela"><div></div></div><div class="scroll"><table><thead><tr>'+head.map(v=>'<th scope="col">'+esc(v)+'</th>').join('')+actionHeader+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(!all.length?'<div class="empty">Nenhum registro encontrado.</div>':'')+'<div class="foot"><small>'+all.length+' registros · Página '+(page+1)+' de '+pages+'</small><div class="actions"><button data-act="prev" '+(!page?'disabled':'')+'>Anterior</button><button data-act="next" '+(page===pages-1?'disabled':'')+'>Próxima</button></div></div>';
+ const top=$('#table .top-scroll'),body=$('#table .scroll'),tableElement=body.querySelector('table');
+ const resize=()=>{
+  top.firstElementChild.style.width=body.scrollWidth+'px';
+  top.hidden=body.scrollWidth<=body.clientWidth;
+  top.scrollLeft=body.scrollLeft
+ };
+ top.addEventListener('scroll',()=>{if(body.scrollLeft!==top.scrollLeft)body.scrollLeft=top.scrollLeft},{passive:true});
+ body.addEventListener('scroll',()=>{if(top.scrollLeft!==body.scrollLeft)top.scrollLeft=body.scrollLeft},{passive:true});
+ tableObserver=new ResizeObserver(resize);
+ tableObserver.observe(body);
+ tableObserver.observe(tableElement);
+ resize()
+}
+function input(key,label,val='',attrs=''){return '<label>'+esc(label)+'<input name="'+key+'" value="'+esc(val)+'" '+attrs+'></label>'}
+function select(key,label,options,val){return '<label>'+label+'<select required name="'+key+'"><option value="">Selecione</option>'+options.map(([id,s])=>'<option value="'+esc(id)+'" '+(String(id)===String(val)?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label>'}
+function dialog(title,html,save){modal.classList.toggle('product-dialog',view==='products'&&!title.includes('senha'));modal.innerHTML='<form><h2>'+title+'</h2><div class="grid">'+html+'</div><div class="error" role="alert"></div><div class="foot"><button type="button" data-act="close">Cancelar</button><button type="submit" class="primary">Salvar</button></div></form>';modal.showModal();const unit=modal.querySelector('[name="5"]');if(modal.classList.contains('product-dialog')&&unit){unit.addEventListener('change',updateDoseLabel);updateDoseLabel()}bindForm(modal.querySelector('form'),async b=>{await save(b);modal.close();await navigate(view)})}
+function edit(id){const r=db[view].find(x=>x.id===id),d=r?.data||[];if(view==='users'){dialog(r?'Editar usuário':'Novo usuário',input('name','Usuário',r?.name,'required maxlength="100"')+select('role','Perfil',['Administrador','Operador','Consulta'].map(x=>[x,x]),r?.role||'Consulta')+(!r?input('pass','Senha inicial','','type="password" minlength="8" required'):'')+'<small>Consulta visualiza e exporta. Operador também registra e edita. Administrador gerencia usuários e consulta o log.</small>',b=>api('users',{...b,id}));return}
+ const numeric=view==='areas'?[2]:view==='products'?[1,2,3,4,7,12,13,14]:[];
+ const html=fields[view].map((label,i)=>{if(view==='products'){const field=productField(i,label,d);if(field!==null)return field;}if(view==='apps'&&[1,2].includes(i)){const area=i===1;return select(i,label,db[area?'areas':'products'].map(x=>[x.id,area?areaName(x.id):prodName(x.id)]),d[i])}
+ const required=i===0||view==='areas'&&i<4||view==='apps'&&i<4;
+ const isDate=view==='areas'&&i===4||view==='apps'&&i===0;
+ const isNumber=numeric.includes(i)&&(!r||!d[i]||Number.isFinite(Number(d[i])));
+ return input(i,label,d[i]??'',(required?'required ':'')+(isDate?'type="date"':isNumber?'type="number" step="any"':'maxlength="4000"'))}).join('');
+ dialog(r?'Editar registro':caption(view), (view==='products'?'<p>Código <b>'+(r?code(r.id):'automático')+'</b></p><span></span>':'')+html,b=>api(view,{id,version:r?.version,data:fields[view].map((_,i)=>numeric.includes(i)&&b[i]!==''&&Number.isFinite(Number(b[i]))?Number(b[i]):b[i].trim())}))}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.dataset.go)await navigate(b.dataset.go);if(b.dataset.edit)edit(Number(b.dataset.edit));switch(b.dataset.act){case 'sidebar':collapsed=!collapsed;$('.frame').classList.toggle('collapsed',collapsed);break;case 'add':edit();break;case 'close':modal.close();break;case 'prev':page--;table();break;case 'next':page++;table();break;case 'xlsx':exportXlsx(titles[view],[headers(),...filtered().map(values)]);break;case 'password':dialog('Trocar minha senha',input('old','Senha atual','','type="password" required')+input('pass','Nova senha','','type="password" minlength="8" required'),b=>api('password',b));break;case 'logout':await api('logout',{});db={};await boot()}}catch(err){alert(err.message)}});
+
+const historicalSuppliers=["Agrocana", "Agropodas", "Agropodas/Nutiva", "Agropodas/Plantebem", "Atacadão", "Bionor", "Casa Bugre", "Casa do Colono", "Central de Adubos", "Frutec", "H&F Nordeste", "Novoagro", "Nutiva", "Pezão", "Plana", "Plantebem", "Plantebem/Agropodas", "Plantebem/Novoagro", "Prime Agro", "Seiva do vale", "Seiva do Vale", "Terra", "Ubyfol", "Valagro", "Valeagro", "Verdão", "Verdão/Nutiva", "Verdão/Seiva", "Verosmar"];
+const productClasses=['Inseticida','Fungicida','Herbicida','Fungicida microbiológico','Inseticida microbiológico','Inseticida Estratux','Bioestimulante','Foliares','Reguladores','Adjuvantes','Redutor de pH'];
+function productChoice(i,label,options,value,required=false){
+ const pairs=options.map(v=>Array.isArray(v)?v:[v,v]);
+ if(value!==undefined&&value!==null&&value!==''&&!pairs.some(([v])=>v===String(value)))pairs.unshift([String(value),String(value)+' (histórico)']);
+ return select(i,label,pairs,value).replace('<select required','<select '+(required?'required':''))
+}
+function productField(i,label,d){
+ if(i===5)return productChoice(i,'Unidade',[['L','Litro (L)'],['kg','Quilo (kg)']],d[i],true);
+ if(i===9)return productChoice(i,label,productClasses,d[i],true);
+ if(i===15)return productChoice(i,label,[...new Set([...historicalSuppliers,...db.products.map(r=>String(r.data[15]||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR')),d[i]);
+ if(i===17)return productChoice(i,label,['Ativo','Inativo','Em análise'],d[i],true);
+ if(i===3)return '<label><span id="dose-label">Dose / ha</span><input name="3" type="'+(d[3]!==''&&d[3]!=null&&!Number.isFinite(Number(d[3]))?'text':'number')+'" step="any" value="'+esc(d[3]??'')+'"></label>';
+ if(i===18)return '<label class="wide">Observações<textarea name="18" rows="2" maxlength="4000">'+esc(d[18]??'')+'</textarea></label>';
+ return null
+}
+function updateDoseLabel(){const unit=modal.querySelector('[name="5"]').value;modal.querySelector('#dose-label').textContent='Dose / ha'+(unit?' ('+unit+'/ha)':' — selecione a unidade')}
+
+boot().catch(e=>root.textContent=e.message);
+
+</script></html>
+

@@ -1,0 +1,26 @@
+Verificação do pacote UAL para Railway — 05/12/2026
+
+Concluído
+- Validação de sintaxe dos módulos JavaScript.
+- Instalação das dependências com package-lock.json.
+- Auditoria npm concluída sem vulnerabilidades reportadas na instalação.
+- Testes com PostgreSQL embutido via PGlite.
+- Carga inicial de 516 produtos e 36 áreas.
+- Datas do calendário de poda 2027.1, inclusive latada 8/C.
+- Login e comparação de usuários sem distinção de maiúsculas.
+- Cadastro de usuário e rejeição de login duplicado.
+- Senhas de 8 caracteres.
+- Próximo produto criado com código 0517.
+- Edição com controle de versão e rejeição de atualização desatualizada.
+- Cadastro de aplicação vinculado a área e produto.
+- Troca de senha e autenticação.
+- Permissões de consulta e restrição administrativa.
+- Auditoria de produtos, áreas e usuários.
+- Reinicialização preservando os dados cadastrados e editados.
+
+Limites da verificação
+- O contêiner Docker e o deploy na conta Railway do usuário não foram executados.
+- Os testes de banco usaram PostgreSQL embutido. A conectividade do driver pg
+  com o serviço Railway deve ser validada no deploy, pelo endpoint /health.
+- A base inicial foi produzida a partir dos anexos da conversa.
+  Dados operacionais e usuários do Sites não foram migrados.

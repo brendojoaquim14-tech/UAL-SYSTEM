@@ -1,0 +1,66 @@
+import {readFileSync} from 'node:fs';
+const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações']};
+const roles=['Administrador','Operador','Consulta'];
+const labels={products:'Produtos',areas:'Áreas',apps:'Aplicações'};
+const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
+const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
+async function hash(pass,salt){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
+ return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},key,256));
+}
+function passwordCheck(s){if(typeof s!=='string'||s.length<8||s.length>200)fail('Use uma senha de 8 a 200 caracteres.')}
+function dateOK(s){return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
+async function api(req,db,secure){
+
+ const q=(s,...v)=>v.length?db.prepare(s).bind(...v):db.prepare(s);
+ const action=new URL(req.url).pathname.slice(5);
+ const post=req.method==='POST';
+ if(post&&req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)fail('Origem inválida.',403);
+ let b={};if(post){try{b=await req.json()}catch{fail('JSON inválido.')}if(!b||typeof b!=='object'||Array.isArray(b))fail('Requisição inválida.');}
+ const token=(req.headers.get('cookie')||'').match(/(?:^|; )ual=([a-f0-9-]+)/)?.[1]||'';
+ const me=await q('SELECT u.id,u.name,u.role FROM users u JOIN sessions s ON s.uid=u.id WHERE token=? AND expires>?',token,Date.now()).first();
+ const out=(data,cookie)=>Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'ual='+cookie+'; Path=/; HttpOnly; SameSite=Strict'+(secure?'; Secure':'')}:{})}});
+ if(action==='session')return out({me,setup:!(await q('SELECT id FROM users LIMIT 1').first()),fields});
+ if(action==='setup')fail('O administrador inicial é configurado nas variáveis do serviço.',403);
+ if(action==='login'&&post){
+ const name=String(b.name||'').trim();if(!name||name.length>100)fail('Informe um usuário válido.');
+ const user=await q('SELECT * FROM users WHERE lower(name)=lower(?)',name).first();
+ if(!user||await hash(String(b.pass||''),user.salt)!==user.hash)fail('Usuário ou senha incorretos.',401);
+ const id=crypto.randomUUID();await q('INSERT INTO sessions VALUES(?,?,?)',id,user.id,Date.now()+28800000).run();return out({ok:true},id)
+ }
+ if(!me)fail('Entre para continuar.',401);
+ if(action==='logout'&&post){await q('DELETE FROM sessions WHERE token=?',token).run();return out({},'x; Max-Age=0')}
+ if(action==='password'&&post){
+ const u=await q('SELECT * FROM users WHERE id=?',me.id).first();if(await hash(String(b.old||''),u.salt)!==u.hash)fail('Senha atual incorreta.');
+ passwordCheck(b.pass);const salt=crypto.randomUUID();await db.batch([q('UPDATE users SET salt=?,hash=? WHERE id=?',salt,await hash(b.pass,salt),me.id),q('DELETE FROM sessions WHERE uid=? AND token<>?',me.id,token),q("INSERT INTO audit(actor,action,entity,record) VALUES(?,'Troca de senha','Usuários',?)",me.name,me.id)]);return out({})
+ }
+ if(action==='users'||action==='audit'){
+ if(me.role!==roles[0])fail('Permissão de administrador necessária.',403);
+ if(!post)return out((await q(action==='users'?'SELECT id,name,role FROM users ORDER BY id':'SELECT * FROM audit ORDER BY id DESC').all()).results);
+ if(action==='users'){
+ if(!roles.includes(b.role)||!String(b.name||'').trim())fail('Revise o usuário e o perfil.');
+ if(Number(b.id)===me.id&&b.role!==me.role)fail('Mantenha seu acesso administrativo.');
+ let stmt,old=null;if(b.id){old=await q('SELECT name,role FROM users WHERE id=?',b.id).first();if(!old)fail('Usuário inexistente.');stmt=q('UPDATE users SET name=?,role=? WHERE id=?',b.name.trim(),b.role,b.id)}else{passwordCheck(b.pass);const salt=crypto.randomUUID();stmt=q('INSERT INTO users(name,role,salt,hash) VALUES(?,?,?,?)',b.name.trim(),b.role,salt,await hash(b.pass,salt))}
+ await db.batch([stmt,q("INSERT INTO audit(actor,action,entity,record,previous,current) VALUES(?,?,'Usuários',coalesce(?,currval('users_id_seq')),?,?)",me.name,b.id?'Alteração':'Inclusão',b.id||null,old?JSON.stringify(old):null,JSON.stringify([b.name,b.role]))]);return out({})
+ }}
+ if(!Object.hasOwn(fields,action))fail('Tela inexistente.',404);
+ if(!post)return out((await q('SELECT id,data,version FROM '+action+' ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})));
+ if(me.role===roles[2])fail('Seu perfil permite apenas consulta.',403);
+ const d=b.data;if(!Array.isArray(d)||d.length!==fields[action].length||d.some(v=>v!=null&&!['number','string'].includes(typeof v)||String(v??'').length>4000)||!String(d[0]??'').trim())fail('Revise os campos obrigatórios.');
+ if(action==='areas'&&(!d[1]||!d[3]||!(Number(d[2])>0)||(d[4]&&!dateOK(d[4]))))fail('Revise os dados da área.');
+ if(action==='apps'){
+ if(!dateOK(d[0])||!d[3])fail('Informe a data e o responsável.');
+ if(!await q('SELECT id FROM areas WHERE id=?',d[1]).first()||!await q('SELECT id FROM products WHERE id=?',d[2]).first())fail('Selecione área e produto cadastrados.')
+ }
+ if(b.id){const r=await q('UPDATE '+action+' SET data=?,actor=?,version=version+1 WHERE id=? AND version=?',JSON.stringify(d),me.name,b.id,b.version).run();if(!r.meta.changes)fail('Registro atualizado em outra sessão. Reabra a tela antes de editar.',409)}
+ else await db.insertRecord(action,JSON.stringify(d),me.name);
+ return out({})
+}
+export default {async fetch(req,env){
+ try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
+ catch(e){if(e.code==='23505')e=Object.assign(new Error('Este cadastro já existe.'),{status:409});if(e.code==='23514')e=Object.assign(new Error('Revise os dados ou o limite de 1000 produtos.'),{status:409});return Response.json({error:e.status?e.message:/UNIQUE/i.test(e.message)?'Este cadastro já existe.':/CHECK/i.test(e.message)?'Limite de 1000 produtos atingido.':'Falha ao processar a operação.'},{status:e.status||(/UNIQUE|CHECK/i.test(e.message)?409:500)})}
+}};
+
+
+export {hash,passwordCheck};
