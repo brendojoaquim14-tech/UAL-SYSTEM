@@ -55,6 +55,12 @@ async function api(req,db,secure){
  if(b.id){const old=await q('SELECT data FROM prunings WHERE id=?',b.id).first();if(!old)fail('Poda inexistente.');const previous=JSON.parse(old.data);if(String(previous[0])!==String(d[0])||previous[1]!==d[1])fail('Área e ciclo da poda não podem ser alterados.');}
  }
  if(action==='areas'&&(!d[1]||!d[3]||!(Number(d[2])>0)||(d[4]&&!dateOK(d[4]))))fail('Revise os dados da área.');
+ if(action==='areas'&&b.prunings!==undefined){
+ if(!Array.isArray(b.prunings)||b.prunings.length!==4||new Set(b.prunings.map(p=>p?.cycle)).size!==4||
+ b.prunings.some(p=>!p||!/^\d{4}\.[12]$/.test(p.cycle)||typeof p.date!=='string'||(p.date&&!dateOK(p.date))||!Number.isInteger(p.version)||p.version<0))fail('Revise as datas de poda por ciclo.');
+ await db.saveAreaWithPrunings({id:b.id,version:b.version,data:d,prunings:b.prunings,actor:me.name});
+ return out({});
+ }
  if(action==='apps'){
  if(!/^\d{4}\.[12]$/.test(String(d[5])))fail('Selecione o ciclo da aplicação.');
  if(!dateOK(d[0])||!d[3])fail('Informe a data e o responsável.');
