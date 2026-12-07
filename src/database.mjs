@@ -1,5 +1,7 @@
 import {defaultProfiles} from './access.mjs';
 import {createAccessStore} from './access-store.mjs';
+import {createOperationsStore} from './operations-store.mjs';
+import {createStockStore} from './stock.mjs';
 import {readFileSync} from 'node:fs';
 import {hash,passwordCheck} from './api.mjs';
 
@@ -27,6 +29,8 @@ export function createDatabase(pool){
  }
  return {
   ...createAccessStore(transaction),
+  ...createOperationsStore(transaction),
+  ...createStockStore(transaction),
   prepare,
   async batch(statements){
    return transaction(async client=>{
@@ -77,6 +81,8 @@ export function createDatabase(pool){
     // Multiple Railway replicas may start simultaneously.
     await client.query('SELECT pg_advisory_xact_lock(85412027)');
     await client.query(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+    await client.query(readFileSync(new URL('./operations-schema.sql',import.meta.url),'utf8'));
+    await client.query(readFileSync(new URL('./stock-schema.sql',import.meta.url),'utf8'));
     const applied=await client.query('SELECT id FROM migrations WHERE id=1');
     if(!applied.rowCount){
      const seed=JSON.parse(readFileSync(new URL('../data/seed.json',import.meta.url),'utf8'));
@@ -115,9 +121,14 @@ export function createDatabase(pool){
      await client.query('INSERT INTO migrations VALUES(3)');
     }
     // Covers initial admin recreation on an otherwise empty user table.
+    if(!(await client.query('SELECT id FROM migrations WHERE id=4')).rowCount){
+     await client.query(`UPDATE company_settings SET recipients='["32565444000160"]'::jsonb WHERE recipients='[]'::jsonb`);
+     await client.query('INSERT INTO migrations VALUES(4)');
+    }
     await client.query('UPDATE users SET profile_id=p.id FROM profiles p WHERE users.profile_id IS NULL AND users.role=p.name');
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }
  };
 }
+

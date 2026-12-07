@@ -1,7 +1,10 @@
 import {permissionGroups,permissionKeys,can,deny} from './access.mjs';
+import {operationsApi} from './operations-api.mjs';
+import {stockApi} from './stock-api.mjs';
 import {readFileSync} from 'node:fs';
 const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações','Ciclo'],prunings:['Área','Ciclo','Data de poda']};
+const OPERATIONS=readFileSync(new URL('../public/operations.js',import.meta.url),'utf8');
+const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações','Ciclo','Realização'],prunings:['Área','Ciclo','Data de poda']};
 const roles=['Administrador','Operador','Consulta'];
 const labels={products:'Produtos',areas:'Áreas',apps:'Aplicações',prunings:'Podas'};
 const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
@@ -61,10 +64,13 @@ async function api(req,db,secure){
   if(post)fail('Método não permitido.',405);
   return out((await q('SELECT * FROM audit ORDER BY id DESC').all()).results);
  }
+ const operation=await operationsApi({action,req,db,me,b,post,out,q});if(operation)return operation;
+ const stockOperation=await stockApi({action,req,db,me,b,post,out,q});if(stockOperation)return stockOperation;
  if(!Object.hasOwn(fields,action))fail('Tela inexistente.',404);
  const permissionModule=action==='prunings'?'areas':action;
  if(!can(me,permissionModule+(post?'.write':'.view')))fail('Seu perfil não permite esta operação.',403);
- if(!post)return out((await q('SELECT id,data,version FROM '+action+' ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})));
+ if(!post)return out((await q('SELECT id,data,version'+(action==='apps'?',schedule,EXISTS(SELECT 1 FROM stock_usage u WHERE u.app_id=apps.id AND u.active=true) AS stock_consumed':'')+' FROM '+action+' ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})));
+ if(action==='apps'&&Array.isArray(b.data)&&b.data.length===6)b.data.push('Realizado');
  const d=b.data;if(!Array.isArray(d)||d.length!==fields[action].length||d.some(v=>v!=null&&!['number','string'].includes(typeof v)||String(v??'').length>4000)||!String(d[0]??'').trim())fail('Revise os campos obrigatórios.');
  if(action==='prunings'){
  if(!Number.isSafeInteger(Number(d[0]))||Number(d[0])<1)fail('Selecione uma área cadastrada.');d[0]=String(Number(d[0]));
@@ -80,18 +86,21 @@ async function api(req,db,secure){
  return out({});
  }
  if(action==='apps'){
+ if(!['Realizado','Não realizado'].includes(d[6]))fail('Selecione Realizado ou Não realizado.');
  if(!/^\d{4}\.[12]$/.test(String(d[5])))fail('Selecione o ciclo da aplicação.');
  if(!dateOK(d[0])||!d[3])fail('Informe a data e o responsável.');
  if(!await q('SELECT id FROM areas WHERE id=?',d[1]).first()||!await q('SELECT id FROM products WHERE id=?',d[2]).first())fail('Selecione área e produto cadastrados.')
  }
+ if(action==='apps'&&b.id)return out(await db.saveApplication(b,me.id));
  if(b.id){const r=await q('UPDATE '+action+' SET data=?,actor=?,version=version+1 WHERE id=? AND version=?',JSON.stringify(d),me.name,b.id,b.version).run();if(!r.meta.changes)fail('Registro atualizado em outra sessão. Reabra a tela antes de editar.',409)}
  else await db.insertRecord(action,JSON.stringify(d),me.name);
  return out({})
 }
 export default {async fetch(req,env){
- try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
+ try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
  catch(e){if(e.code==='23505')e=Object.assign(new Error('Este cadastro já existe.'),{status:409});if(e.code==='23514')e=Object.assign(new Error('Revise os dados ou o limite de 1000 produtos.'),{status:409});return Response.json({error:e.status?e.message:/UNIQUE/i.test(e.message)?'Este cadastro já existe.':/CHECK/i.test(e.message)?'Limite de 1000 produtos atingido.':'Falha ao processar a operação.'},{status:e.status||(/UNIQUE|CHECK/i.test(e.message)?409:500)})}
 }};
 
 
 export {hash,passwordCheck};
+
