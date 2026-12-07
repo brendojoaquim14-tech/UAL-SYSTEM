@@ -36,11 +36,37 @@ export function createDatabase(pool){
    });
   },
   async insertRecord(table,data,actor){
-   if(!['products','areas','apps'].includes(table))throw new Error('Cadastro inválido.');
+   if(!['products','areas','apps','prunings'].includes(table))throw new Error('Cadastro inválido.');
    return transaction(async client=>{
     // Serialize allocation so failed or concurrent inserts do not skip codes.
     await client.query('LOCK TABLE '+table+' IN EXCLUSIVE MODE');
     await client.query('INSERT INTO '+table+'(id,data,actor) SELECT COALESCE(MAX(id),0)+1,$1,$2 FROM '+table,[data,actor]);
+   });
+  },
+  async saveAreaWithPrunings({id,version,data,prunings,actor}){
+   return transaction(async client=>{
+    // Same lock order as the existing inserts; all four dates commit together.
+    await client.query('LOCK TABLE areas IN EXCLUSIVE MODE');
+    await client.query('LOCK TABLE prunings IN EXCLUSIVE MODE');
+    const conflict=()=>{throw Object.assign(new Error('Registro atualizado em outra sessão. Reabra a área antes de editar.'),{status:409})};
+    if(id){
+     const updated=await client.query('UPDATE areas SET data=$1,actor=$2,version=version+1 WHERE id=$3 AND version=$4 RETURNING id',[JSON.stringify(data),actor,id,version]);
+     if(!updated.rowCount)conflict();
+    }else{
+     const inserted=await client.query('INSERT INTO areas(id,data,actor) SELECT COALESCE(MAX(id),0)+1,$1,$2 FROM areas RETURNING id',[JSON.stringify(data),actor]);
+     id=inserted.rows[0].id;
+    }
+    for(const poda of prunings){
+     const result=await client.query('SELECT id,data,version FROM prunings WHERE data::jsonb->>0=$1 AND data::jsonb->>1=$2',[String(id),poda.cycle]);
+     const old=result.rows[0];
+     if((old?.version||0)!==poda.version)conflict();
+     const value=JSON.stringify([String(id),poda.cycle,poda.date]);
+     if(old){
+      if(JSON.parse(old.data)[2]!==poda.date)await client.query('UPDATE prunings SET data=$1,actor=$2,version=version+1 WHERE id=$3',[value,actor,old.id]);
+     }else if(poda.date){
+      await client.query('INSERT INTO prunings(id,data,actor) SELECT COALESCE(MAX(id),0)+1,$1,$2 FROM prunings',[value,actor]);
+     }
+    }
    });
   },
   async initialize({adminUser,adminPassword}={}){
@@ -57,6 +83,17 @@ export function createDatabase(pool){
       }
      }
      await client.query('INSERT INTO migrations VALUES(1)');
+    }
+    const cyclesApplied=await client.query('SELECT id FROM migrations WHERE id=2');
+    if(!cyclesApplied.rowCount){
+     // Existing dates belong to the documented 2027.1 schedule, even in 2026.
+     await client.query(`INSERT INTO prunings(id,data,actor)
+      SELECT id,jsonb_build_array(id::text,'2027.1',data::jsonb->>4)::text,'Migração de ciclos'
+      FROM areas WHERE COALESCE(data::jsonb->>4,'')<>''`);
+     // Do not guess the cycle of existing applications.
+     await client.query(`UPDATE apps SET data=(data::jsonb || '[""]'::jsonb)::text,
+      actor='Migração de ciclos',version=version+1 WHERE jsonb_array_length(data::jsonb)=5`);
+     await client.query('INSERT INTO migrations VALUES(2)');
     }
     const admins=await client.query('SELECT id FROM users LIMIT 1');
     if(!admins.rowCount){
