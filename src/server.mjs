@@ -27,7 +27,7 @@ const server=http.createServer(async(req,res)=>{
   const chunks=[];let size=0;
   for await(const chunk of req){
    size+=chunk.length;
-   if(size>200000){res.writeHead(413);res.end('Requisição muito grande.');return}
+   if(size>8000000){res.writeHead(413,{'Content-Type':'application/json'});res.end('{"error":"Arquivo acima do limite permitido."}');return}
    chunks.push(chunk);
   }
   const origin=process.env.PUBLIC_URL||(production?'https://':'http://')+req.headers.host;
@@ -47,3 +47,4 @@ server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Portal U
 function shutdown(){server.close(async()=>{await pool.end();process.exit(0)})}
 process.on('SIGTERM',shutdown);
 process.on('SIGINT',shutdown);
+

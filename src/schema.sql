@@ -67,7 +67,7 @@ DROP TRIGGER IF EXISTS audit_prunings ON prunings;
 CREATE TRIGGER audit_prunings AFTER INSERT OR UPDATE ON prunings
  FOR EACH ROW EXECUTE FUNCTION audit_record('Podas');
 ALTER TABLE apps DROP CONSTRAINT IF EXISTS apps_data_check;
-ALTER TABLE apps ADD CONSTRAINT apps_data_check CHECK(jsonb_array_length(data::jsonb) IN (5,6));
+ALTER TABLE apps ADD CONSTRAINT apps_data_check CHECK(jsonb_array_length(data::jsonb) IN (5,6,7));
 
 CREATE TABLE IF NOT EXISTS profiles (
  id serial PRIMARY KEY,
@@ -80,3 +80,4 @@ CREATE TABLE IF NOT EXISTS profiles (
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_name_unique ON profiles(lower(trim(name)));
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_id integer REFERENCES profiles(id);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+
