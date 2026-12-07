@@ -1,3 +1,5 @@
+import {defaultProfiles} from './access.mjs';
+import {createAccessStore} from './access-store.mjs';
 import {readFileSync} from 'node:fs';
 import {hash,passwordCheck} from './api.mjs';
 
@@ -24,6 +26,7 @@ export function createDatabase(pool){
   finally{client.release()}
  }
  return {
+  ...createAccessStore(transaction),
   prepare,
   async batch(statements){
    return transaction(async client=>{
@@ -103,6 +106,16 @@ export function createDatabase(pool){
      const user=await client.query("INSERT INTO users(name,role,salt,hash) VALUES($1,'Administrador',$2,$3) RETURNING id",[adminUser.trim(),salt,await hash(adminPassword,salt)]);
      await client.query("INSERT INTO audit(actor,action,entity,record) VALUES($1,'Primeiro acesso','Usuários',$2)",[adminUser.trim(),user.rows[0].id]);
     }
+    const profilesApplied=await client.query('SELECT id FROM migrations WHERE id=3');
+    if(!profilesApplied.rowCount){
+     for(const profile of defaultProfiles){
+      const result=await client.query('INSERT INTO profiles(name,permissions,system_admin) VALUES($1,$2,$3) RETURNING id',[profile.name,JSON.stringify(profile.permissions),profile.system_admin]);
+      await client.query('UPDATE users SET profile_id=$1 WHERE role=$2 AND profile_id IS NULL',[result.rows[0].id,profile.name]);
+     }
+     await client.query('INSERT INTO migrations VALUES(3)');
+    }
+    // Covers initial admin recreation on an otherwise empty user table.
+    await client.query('UPDATE users SET profile_id=p.id FROM profiles p WHERE users.profile_id IS NULL AND users.role=p.name');
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }

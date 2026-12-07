@@ -1,3 +1,4 @@
+import {defaultProfiles} from '../src/access.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import api from '../src/api.mjs';
@@ -8,7 +9,7 @@ async function post(path,data,{role='Operador',area=true,version=true,id}={}){
  const statement=(sql,args=[])=>({
  bind:(...values)=>statement(sql,values),
  async first(){
-  if(sql.includes('JOIN sessions'))return {id:1,name:'Teste',role};
+  if(sql.includes('JOIN sessions'))return {id:1,name:'Teste',role,active:true,permissions:defaultProfiles.find(p=>p.name===role).permissions,system_admin:role==='Administrador'};
   if(sql.includes('FROM areas'))return area?{id:1}:null;
   if(sql.includes('FROM products'))return {id:1};
   if(sql.includes('FROM prunings'))return {data:JSON.stringify(['1','2027.1','2026-11-30'])};
