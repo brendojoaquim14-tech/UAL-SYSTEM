@@ -2,6 +2,8 @@ import {defaultProfiles} from './access.mjs';
 import {createAccessStore} from './access-store.mjs';
 import {createOperationsStore} from './operations-store.mjs';
 import {createStockStore} from './stock.mjs';
+import {initializeFamilies,createProductStore} from './product-families.mjs';
+import {seedReferenceMetric} from './metric-seed.mjs';
 import {readFileSync} from 'node:fs';
 import {hash,passwordCheck} from './api.mjs';
 
@@ -31,6 +33,7 @@ export function createDatabase(pool){
   ...createAccessStore(transaction),
   ...createOperationsStore(transaction),
   ...createStockStore(transaction),
+  ...createProductStore(transaction),
   prepare,
   async batch(statements){
    return transaction(async client=>{
@@ -83,6 +86,7 @@ export function createDatabase(pool){
     await client.query(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
     await client.query(readFileSync(new URL('./operations-schema.sql',import.meta.url),'utf8'));
     await client.query(readFileSync(new URL('./stock-schema.sql',import.meta.url),'utf8'));
+    await client.query(readFileSync(new URL('./family-schema.sql',import.meta.url),'utf8'));
     const applied=await client.query('SELECT id FROM migrations WHERE id=1');
     if(!applied.rowCount){
      const seed=JSON.parse(readFileSync(new URL('../data/seed.json',import.meta.url),'utf8'));
@@ -126,6 +130,14 @@ export function createDatabase(pool){
      await client.query('INSERT INTO migrations VALUES(4)');
     }
     await client.query('UPDATE users SET profile_id=p.id FROM profiles p WHERE users.profile_id IS NULL AND users.role=p.name');
+    if(!(await client.query('SELECT id FROM migrations WHERE id=5')).rowCount){
+     await initializeFamilies(client);
+     await client.query('INSERT INTO migrations VALUES(5)');
+    }
+    if(!(await client.query('SELECT id FROM migrations WHERE id=6')).rowCount){
+     await seedReferenceMetric(client);
+     await client.query('INSERT INTO migrations VALUES(6)');
+    }
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }

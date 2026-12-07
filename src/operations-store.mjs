@@ -82,6 +82,7 @@ export function createOperationsStore(transaction){
    if(!dateOK(baseDate))deny(metric.reference==='poda'?'Cadastre a poda desta área e ciclo.':'Informe a data de colheita de referência.');
    if(metric.reference==='poda'&&b.baseDate!==undefined&&b.baseDate!==baseDate)deny('A data de poda mudou. Reabra a prévia antes de gerar.',409);
    const entries=metric.entries;
+    if(entries.some(e=>!Number.isInteger(e.dap)))deny('Preencha o DAP de todos os itens antes de gerar o fito.');
    if(!entries.length||entries.some(e=>!e.productId))deny('Vincule todos os produtos da métrica antes de gerar.');
    if(entries.some(e=>e.dose===''||e.dose==null||!e.unit))deny('Confira a dose e a unidade de todos os itens da métrica.');
    await c.query('LOCK TABLE apps IN EXCLUSIVE MODE');

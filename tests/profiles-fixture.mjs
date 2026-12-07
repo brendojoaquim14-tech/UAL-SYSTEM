@@ -6,7 +6,7 @@ import api,{hash} from '../src/api.mjs';
 export async function setup(){
  const pg=new PGlite();
  const query=async(sql,args)=>{
-  if(sql.includes('CREATE TABLE')&&!args){const results=await pg.exec(sql);return {rows:[],rowCount:results.at(-1)?.affectedRows||0}}
+  if(!args && (sql.includes('CREATE TABLE') || sql.includes('CREATE OR REPLACE FUNCTION'))){const results=await pg.exec(sql);return {rows:[],rowCount:results.at(-1)?.affectedRows||0}}
   const r=await pg.query(sql,args);return {...r,rowCount:r.rows.length||r.affectedRows||0};
  };
  const db=createDatabase({query,connect:async()=>({query,release(){}})});
@@ -30,3 +30,4 @@ export async function setup(){
  }
  return {pg,db,query,request,cookies,api};
 }
+

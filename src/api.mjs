@@ -1,6 +1,7 @@
 import {permissionGroups,permissionKeys,can,deny} from './access.mjs';
 import {operationsApi} from './operations-api.mjs';
 import {stockApi} from './stock-api.mjs';
+import {productCode} from './product-families.mjs';
 import {readFileSync} from 'node:fs';
 const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const OPERATIONS=readFileSync(new URL('../public/operations.js',import.meta.url),'utf8');
@@ -44,7 +45,7 @@ async function api(req,db,secure){
 
  if(action==='dashboard'&&!post){
   if(!can(me,'home.view'))fail('Seu perfil não permite visualizar o dashboard.',403);
-  return out(await q('SELECT (SELECT count(*)::integer FROM areas) AS areas,(SELECT count(*)::integer FROM products) AS products,(SELECT count(*)::integer FROM apps) AS apps').first());
+  return out(await q('SELECT (SELECT count(*)::integer FROM areas) AS areas,(SELECT count(*)::integer FROM products WHERE family_id=id) AS products,(SELECT count(*)::integer FROM apps) AS apps').first());
  }
  if(action==='profiles'){
   // User managers may select existing profiles without being able to configure them.
@@ -64,6 +65,8 @@ async function api(req,db,secure){
   if(post)fail('Método não permitido.',405);
   return out((await q('SELECT * FROM audit ORDER BY id DESC').all()).results);
  }
+ if(action==='product-family'&&post)return out(await db.renameFamily(b,me.id));
+ if(action==='products'&&!post){if(!can(me,'products.view'))fail('Seu perfil não permite visualizar produtos.',403);return out((await q('SELECT id,data,version,family_id,dose_number FROM products ORDER BY family_id,dose_number').all()).results.map(r=>({...r,data:JSON.parse(r.data),product_code:productCode(r)})));}
  const operation=await operationsApi({action,req,db,me,b,post,out,q});if(operation)return operation;
  const stockOperation=await stockApi({action,req,db,me,b,post,out,q});if(stockOperation)return stockOperation;
  if(!Object.hasOwn(fields,action))fail('Tela inexistente.',404);
@@ -92,6 +95,7 @@ async function api(req,db,secure){
  if(!await q('SELECT id FROM areas WHERE id=?',d[1]).first()||!await q('SELECT id FROM products WHERE id=?',d[2]).first())fail('Selecione área e produto cadastrados.')
  }
  if(action==='apps'&&b.id)return out(await db.saveApplication(b,me.id));
+ if(action==='products')return out(await db.saveProduct(b,me.id));
  if(b.id){const r=await q('UPDATE '+action+' SET data=?,actor=?,version=version+1 WHERE id=? AND version=?',JSON.stringify(d),me.name,b.id,b.version).run();if(!r.meta.changes)fail('Registro atualizado em outra sessão. Reabra a tela antes de editar.',409)}
  else await db.insertRecord(action,JSON.stringify(d),me.name);
  return out({})
