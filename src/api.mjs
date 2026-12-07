@@ -1,3 +1,4 @@
+import {permissionGroups,permissionKeys,can,deny} from './access.mjs';
 import {readFileSync} from 'node:fs';
 const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações','Ciclo'],prunings:['Área','Ciclo','Data de poda']};
@@ -19,14 +20,16 @@ async function api(req,db,secure){
  if(post&&req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)fail('Origem inválida.',403);
  let b={};if(post){try{b=await req.json()}catch{fail('JSON inválido.')}if(!b||typeof b!=='object'||Array.isArray(b))fail('Requisição inválida.');}
  const token=(req.headers.get('cookie')||'').match(/(?:^|; )ual=([a-f0-9-]+)/)?.[1]||'';
- const me=await q('SELECT u.id,u.name,u.role FROM users u JOIN sessions s ON s.uid=u.id WHERE token=? AND expires>?',token,Date.now()).first();
+ let me=await q('SELECT u.id,u.name,p.name AS role,u.profile_id,p.active,p.permissions,p.system_admin FROM users u JOIN sessions s ON s.uid=u.id JOIN profiles p ON p.id=u.profile_id WHERE token=? AND expires>?',token,Date.now()).first();
+ if(me&&!me.active)me=null;
+ if(me?.system_admin)me.permissions=permissionKeys;
  const out=(data,cookie)=>Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'ual='+cookie+'; Path=/; HttpOnly; SameSite=Strict'+(secure?'; Secure':'')}:{})}});
- if(action==='session')return out({me,setup:!(await q('SELECT id FROM users LIMIT 1').first()),fields});
+ if(action==='session')return out({me,setup:!(await q('SELECT id FROM users LIMIT 1').first()),fields,permissionGroups});
  if(action==='setup')fail('O administrador inicial é configurado nas variáveis do serviço.',403);
  if(action==='login'&&post){
  const name=String(b.name||'').trim();if(!name||name.length>100)fail('Informe um usuário válido.');
- const user=await q('SELECT * FROM users WHERE lower(name)=lower(?)',name).first();
- if(!user||await hash(String(b.pass||''),user.salt)!==user.hash)fail('Usuário ou senha incorretos.',401);
+ const user=await q('SELECT u.*,p.active FROM users u JOIN profiles p ON p.id=u.profile_id WHERE lower(u.name)=lower(?)',name).first();
+ if(!user||!user.active||await hash(String(b.pass||''),user.salt)!==user.hash)fail('Usuário ou senha incorretos.',401);
  const id=crypto.randomUUID();await q('INSERT INTO sessions VALUES(?,?,?)',id,user.id,Date.now()+28800000).run();return out({ok:true},id)
  }
  if(!me)fail('Entre para continuar.',401);
@@ -35,18 +38,33 @@ async function api(req,db,secure){
  const u=await q('SELECT * FROM users WHERE id=?',me.id).first();if(await hash(String(b.old||''),u.salt)!==u.hash)fail('Senha atual incorreta.');
  passwordCheck(b.pass);const salt=crypto.randomUUID();await db.batch([q('UPDATE users SET salt=?,hash=? WHERE id=?',salt,await hash(b.pass,salt),me.id),q('DELETE FROM sessions WHERE uid=? AND token<>?',me.id,token),q("INSERT INTO audit(actor,action,entity,record) VALUES(?,'Troca de senha','Usuários',?)",me.name,me.id)]);return out({})
  }
- if(action==='users'||action==='audit'){
- if(me.role!==roles[0])fail('Permissão de administrador necessária.',403);
- if(!post)return out((await q(action==='users'?'SELECT id,name,role FROM users ORDER BY id':'SELECT * FROM audit ORDER BY id DESC').all()).results);
+
+ if(action==='dashboard'&&!post){
+  if(!can(me,'home.view'))fail('Seu perfil não permite visualizar o dashboard.',403);
+  return out(await q('SELECT (SELECT count(*)::integer FROM areas) AS areas,(SELECT count(*)::integer FROM products) AS products,(SELECT count(*)::integer FROM apps) AS apps').first());
+ }
+ if(action==='profiles'){
+  // User managers may select existing profiles without being able to configure them.
+  if(!can(me,'profiles.manage')&&(post||!can(me,'users.manage')))fail('Seu perfil não permite gerenciar perfis.',403);
+  if(!post)return out((await q('SELECT p.*, (SELECT count(*)::integer FROM users u WHERE u.profile_id=p.id) AS user_count FROM profiles p ORDER BY p.id').all()).results);
+  return out(await db.saveProfile(b,me.id));
+ }
  if(action==='users'){
- if(!roles.includes(b.role)||!String(b.name||'').trim())fail('Revise o usuário e o perfil.');
- if(Number(b.id)===me.id&&b.role!==me.role)fail('Mantenha seu acesso administrativo.');
- let stmt,old=null;if(b.id){old=await q('SELECT name,role FROM users WHERE id=?',b.id).first();if(!old)fail('Usuário inexistente.');stmt=q('UPDATE users SET name=?,role=? WHERE id=?',b.name.trim(),b.role,b.id)}else{passwordCheck(b.pass);const salt=crypto.randomUUID();stmt=q('INSERT INTO users(name,role,salt,hash) VALUES(?,?,?,?)',b.name.trim(),b.role,salt,await hash(b.pass,salt))}
- await db.batch([stmt,q("INSERT INTO audit(actor,action,entity,record,previous,current) VALUES(?,?,'Usuários',coalesce(?,currval('users_id_seq')),?,?)",me.name,b.id?'Alteração':'Inclusão',b.id||null,old?JSON.stringify(old):null,JSON.stringify([b.name,b.role]))]);return out({})
- }}
+  if(!can(me,'users.manage'))fail('Seu perfil não permite gerenciar usuários.',403);
+  if(!post)return out((await q('SELECT u.id,u.name,u.profile_id,u.version,p.name AS role,p.active FROM users u JOIN profiles p ON p.id=u.profile_id ORDER BY u.id').all()).results);
+  let password;
+  if(!b.id){passwordCheck(b.pass);const salt=crypto.randomUUID();password={salt,hash:await hash(b.pass,salt)};}
+  return out(await db.saveUser(b,me.id,password));
+ }
+ if(action==='audit'){
+  if(!can(me,'audit.view'))fail('Seu perfil não permite consultar o log.',403);
+  if(post)fail('Método não permitido.',405);
+  return out((await q('SELECT * FROM audit ORDER BY id DESC').all()).results);
+ }
  if(!Object.hasOwn(fields,action))fail('Tela inexistente.',404);
+ const permissionModule=action==='prunings'?'areas':action;
+ if(!can(me,permissionModule+(post?'.write':'.view')))fail('Seu perfil não permite esta operação.',403);
  if(!post)return out((await q('SELECT id,data,version FROM '+action+' ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})));
- if(me.role===roles[2])fail('Seu perfil permite apenas consulta.',403);
  const d=b.data;if(!Array.isArray(d)||d.length!==fields[action].length||d.some(v=>v!=null&&!['number','string'].includes(typeof v)||String(v??'').length>4000)||!String(d[0]??'').trim())fail('Revise os campos obrigatórios.');
  if(action==='prunings'){
  if(!Number.isSafeInteger(Number(d[0]))||Number(d[0])<1)fail('Selecione uma área cadastrada.');d[0]=String(Number(d[0]));

@@ -70,15 +70,32 @@ A carga inicial é executada uma única vez, registrada na tabela migrations. Re
 
 Os códigos de produtos são atribuídos em transação, de 0001 até 1000. Atualizações simultâneas do mesmo registro são verificadas pela versão do registro. Alterações dos cadastros geram auditoria no banco.
 
-## Permissões
+## Perfis de acesso
 
-| Perfil | Acesso |
-| --- | --- |
-| Consulta | Visualizar e exportar cadastros |
-| Operador | Visualizar, exportar, cadastrar e editar áreas, produtos e aplicações |
-| Administrador | Acesso completo, gestão de usuários e consulta de logs |
+Em **Usuários e permissões → Perfis de acesso**, crie um perfil, escolha seus acessos por módulo e salve. Em **Usuários**, selecione o perfil para cada pessoa. A tela permite buscar, editar, ativar e inativar perfis; a exclusão exige que não existam usuários vinculados.
 
-As permissões são verificadas no servidor. A tela de login fica acessível pelo domínio público.
+- Administrador: perfil protegido com acesso completo.
+- Operador: mantém visualização e edição de áreas, produtos e aplicações.
+- Consulta: mantém visualização e exportação dos cadastros.
+- Perfis adicionais: permissões configuráveis para Dashboard, Campo/Cadastro, Campo/Produção, Usuários, Perfis e Log de alterações.
+
+Editar um cadastro exige a permissão de visualizá-lo. Aplicações exigem visualização de áreas e produtos para identificar seus vínculos. Gestores delegados só podem atribuir permissões que eles próprios possuem; apenas Administradores podem atribuir o perfil Administrador.
+
+As permissões são verificadas no servidor em cada requisição. Inativar um perfil bloqueia o login e o uso das sessões existentes. Alterar permissões tem efeito nas próximas requisições; a navegação atualiza os menus. As operações de usuários e perfis são auditadas e verificam a versão para evitar sobrescritas concorrentes. O perfil Administrador é protegido e o usuário não pode trocar seu próprio perfil.
+
+A migração 3 preserva as contas e as senhas existentes, vinculando cada usuário ao perfil correspondente ao seu papel anterior. Reiniciar o serviço não recria nem sobrescreve os perfis.
+
+A tela inicial exibe apenas os três cartões de totais. O submenu selecionado (Cadastro ou Produção) recebe destaque próprio na lateral.
+
+### Validação de perfis
+
+Os testes de integração usam PostgreSQL embarcado (PGlite), sem acessar o banco de produção:
+
+```sh
+npm install --no-save --package-lock=false @electric-sql/pglite
+node --test tests/profiles.integration.mjs
+node --test tests/cycles.test.mjs
+```
 
 ## Arquivos principais
 

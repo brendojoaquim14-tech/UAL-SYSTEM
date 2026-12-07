@@ -68,3 +68,15 @@ CREATE TRIGGER audit_prunings AFTER INSERT OR UPDATE ON prunings
  FOR EACH ROW EXECUTE FUNCTION audit_record('Podas');
 ALTER TABLE apps DROP CONSTRAINT IF EXISTS apps_data_check;
 ALTER TABLE apps ADD CONSTRAINT apps_data_check CHECK(jsonb_array_length(data::jsonb) IN (5,6));
+
+CREATE TABLE IF NOT EXISTS profiles (
+ id serial PRIMARY KEY,
+ name text NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 100),
+ active boolean NOT NULL DEFAULT true,
+ permissions jsonb NOT NULL DEFAULT '[]'::jsonb CHECK(jsonb_typeof(permissions)='array'),
+ system_admin boolean NOT NULL DEFAULT false,
+ version integer NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_name_unique ON profiles(lower(trim(name)));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_id integer REFERENCES profiles(id);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
