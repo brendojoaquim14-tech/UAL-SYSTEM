@@ -11,7 +11,7 @@ export async function operationsApi({action,req,db,me,b,post,out,q}){
  if(['invoice','invoice-xml'].includes(action)&&!post){
   const id=Number(params.get('id'));if(!Number.isSafeInteger(id)||id<1)deny('Nota inválida.');
   const r=await q(action==='invoice-xml'?'SELECT xml,access_key FROM incoming_invoices WHERE id=?':'SELECT id,document,mappings,status,created_at,created_by,confirmed_at,confirmed_by,version,payment_plan,stock_conversions,stock_already_counted,stock_reason FROM incoming_invoices WHERE id=?',id).first();if(!r)deny('Nota inexistente.',404);
-  if(action==='invoice-xml')return new Response(new Uint8Array(r.xml),{headers:{'Content-Type':'application/xml','Content-Disposition':'attachment; filename="'+r.access_key+'.xml"','Cache-Control':'no-store'}});r.stockUnits=Object.fromEntries((await q('SELECT product_id,unit FROM stock_products').all()).results.map(p=>[p.product_id,p.unit]));return out(r);
+  if(action==='invoice-xml')return new Response(new Uint8Array(r.xml),{headers:{'Content-Type':'application/xml','Content-Disposition':'attachment; filename="'+r.access_key+'.xml"','Cache-Control':'no-store'}});r.stockUnits=Object.fromEntries((await q('SELECT p.id AS product_id,s.unit FROM products p JOIN stock_products s ON s.product_id=COALESCE(p.family_id,p.id)').all()).results.map(p=>[p.product_id,p.unit]));return out(r);
  }
  if(action==='invoices'&&!post){
   const page=Math.max(0,Math.min(1000000,Number(params.get('page'))||0)),term=(params.get('q')||'').slice(0,150),pattern='%'+term.replace(/[\\%_]/g,'\\$&')+'%';

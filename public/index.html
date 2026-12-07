@@ -131,7 +131,20 @@ const viewAllowed=k=>allowed(({home:'home.view',users:'users.manage',profiles:'p
 let workYear=Number(localStorage.getItem('ualWorkYear'))||2027;
 const cycles=()=>[workYear+'.1',workYear+'.2',(workYear+1)+'.1',(workYear+1)+'.2'];
 const code=n=>String(n).padStart(4,'0'),fmt=v=>typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:8}):v??'',date=s=>s?s.split('-').reverse().join('/'):'A conferir';
-async function api(path,body){const opts=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};const r=await fetch('/api/'+path,opts),d=await r.json();if(!r.ok)throw Error(d.error||'Falha na conexão.');return d}
+const responseCache=new Map(),pendingRequests=new Map();let cacheGeneration=0,navigationTicket=0,productFamily=null,productIndex=new Map();
+function clearApiCache(){cacheGeneration++;responseCache.clear();pendingRequests.clear();}
+async function api(path,body){
+ const ttl=path==='session'?30000:60000,cached=responseCache.get(path),generation=cacheGeneration;
+ if(!body&&cached&&Date.now()-cached.at<ttl)return structuredClone(cached.data);
+ if(!body&&pendingRequests.has(path))return structuredClone(await pendingRequests.get(path));
+ if(body)clearApiCache();
+ const run=(async()=>{const opts=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
+  const r=await fetch('/api/'+path,opts),d=await r.json();if(!r.ok){if(r.status===401||r.status===403)clearApiCache();throw Object.assign(Error(d.error||'Falha na conexão.'),{status:r.status});}
+  if(!body&&generation===cacheGeneration)responseCache.set(path,{at:Date.now(),data:d});return d;
+ })();
+ if(!body)pendingRequests.set(path,run);
+ try{return structuredClone(await run)}finally{if(pendingRequests.get(path)===run)pendingRequests.delete(path);if(body)clearApiCache();}
+}
 async function boot(){const s=await api('session');me=s.me;fields=s.fields;permissionGroups=s.permissionGroups||[];if(!me){root.innerHTML='<div class="login-screen"><section class="welcome"><div class="welcome-content"><img src="'+logo+'" alt="UAL — Uruás Agrícola"><p class="eyebrow">URUÁS AGRÍCOLA LTDA</p><h2>Cuidar do campo.<br><span class="welcome-red">Colher o futuro.</span></h2><p>Uma gestão conectada à sua equipe.</p></div><small>UAL · Gestão agrícola</small></section><div class="login-side"><form class="login"><img src="'+logo+'" alt="UAL — Uruás Agrícola"><small class="login-wordmark">UAL <span>GESTÃO AGRÍCOLA</span></small><h1>'+(s.setup?'Primeiro acesso':'Bem-vindo!')+'</h1>'+(s.setup?'<p>Crie o acesso do administrador da Uruás Agrícola.</p>':'<p class="login-intro">Entre com seu usuário para continuar.</p>')+'<label>Usuário<input name="name" required maxlength="100" autocomplete="username"></label><label>Senha<input name="pass" type="password" autocomplete="'+(s.setup?'new-password':'current-password')+'" '+(s.setup?'minlength="8" placeholder="Mínimo de 8 caracteres"':'')+' required></label><p class="error" role="alert"></p><button class="primary">'+(s.setup?'Criar administrador':'Entrar')+'</button><p class="login-footer">Uruás Agrícola Ltda.</p></form></div></div>';bindForm($('.login'),async b=>{await api(s.setup?'setup':'login',b);await boot()});return}await navigate('home')}
 
 function addPasswordToggles(form){
@@ -159,42 +172,63 @@ function addPasswordToggles(form){
 function bindForm(form,handler){addPasswordToggles(form);form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit],button.primary');btn.disabled=true;try{await handler(Object.fromEntries(new FormData(form)))}catch(err){form.querySelector('.error').textContent=err.message}finally{btn.disabled=false}}}
 
 async function navigate(next){
- const session=await api('session');me=session.me;fields=session.fields;permissionGroups=session.permissionGroups||[];
- if(!me){await boot();return}
+ const ticket=++navigationTicket,previous=view;
+ if(previous!=='products'||next!=='products')productFamily=null;
  view=viewAllowed(next)?next:['home','products','areas','metrics','apps','invoices','stock','planning','users','profiles','audit'].find(viewAllowed)||'none';
- term='';page=0;db={products:[],areas:[],apps:[],prunings:[],profiles:[]};
- const keys=view==='home'?['dashboard']:
- view==='apps'?['apps','areas','products',...(allowed('metrics.view')?['metrics']:[])]:
- view==='metrics'?['metrics','products']:
- ['payables','planning'].includes(view)?[]:view==='stock'?['stock']:view==='invoices'?['invoice-settings',...(allowed('products.view')?['products']:[])]:
- view==='areas'?['areas','prunings']:
- view==='users'?['users','profiles']:
- view==='none'?[]:[view];
- await Promise.all(keys.map(async k=>db[k]=await api(k)));
- shell();
+ term='';page=0;
+ if(me)shell(true);
+ try{
+  const session=await api('session');if(ticket!==navigationTicket)return;
+  const changed=JSON.stringify(me)!==JSON.stringify(session.me);
+  me=session.me;fields=session.fields;permissionGroups=session.permissionGroups||[];
+  if(changed){clearApiCache();db={};}
+  if(!me){await boot();return;}
+  if(view!=='none'&&!viewAllowed(view))view=['home','products','areas','metrics','apps','invoices','stock','planning','users','profiles','audit'].find(viewAllowed)||'none';
+  const target=view,keys=view==='home'?['dashboard']:view==='apps'?['apps','areas','products',...(allowed('metrics.view')?['metrics']:[])]:view==='metrics'?['metrics','products']:['payables','planning'].includes(view)?[]:view==='stock'?['stock']:view==='invoices'?['invoice-settings',...(allowed('products.view')?['products']:[])]:view==='areas'?['areas','prunings']:view==='users'?['users','profiles']:view==='none'?[]:[view];
+  const results=await Promise.all(keys.map(async k=>[k,await api(k)]));if(ticket!==navigationTicket||target!==view)return;
+  db={products:[],areas:[],apps:[],prunings:[],profiles:[],...db,...Object.fromEntries(results)};productIndex=new Map(db.products.map(p=>[p.id,p]));shell();
+ }catch(error){if(ticket!==navigationTicket)return;if(error.status===401){await boot();return;}if(error.status===403){db={};}const content=$('#content');if(content){content.innerHTML='<div class="error" role="alert">'+esc(error.message)+'</div><button id="retry-module">Tentar novamente</button>';$('#retry-module').onclick=()=>{clearApiCache();navigate(next)};}}
 }
 function nav(k){return viewAllowed(k)?'<button data-go="'+k+'" class="'+(k===view?'active':'')+'">'+titles[k]+'</button>':''}
 let collapsed=false;
 let tableObserver;
 function group(label,content,open=false,name='main'){if(!content)return '';return '<details class="'+(open?'selected-group':'')+'" name="'+name+'" '+(open?'open':'')+'><summary>'+label+'</summary><div class="branch">'+content+'</div></details>'}
-function shell(){
+function shell(loading=false){
  tableObserver?.disconnect();
  const field=['areas','products','apps','prunings','metrics'].includes(view),admin=['users','profiles','audit'].includes(view);
- root.innerHTML='<div class="frame '+(collapsed?'collapsed':'')+'"><button class="reopen" data-act="sidebar" aria-label="Abrir menu">☰</button><aside><div class="brand"><img src="'+logo+'" alt="UAL"><button data-act="sidebar" aria-label="Recolher menu">←</button></div><nav>'+nav('home')+group('Campo',group('Cadastro',nav('products')+nav('areas')+nav('metrics'),['areas','products','prunings','metrics'].includes(view),'campo')+group('Produção',nav('apps'),view==='apps','campo'),field)+group('Estoque',nav('stock')+nav('planning'),['stock','planning'].includes(view))+group('Financeiro',nav('invoices')+nav('payables'),['invoices','payables'].includes(view))+group('Usuários e permissões',nav('users')+nav('profiles')+nav('audit'),admin)+'</nav><div class="account"><span class="avatar">'+esc(me.name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())+'</span><button class="identity" data-act="password" title="Trocar minha senha"><strong>'+esc(me.name)+'</strong><small>'+esc(me.role)+'</small></button><button class="exit" data-act="logout" aria-label="Sair do portal" title="Sair">↪</button></div></aside><main><header class="top"><strong class="system-name">UAL</strong><span>Uruás Agrícola Ltda.</span></header><div class="content" id="content"></div></main></div>';
- if(view==='home')home();else if(view==='profiles')profilesPage();else if(view==='metrics')metricsPage();else if(view==='invoices')invoicesPage();else if(view==='payables')payablesPage();else if(view==='stock')stockPage();else if(view==='planning')planningPage();else if(view==='none')$('#content').innerHTML='<p>Seu perfil não possui módulos liberados. Solicite a configuração ao administrador.</p>';else list()
+ root.innerHTML='<div class="frame '+(collapsed?'collapsed':'')+'"><button class="reopen" data-act="sidebar" aria-label="Abrir menu">☰</button><aside><div class="brand"><img src="'+logo+'" alt="UAL"><button data-act="sidebar" aria-label="Recolher menu">←</button></div><nav>'+nav('home')+group('Campo',group('Cadastro',nav('products')+nav('areas')+nav('metrics'),['areas','products','prunings','metrics'].includes(view),'campo')+group('Produção',nav('apps'),view==='apps','campo'),field)+group('Estoque',nav('stock')+nav('planning'),['stock','planning'].includes(view))+group('Financeiro',nav('invoices')+nav('payables'),['invoices','payables'].includes(view))+group('Usuários e permissões',nav('users')+nav('profiles')+nav('audit'),admin)+'</nav><div class="account"><span class="avatar">'+esc(me.name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())+'</span><button class="identity" data-act="password" title="Trocar minha senha"><strong>'+esc(me.name)+'</strong><small>'+esc(me.role)+'</small></button><button class="exit" data-act="logout" aria-label="Sair do portal" title="Sair">↪</button></div></aside><main><header class="top"><strong class="system-name">UAL</strong><div class="actions"><button type="button" data-act="refresh" title="Recarregar os dados deste módulo">Atualizar</button><span>Uruás Agrícola Ltda.</span></div></header><div class="content" id="content"></div></main></div>';
+ if(loading){$('#content').innerHTML='<div class="titleline"><h1>'+esc(titles[view]||'Portal UAL')+'</h1></div><p class="empty" role="status" aria-live="polite">Carregando…</p>';return;}
+ if(view==='home')home();else if(view==='products')productsPage();else if(view==='profiles')profilesPage();else if(view==='metrics')metricsPage();else if(view==='invoices')invoicesPage();else if(view==='payables')payablesPage();else if(view==='stock')stockPage();else if(view==='planning')planningPage();else if(view==='none')$('#content').innerHTML='<p>Seu perfil não possui módulos liberados. Solicite a configuração ao administrador.</p>';else list()
 }
+function doseLabel(p){const d=p.data;return (p.product_code||code(p.id))+ ' · '+d[0]+' · '+(d[3]?fmt(d[3])+' '+d[5]+'/ha':d[4]?fmt(d[4])+' '+d[5]+'/100L':'Dose a definir')+(d[7]?' · calda '+fmt(d[7])+' L/ha':'');}
+const parentHeaders=['Código','Produto','Doses cadastradas','Composição','Classe'];
+function parentProducts(){return db.products.filter(p=>p.id===p.family_id&&(!term||[code(p.id),...p.data].some(x=>fold(x).includes(fold(term)))));}
+function parentValues(p){return [code(p.id),p.data[0],db.products.filter(v=>v.family_id===p.id).length,p.data[8],p.data[9]];}
+function productsPage(){
+ if(productFamily&&!db.products.some(p=>p.id===productFamily))productFamily=null;
+ if(productFamily){list();const parent=db.products.find(p=>p.id===productFamily);$('.titleline h1').textContent=parent.data[0]+' — doses';$('.titleline small').textContent='Campo / Cadastro / Produtos / '+code(parent.id);const back=document.createElement('button');back.textContent='← Voltar aos produtos';back.id='back-products';back.onclick=()=>{productFamily=null;page=0;term='';productsPage()};$('.heading').append(back);const add=$('[data-act="add"]');if(add)add.textContent='Nova dose';const note=document.createElement('div');note.className='operation-note';note.textContent='Produto principal '+code(parent.id)+' · '+parent.data[0]+'. As doses abaixo usam o mesmo estoque.';$('.panel').prepend(note);return;}
+ $('#content').innerHTML='<div class="heading"><div class="titleline"><small>Campo / Cadastro / Produtos</small><h1>Cadastro de produtos</h1></div></div><section class="panel"><div class="operation-note">Abra o produto para consultar ou cadastrar suas doses. Cada produto possui um único estoque.</div><div class="bar"><input id="query" type="search" aria-label="Pesquisar produtos" placeholder="Pesquisar produto" value="'+esc(term)+'"><div class="list-actions"><button data-act="xlsx">Exportar XLSX</button>'+(editable()?'<button class="primary" data-act="add">Novo produto</button>':'')+'</div></div><div id="table"></div></section>';
+ $('#query').oninput=e=>{term=e.target.value;page=0;productParentsTable()};productParentsTable();
+}
+function productParentsTable(){
+ const rows=parentProducts(),pages=Math.max(1,Math.ceil(rows.length/50));page=Math.min(page,pages-1);
+ $('#table').innerHTML=miniTable([...parentHeaders,'Ação'],rows.slice(page*50,(page+1)*50).map(p=>'<tr>'+cells(parentValues(p))+'<td><button data-family="'+p.id+'">Ver doses</button>'+(editable()?'<button data-rename-family="'+p.id+'">Renomear</button>':'')+'</td></tr>'))+(!rows.length?'<p class="empty">Nenhum produto encontrado.</p>':'')+'<div class="foot"><small>'+rows.length+' produtos · Página '+(page+1)+' de '+pages+'</small><div class="actions"><button data-act="prev" '+(!page?'disabled':'')+'>Anterior</button><button data-act="next" '+(page===pages-1?'disabled':'')+'>Próxima</button></div></div>';
+ for(const b of document.querySelectorAll('[data-family]'))b.onclick=()=>{productFamily=Number(b.dataset.family);term='';page=0;productsPage()};
+ for(const b of document.querySelectorAll('[data-rename-family]'))b.onclick=()=>{const p=db.products.find(p=>p.id===Number(b.dataset.renameFamily));dialog('Nome do produto',input('name','Produto',p.data[0],'required maxlength="300"')+'<p>O nome será atualizado em todas as doses deste produto.</p>',v=>api('product-family',{id:p.id,version:p.version,name:v.name}));};
+}
+
 function breadcrumb(){return ['areas','products','prunings'].includes(view)?'Campo / Cadastro / '+titles[view]:view==='apps'?'Campo / Produção / Fitossanitário':'Administração / '+titles[view]}
 function home(){
- $('#content').innerHTML='<div class="cards dashboard-cards">'+[['areas','Áreas cadastradas'],['products','Registros de produtos'],['apps','Aplicações registradas']].map(([k,label])=>'<button class="card" '+(viewAllowed(k)?'data-go="'+k+'"':'disabled')+'>'+label+'<b>'+fmt(db.dashboard[k])+'</b></button>').join('')+'</div>';
+ $('#content').innerHTML='<div class="cards dashboard-cards">'+[['areas','Áreas cadastradas'],['products','Produtos cadastrados'],['apps','Aplicações registradas']].map(([k,label])=>'<button class="card" '+(viewAllowed(k)?'data-go="'+k+'"':'disabled')+'>'+label+'<b>'+fmt(db.dashboard[k])+'</b></button>').join('')+'</div>';
 }
 const caption=v=>({products:'Cadastro de produtos',areas:'Cadastro de áreas',prunings:'Podas por área e ciclo',apps:'Fitossanitário',users:'Usuários e permissões',audit:'Log de alterações'}[v]);
 function areaName(id){const d=db.areas.find(r=>r.id==id)?.data;return d?'Latada '+d[0]+' · '+d[1]+' · '+d[3]:''}
-function prodName(id){const r=db.products.find(r=>r.id==id);return r?code(r.id)+' · '+r.data[0]:''}
+function prodName(id){const r=productIndex.get(Number(id))||db.products.find(r=>r.id==id);return r?doseLabel(r):''}
 function headers(){if(view==='users')return ['Usuário','Perfil','Situação do perfil'];if(view==='audit')return ['Data (UTC)','Usuário','Ação','Cadastro','Registro','Antes','Depois'];if(view==='apps')return ['Data','Área / parcela','Produto','Responsável','Observações','Ciclo','DAP / DT','Unid.','Calda (L/ha)','Dose/ha','Dose/100L','Dose','Forma','Situação','Métrica','Realização'];return [...(view==='products'?['Código']:[]),...(view==='areas'?[...fields.areas.slice(0,4),...cycles().map(c=>'Data de poda '+c)]:fields[view])]}
-function values(r){if(view==='users')return [r.name,r.role,r.active?'Ativo':'Inativo'];if(view==='audit')return [r.at,r.actor,r.action,r.entity,r.record,detail(r.previous,r.entity),detail(r.current,r.entity)];if(view==='products')return [code(r.id),...r.data];if(view==='areas')return [...r.data.slice(0,4),...cycles().map(c=>date(pruningFor(r.id,c)?.data[2]))];if(view==='prunings')return [areaName(r.data[0]),r.data[1],date(r.data[2])];return [date(r.data[0]),areaName(r.data[1]),prodName(r.data[2]),...r.data.slice(3,5),r.data[5]||'A conferir',r.schedule?.dap??'',r.schedule?.unit||'',r.schedule?.volume||'',r.schedule?.doseHa||'',r.schedule?.dose100||'',r.schedule?.dose||'',r.schedule?.form||'',r.schedule?.situation||'',r.schedule?.metricName||'',r.data[6]||'A conferir']}
+function values(r){if(view==='users')return [r.name,r.role,r.active?'Ativo':'Inativo'];if(view==='audit')return [r.at,r.actor,r.action,r.entity,r.record,detail(r.previous,r.entity),detail(r.current,r.entity)];if(view==='products')return [r.product_code||code(r.id),...r.data];if(view==='areas')return [...r.data.slice(0,4),...cycles().map(c=>date(pruningFor(r.id,c)?.data[2]))];if(view==='prunings')return [areaName(r.data[0]),r.data[1],date(r.data[2])];return [date(r.data[0]),areaName(r.data[1]),prodName(r.data[2]),...r.data.slice(3,5),r.data[5]||'A conferir',r.schedule?.dap??'',r.schedule?.unit||'',r.schedule?.volume||'',r.schedule?.doseHa||'',r.schedule?.dose100||'',r.schedule?.dose||'',r.schedule?.form||'',r.schedule?.situation||'',r.schedule?.metricName||'',r.data[6]||'A conferir']}
 function detail(raw,entity){if(!raw)return '';const d=JSON.parse(raw),k={Produtos:'products','Áreas':'areas','Aplicações':'apps'}[entity];return Array.isArray(d)?d.map((v,i)=>(fields[k]?.[i]||['Usuário','Perfil'][i])+': '+(v??'')).join('\n'):JSON.stringify(d,null,2)}
 const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function filtered(){return db[view].filter(r=>(view!=='prunings'||cycles().includes(r.data[1]))&&(view!=='apps'||(!appArea||String(r.data[1])===appArea)&&(!appCycle||r.data[5]===appCycle))&&(!term||values(r).some(v=>fold(v).includes(fold(term)))))}
+function filtered(){return db[view].filter(r=>(view!=='products'||!productFamily||r.family_id===productFamily)&&(view!=='prunings'||cycles().includes(r.data[1]))&&(view!=='apps'||(!appArea||String(r.data[1])===appArea)&&(!appCycle||r.data[5]===appCycle))&&(!term||values(r).some(v=>fold(v).includes(fold(term)))))}
 const editable=()=>view==='users'?allowed('users.manage'):allowed((view==='prunings'?'areas':view)+'.write');
 function list(){$('#content').innerHTML='<div class="heading"><div class="titleline"><small>'+breadcrumb()+'</small><h1>'+caption(view)+'</h1></div></div><section class="panel">'+(['areas','prunings','apps'].includes(view)?'<div class="bar"><label>Ano de trabalho<input id="work-year" type="number" min="1900" max="9998" value="'+workYear+'"></label><span>Ciclos: '+cycles().join(' · ')+'</span><small>Selecione um ano anterior para consultar o histórico de podas.</small></div>':'')+'<div class="bar"><input id="query" type="search" aria-label="Pesquisar registros" placeholder="Pesquisar neste cadastro…"><div class="list-actions">'+(view==='apps'&&allowed('apps.write')&&allowed('metrics.view')?'<button type="button" id="generate-metric">Preencher pela métrica</button>':'')+'<button class="excel-export" data-act="xlsx" aria-label="Exportar XLSX" title="Exportar XLSX"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><rect x="11" y="3" width="19" height="26" rx="2" fill="#21a366"/><path d="M18 3h10a2 2 0 0 1 2 2v11H18z" fill="#33c481"/><path d="M18 11h10M18 16h10M18 21h10M23 6v20" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="2" y="8" width="18" height="18" rx="2" fill="#107c41"/><path d="m7 12 7 10m0-10L7 22" stroke="white" stroke-width="2.4"/></svg></button>'+(editable()?'<button class="primary" data-act="add">Novo</button>':'')+'</div></div><div id="table"></div></section>';if($('#work-year'))$('#work-year').onchange=e=>{const year=Number(e.target.value);if(!Number.isInteger(year)||year<1900||year>9998){e.target.value=workYear;return}workYear=year;localStorage.setItem('ualWorkYear',String(year));page=0;list()};$('#query').oninput=e=>{term=e.target.value;page=0;table()};if(view==='apps')appFilters();table()}
 function table(){
@@ -223,7 +257,7 @@ function table(){
 }
 function input(key,label,val='',attrs=''){return '<label>'+esc(label)+'<input name="'+key+'" value="'+esc(val)+'" '+attrs+'></label>'}
 function select(key,label,options,val){return '<label>'+label+'<select required name="'+key+'"><option value="">Selecione</option>'+options.map(([id,s])=>'<option value="'+esc(id)+'" '+(String(id)===String(val)?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label>'}
-function dialog(title,html,save){modal.classList.toggle('product-dialog',view==='products'&&!title.includes('senha'));modal.innerHTML='<form><h2>'+title+'</h2><div class="grid">'+html+'</div><div class="error" role="alert"></div><div class="foot"><button type="button" data-act="close">Cancelar</button><button type="submit" class="primary">Salvar</button></div></form>';modal.showModal();const unit=modal.querySelector('[name="5"]');if(modal.classList.contains('product-dialog')&&unit){unit.addEventListener('change',updateDoseLabel);updateDoseLabel()}bindForm(modal.querySelector('form'),async b=>{await save(b);modal.close();await navigate(view)})}
+function dialog(title,html,save){modal.classList.toggle('product-dialog',view==='products'&&!title.includes('senha'));modal.innerHTML='<form><h2>'+title+'</h2><div class="grid">'+html+'</div><div class="error" role="alert"></div><div class="foot"><button type="button" data-act="close">Cancelar</button><button type="submit" class="primary">Salvar</button></div></form>';modal.showModal();const unit=modal.querySelector('[name="5"]');if(modal.classList.contains('product-dialog')&&unit){unit.addEventListener('change',updateDoseLabel);updateDoseLabel();for(const key of ['3','4','5','7','12'])modal.querySelector('[name="'+key+'"]').addEventListener('input',calculateProductDose)}bindForm(modal.querySelector('form'),async b=>{await save(b);modal.close();await navigate(view)})}
 
 function pruningFor(area,cycle){return db.prunings.find(p=>String(p.data[0])===String(area)&&p.data[1]===cycle)}
 function editArea(r){
@@ -237,9 +271,9 @@ function editArea(r){
  }));
 }
 
-function edit(id){const r=db[view].find(x=>x.id===id),d=r?.data||[];if(view==='areas'){editArea(r);return}if(view==='users'){dialog(r?'Editar usuário':'Novo usuário',input('name','Usuário',r?.name,'required maxlength="100"')+select('profile_id','Perfil',db.profiles.filter(p=>p.active).map(p=>[p.id,p.name]),r?.profile_id||'')+(!r?input('pass','Senha inicial','','type="password" minlength="8" required'):'')+'<small>As permissões são definidas na tela Perfis de acesso e aplicadas a todos os usuários vinculados.</small>',b=>api('users',{...b,id,version:r?.version,profile_id:Number(b.profile_id)}));return}
+function edit(id){const r=db[view].find(x=>x.id===id),parent=view==='products'&&productFamily?db.products.find(p=>p.id===productFamily):null,d=r?.data||(parent?parent.data.map((v,i)=>i===18?String(v||'').replace(/Código de origem:\s*[^\s·]+\s*(?:·\s*)?/i,''):v):[]);if(view==='areas'){editArea(r);return}if(view==='users'){dialog(r?'Editar usuário':'Novo usuário',input('name','Usuário',r?.name,'required maxlength="100"')+select('profile_id','Perfil',db.profiles.filter(p=>p.active).map(p=>[p.id,p.name]),r?.profile_id||'')+(!r?input('pass','Senha inicial','','type="password" minlength="8" required'):'')+'<small>As permissões são definidas na tela Perfis de acesso e aplicadas a todos os usuários vinculados.</small>',b=>api('users',{...b,id,version:r?.version,profile_id:Number(b.profile_id)}));return}
  const numeric=view==='areas'?[2]:view==='products'?[1,2,3,4,7,12,13,14]:[];
- const html=fields[view].map((label,i)=>{if(view==='products'){const field=productField(i,label,d);if(field!==null)return field;}if(view==='areas'&&i===4)return '';
+ const html=fields[view].map((label,i)=>{if(view==='products'){if(i===0&&(r||parent))return input(i,label,d[0],'readonly required');const field=productField(i,label,d);if(field!==null)return field;}if(view==='areas'&&i===4)return '';
  if(view==='prunings'){
   if(i===0)return select(i,label,db.areas.map(x=>[x.id,areaName(x.id)]),d[i]).replace('<select required','<select '+(r?'disabled':'required'));
   if(i===1)return select(i,label,[...new Set([...cycles(),...(d[i]?[d[i]]:[])])].map(x=>[x,x]),d[i]).replace('<select required','<select '+(r?'disabled':'required'));
@@ -252,8 +286,8 @@ function edit(id){const r=db[view].find(x=>x.id===id),d=r?.data||[];if(view==='a
  const isDate=view==='areas'&&i===4||view==='apps'&&i===0;
  const isNumber=numeric.includes(i)&&(!r||!d[i]||Number.isFinite(Number(d[i])));
  return input(i,label,d[i]??'',(required?'required ':'')+(isDate?'type="date"':isNumber?'type="number" step="any"':'maxlength="4000"'))}).join('');
- dialog(r?'Editar registro':caption(view), (view==='products'?'<p>Código <b>'+(r?code(r.id):'automático')+'</b></p><span></span>':'')+html,b=>api(view,{id,version:r?.version,data:fields[view].map((_,i)=>view==='areas'&&i===4?(d[4]||''):view==='prunings'&&r&&i<2?d[i]:numeric.includes(i)&&b[i]!==''&&Number.isFinite(Number(b[i]))?Number(b[i]):b[i].trim())}))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.dataset.go)await navigate(b.dataset.go);if(b.dataset.edit)edit(Number(b.dataset.edit));switch(b.dataset.act){case 'sidebar':collapsed=!collapsed;$('.frame').classList.toggle('collapsed',collapsed);break;case 'add':edit();break;case 'close':modal.close();break;case 'prev':page--;table();break;case 'next':page++;table();break;case 'xlsx':exportXlsx(titles[view],[headers(),...filtered().map(values)]);break;case 'password':dialog('Trocar minha senha',input('old','Senha atual','','type="password" required')+input('pass','Nova senha','','type="password" minlength="8" required'),b=>api('password',b));break;case 'logout':await api('logout',{});db={};await boot()}}catch(err){alert(err.message)}});
+ dialog(r?'Editar registro':caption(view), (view==='products'?'<p>Código <b>'+(r?r.product_code:parent?code(parent.id)+'.'+(Math.max(...db.products.filter(p=>p.family_id===parent.id).map(p=>p.dose_number))+1):'automático')+'</b></p><span></span>':'')+html,b=>api(view,{id,version:r?.version,familyId:parent?.id,data:fields[view].map((_,i)=>view==='areas'&&i===4?(d[4]||''):view==='prunings'&&r&&i<2?d[i]:numeric.includes(i)&&b[i]!==''&&Number.isFinite(Number(b[i]))?Number(b[i]):b[i].trim())}))}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.dataset.go)await navigate(b.dataset.go);if(b.dataset.edit)edit(Number(b.dataset.edit));switch(b.dataset.act){case 'refresh':clearApiCache();await navigate(view);break;case 'sidebar':collapsed=!collapsed;$('.frame').classList.toggle('collapsed',collapsed);break;case 'add':edit();break;case 'close':modal.close();break;case 'prev':page--;view==='products'&&!productFamily?productParentsTable():table();break;case 'next':page++;view==='products'&&!productFamily?productParentsTable():table();break;case 'xlsx':if(view==='products'&&!productFamily)exportXlsx('Produtos',[parentHeaders,...parentProducts().map(parentValues)]);else exportXlsx(titles[view],[headers(),...filtered().map(values)]);break;case 'password':dialog('Trocar minha senha',input('old','Senha atual','','type="password" required')+input('pass','Nova senha','','type="password" minlength="8" required'),b=>api('password',b));break;case 'logout':navigationTicket++;await api('logout',{});db={};productIndex.clear();await boot()}}catch(err){alert(err.message)}});
 
 
 let selectedProfileId=null,profileTerm='';
@@ -321,13 +355,19 @@ function productChoice(i,label,options,value,required=false){
  return select(i,label,pairs,value).replace('<select required','<select '+(required?'required':''))
 }
 function productField(i,label,d){
- if(i===5)return productChoice(i,'Unidade',[['L','Litro (L)'],['kg','Quilo (kg)']],d[i],true);
+ if(i===5)return productChoice(i,'Unidade',[['ml','Mililitro (ml)'],['L','Litro (L)'],['g','Grama (g)'],['kg','Quilo (kg)'],['un','Unidade (un)']],d[i],true);
  if(i===9)return productChoice(i,label,productClasses,d[i],true);
  if(i===15)return productChoice(i,label,[...new Set([...historicalSuppliers,...db.products.map(r=>String(r.data[15]||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR')),d[i]);
  if(i===17)return productChoice(i,label,['Ativo','Inativo','Em análise'],d[i],true);
  if(i===3)return '<label><span id="dose-label">Dose / ha</span><input name="3" type="'+(d[3]!==''&&d[3]!=null&&!Number.isFinite(Number(d[3]))?'text':'number')+'" step="any" value="'+esc(d[3]??'')+'"></label>';
  if(i===18)return '<label class="wide">Observações<textarea name="18" rows="2" maxlength="4000">'+esc(d[18]??'')+'</textarea></label>';
  return null
+}
+function calculateProductDose(){
+ const field=i=>modal.querySelector('[name="'+i+'"]'),num=i=>field(i).value===''?null:Number(field(i).value),ha=num(3),per100=num(4),volume=num(7);
+ const dose=ha>0?ha:per100!==null&&volume!==null?per100*volume/100:null;
+ field(13).value=dose===null?'':Math.round(dose*1e6)/1e6;
+ const price=num(12),unit=field(5).value;field(14).value=dose===null||price===null?'':Math.round(dose*price*(['ml','g'].includes(unit)?.001:1)*1e6)/1e6;
 }
 function updateDoseLabel(){const unit=modal.querySelector('[name="5"]').value;modal.querySelector('#dose-label').textContent='Dose / ha'+(unit?' ('+unit+'/ha)':' — selecione a unidade')}
 

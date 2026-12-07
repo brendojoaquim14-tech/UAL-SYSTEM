@@ -19,14 +19,17 @@
 - Notas, parcelas, tradução, gerações e alterações administrativas têm auditoria. Estoque possui movimentos imutáveis, inclusive ajustes, entradas, consumos e estornos.
 - Transações, versões e bloqueios de linha protegem confirmações e contagens concorrentes. Não há exclusão do histórico nem execução de pagamentos bancários.
 - Os XMLs têm limite de 2 MB; XLSX, 5 MB comprimidos e 40 MB declarados descomprimidos. DTD e entidades externas são rejeitados. A importação verifica a estrutura básica, destinatário, chave e protocolo informados no XML; não verifica assinatura digital nem situação fiscal atual online.
-- O cadastro inicial contém os produtos e áreas já existentes. A métrica real não é semeada a partir de capturas de tela: exige a planilha original conferida.
+- O cadastro inicial mantém produtos e áreas. A migração 5 organiza o mesmo produto e composição em produto principal e doses numeradas (ex.: Disperse 0001, doses 0001.1 a 0001.4), preservando IDs e vínculos históricos. Estoque, tradução de XML e necessidade semanal somam as doses pelo produto principal, com conversões ml/L e g/kg. Saldos com unidades incompatíveis pedem conferência. Múltiplas contagens anteriores tornam a contagem consolidada pendente.
+- A migração 6 inclui uma referência inativa de 170 itens da imagem L7-AB (anexo 05), sem linhas com erros de planilha. Os 44 itens com DAP em branco permanecem sem data e impedem a ativação até a conferência. Haddack 1000 ml/ha e HERA 30 ml/100L entram como cadastros em análise, conforme os valores da imagem. A métrica preserva condições e doses; não gera aplicações nem movimenta estoque automaticamente. O original XLSX continua podendo substituir o rascunho.
+- A importação de métricas distingue doses por código original, produto e valores da dose; nomes repetidos deixam de escolher uma dose arbitrária. Selecionar uma dose preenche seus valores na métrica.
+- A navegação destaca o módulo imediatamente e reutiliza consultas em memória por 60 segundos (sessão por 30 segundos), descartadas após qualquer gravação. O botão Atualizar força nova consulta. A API mantém a validação de permissões e versão em todas as operações; respostas atrasadas não substituem um módulo novo.
 
 ## Validação
 
 Node 24. Dependências de teste opcionais: `npm install --no-save @electric-sql/pglite playwright-core`.
 
 ```sh
-node --test tests/cycles.test.mjs tests/profiles.test.mjs tests/profiles.integration.mjs tests/operations.integration.mjs tests/stock.integration.mjs
+node --test tests/cycles.test.mjs tests/profiles.test.mjs tests/profiles.integration.mjs tests/operations.integration.mjs tests/stock.integration.mjs tests/catalog.integration.mjs
 ```
 
 Os testes de integração usam PostgreSQL em memória via PGlite: migrações e reinício, isolamento por perfil, preservação do XML, duplicidade, parcelas, baixas/estornos, importação de métrica, datas negativas de DAP, histórico das aplicações, conversões de embalagem, contagem física, consumo e faltas semanais. Os XMLs e doses usados nos testes são sintéticos.
