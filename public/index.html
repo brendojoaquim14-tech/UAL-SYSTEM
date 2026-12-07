@@ -59,6 +59,23 @@ aside nav>details{padding:7px 0;margin:0 0 5px}aside nav>details[open]>summary{b
 .login-screen{display:grid;grid-template-columns:52% 48%;min-height:100dvh;background:white;border-top:5px solid transparent;border-image:linear-gradient(90deg,#08733e 0 33%,#f3f3f0 33% 66%,#ba293b 66%) 1}
 .welcome{position:relative;display:flex;flex-direction:column;justify-content:center;padding:70px clamp(28px,7vw,120px);overflow:hidden;background:linear-gradient(115deg,#e9f2ec 0%,#f8f9f6 57%,#f5e8e9 100%)}.welcome:before{content:"";position:absolute;width:470px;height:470px;right:-280px;top:-200px;border:1px solid #b7354324;border-radius:50%;pointer-events:none}.welcome:after{content:"";position:absolute;width:360px;height:360px;bottom:-250px;left:-140px;border:1px solid #14744330;border-radius:50%;pointer-events:none}.welcome-content{position:relative;z-index:1}.welcome img{width:200px;max-width:70%;border-radius:12px;mix-blend-mode:multiply}.welcome .eyebrow{font-size:11px;font-weight:700;letter-spacing:.22em;color:#647b6b;margin:24px 0}.welcome h2{font-size:clamp(32px,3.4vw,55px);line-height:1.12;letter-spacing:-.04em;color:#0b5837;margin-bottom:22px}.welcome h2:after{content:"";display:block;width:52px;height:4px;background:#b82b3c;margin-top:24px}.welcome p{color:#587365;font-size:16px;line-height:1.7}.welcome>small{position:absolute;bottom:35px;font-size:12px;letter-spacing:.04em}.login-side{display:flex;align-items:center;justify-content:center;padding:40px}.login{border:0;border-radius:0;width:100%;max-width:370px;padding:0;margin:0}.login>img{display:none}.login .login-wordmark{color:#0b653d;font-size:26px;font-weight:800;letter-spacing:.08em;margin-bottom:32px}.login-wordmark span{display:inline-block;vertical-align:middle;border-left:2px solid #bc2d40;padding-left:10px;margin-left:8px;font-size:10px;letter-spacing:.13em;font-weight:600}.login h1{font-size:29px;margin:0 0 8px}.login-intro{font-size:14px;color:#64756a;margin-bottom:25px}.login label{margin:16px 0;font-size:13px}.login input{height:44px;background:#fcfdfb}.login button{height:44px;margin-top:10px}.login-footer{border-top:1px solid #e6ebe5;padding-top:20px;margin-top:30px;text-align:center;font-size:12px;color:#7e8a80}
 @media(max-width:780px){.login-screen{grid-template-columns:1fr}.welcome{padding:28px 28px 32px}.welcome img{width:115px}.welcome .eyebrow{margin:12px 0;font-size:10px}.welcome h2{font-size:30px;margin-bottom:12px}.welcome h2:after{margin-top:15px}.welcome p{font-size:13px}.welcome>small{display:none}.login-side{padding:32px 24px 40px}.login .login-wordmark{margin-bottom:20px}.list-actions{margin-left:auto}}
+
+.password-field{position:relative;display:block}
+.password-field input{padding-right:50px}
+.password-field input::-ms-reveal{display:none}
+.password-field .password-toggle{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;margin:0;padding:8px;border:0;background:transparent;color:#416652}
+.password-field .password-toggle:hover{background:#e5f2e9}
+.password-toggle svg{width:22px;height:22px;pointer-events:none}
+.password-toggle .eye-slash{display:none}
+.password-toggle[aria-pressed="true"] .eye-slash{display:block}
+
+/* Keep the JPEG white background blended with the welcome panel. */
+.welcome-content{z-index:auto}
+.welcome img{display:block;margin:0 auto;border-radius:0;mix-blend-mode:multiply}
+.welcome .eyebrow{text-align:center;color:#a5293b}
+.welcome{background:linear-gradient(115deg,#e9f2ec 0%,#f8f7f4 48%,#efd9dd 100%)}
+.welcome h2 .welcome-red{color:#a5293b}
+.welcome h2:after{width:76px;background:#b82b3c}
 </style><div id="root"></div><dialog id="modal"></dialog><script>function exportXlsx(title,rows){
  const enc=new TextEncoder(),xml=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  const ns='http://schemas.openxmlformats.org/',main=ns+'spreadsheetml/2006/main',rel=ns+'package/2006/relationships',doc=ns+'officeDocument/2006/relationships';
@@ -88,8 +105,31 @@ let workYear=Number(localStorage.getItem('ualWorkYear'))||2027;
 const cycles=()=>[workYear+'.1',workYear+'.2',(workYear+1)+'.1',(workYear+1)+'.2'];
 const code=n=>String(n).padStart(4,'0'),fmt=v=>typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:8}):v??'',date=s=>s?s.split('-').reverse().join('/'):'A conferir';
 async function api(path,body){const opts=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};const r=await fetch('/api/'+path,opts),d=await r.json();if(!r.ok)throw Error(d.error||'Falha na conexão.');return d}
-async function boot(){const s=await api('session');me=s.me;fields=s.fields;if(!me){root.innerHTML='<div class="login-screen"><section class="welcome"><div class="welcome-content"><img src="'+logo+'" alt="UAL — Uruás Agrícola"><p class="eyebrow">URUÁS AGRÍCOLA</p><h2>Cuidar do campo.<br>Colher o futuro.</h2><p>Áreas, produtos e produção.<br>Uma gestão conectada à sua equipe.</p></div><small>UAL · Gestão agrícola</small></section><div class="login-side"><form class="login"><img src="'+logo+'" alt="UAL — Uruás Agrícola"><small class="login-wordmark">UAL <span>GESTÃO AGRÍCOLA</span></small><h1>'+(s.setup?'Primeiro acesso':'Bem-vindo!')+'</h1>'+(s.setup?'<p>Crie o acesso do administrador da Uruás Agrícola.</p>':'<p class="login-intro">Entre com seu usuário para continuar.</p>')+'<label>Usuário<input name="name" required maxlength="100" autocomplete="username"></label><label>Senha<input name="pass" type="password" autocomplete="'+(s.setup?'new-password':'current-password')+'" '+(s.setup?'minlength="8" placeholder="Mínimo de 8 caracteres"':'')+' required></label><p class="error" role="alert"></p><button class="primary">'+(s.setup?'Criar administrador':'Entrar')+'</button><p class="login-footer">Uruás Agrícola Ltda.</p></form></div></div>';bindForm($('.login'),async b=>{await api(s.setup?'setup':'login',b);await boot()});return}await navigate('home')}
-function bindForm(form,handler){form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit],button.primary');btn.disabled=true;try{await handler(Object.fromEntries(new FormData(form)))}catch(err){form.querySelector('.error').textContent=err.message}finally{btn.disabled=false}}}
+async function boot(){const s=await api('session');me=s.me;fields=s.fields;if(!me){root.innerHTML='<div class="login-screen"><section class="welcome"><div class="welcome-content"><img src="'+logo+'" alt="UAL — Uruás Agrícola"><p class="eyebrow">URUÁS AGRÍCOLA LTDA</p><h2>Cuidar do campo.<br><span class="welcome-red">Colher o futuro.</span></h2><p>Uma gestão conectada à sua equipe.</p></div><small>UAL · Gestão agrícola</small></section><div class="login-side"><form class="login"><img src="'+logo+'" alt="UAL — Uruás Agrícola"><small class="login-wordmark">UAL <span>GESTÃO AGRÍCOLA</span></small><h1>'+(s.setup?'Primeiro acesso':'Bem-vindo!')+'</h1>'+(s.setup?'<p>Crie o acesso do administrador da Uruás Agrícola.</p>':'<p class="login-intro">Entre com seu usuário para continuar.</p>')+'<label>Usuário<input name="name" required maxlength="100" autocomplete="username"></label><label>Senha<input name="pass" type="password" autocomplete="'+(s.setup?'new-password':'current-password')+'" '+(s.setup?'minlength="8" placeholder="Mínimo de 8 caracteres"':'')+' required></label><p class="error" role="alert"></p><button class="primary">'+(s.setup?'Criar administrador':'Entrar')+'</button><p class="login-footer">Uruás Agrícola Ltda.</p></form></div></div>';bindForm($('.login'),async b=>{await api(s.setup?'setup':'login',b);await boot()});return}await navigate('home')}
+
+function addPasswordToggles(form){
+ for(const field of form.querySelectorAll('input[type="password"]')){
+  if(field.closest('.password-field'))continue;
+  const wrap=document.createElement('span');
+  wrap.className='password-field';
+  field.before(wrap);wrap.append(field);
+  const button=document.createElement('button');
+  button.type='button';button.className='password-toggle';
+  button.setAttribute('aria-label','Mostrar senha');
+  button.setAttribute('aria-pressed','false');button.title='Mostrar senha';
+  button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg>';
+  button.addEventListener('click',()=>{
+   const show=field.type==='password';
+   field.type=show?'text':'password';
+   button.setAttribute('aria-pressed',String(show));
+   button.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');
+   button.title=show?'Ocultar senha':'Mostrar senha';
+  });
+  wrap.append(button);
+ }
+}
+
+function bindForm(form,handler){addPasswordToggles(form);form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit],button.primary');btn.disabled=true;try{await handler(Object.fromEntries(new FormData(form)))}catch(err){form.querySelector('.error').textContent=err.message}finally{btn.disabled=false}}}
 async function navigate(next){view=next;term='';page=0;const keys=['products','areas','apps','prunings',...(['users','audit'].includes(view)?[view]:[])];await Promise.all(keys.map(async k=>db[k]=await api(k)));shell()}
 function nav(k){return '<button data-go="'+k+'" class="'+(k===view?'active':'')+'">'+titles[k]+'</button>'}
 let collapsed=false;
