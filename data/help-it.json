@@ -49,11 +49,11 @@
     ],
     "applications": [
       "Consultare le programmazioni salvate",
-      "Il fitosanitario apre la lista delle programmazioni. Cerca per parcella, ciclo o modello e filtra per anno. Apri una programmazione per consultare le voci utilizzate ed escluse. Date, prodotti, dosi, area e selezione restano fissi dopo il salvataggio."
+      "Il fitosanitario elenca tutte le programmazioni del periodo selezionato, inizialmente 2027.1. Filtra per periodo, area e data di potatura, disponibile dopo aver scelto l’area. Apri una programmazione per seguire la realizzazione e modificare le dosi senza cambiare il modello originale."
     ],
     "generate-applications": [
       "Creare una programmazione e seguire l’esecuzione",
-      "Scegli Nuova programmazione, anno, parcella, ciclo, modello attivo e responsabile. Controlla la potatura e seleziona Usa per le voci desiderate. Dopo il salvataggio i dati restano fissi, anche se cambia il modello o la potatura. Puoi aggiornare solo Eseguito o Non eseguito; il valore iniziale è Eseguito. Le voci escluse non creano applicazioni né fabbisogno di magazzino."
+      "Crea una programmazione scegliendo area, ciclo, modello attivo e responsabile. Controlla la potatura e seleziona gli elementi. Il modello viene copiato; le modifiche future non cambiano la programmazione. Modifica dose consente di cambiare volume, dose/ha, dose/100L e prezzo, ricalcolando quantità e costi. Dose/ha ha priorità. Storna i consumi prima di modificare dosi o realizzazione."
     ],
     "stock-balances": [
       "Giacenze e storico di magazzino",

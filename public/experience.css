@@ -97,3 +97,5 @@ html[data-theme=dark] .schedule-sheet td{color:#eef5f0}
 @media(max-width:900px){.schedule-controls{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.schedule-controls{grid-template-columns:1fr}}
 @media print{.schedule-sheet{max-height:none;overflow:visible}.schedule-sheet td,.schedule-sheet th{color:#000!important;background:#fff!important}.schedule-sheet tr{background:#fff!important}}
+
+.schedule-filters{display:grid;grid-template-columns:minmax(260px,2fr) 150px minmax(220px,1fr) 170px auto;gap:10px;align-items:end;padding:14px 12px}.schedule-filters label{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}.schedule-filters input,.schedule-filters select,.schedule-filters button{height:42px;margin:0;width:100%;box-sizing:border-box}.schedule-filters .schedule-search{font-size:0}.schedule-filters .schedule-search input{font-size:14px}@media(max-width:1200px){.schedule-filters{grid-template-columns:1fr 1fr}.schedule-filters .schedule-search{grid-column:1/-1}}@media(max-width:600px){.schedule-filters{grid-template-columns:1fr}.schedule-filters .schedule-search{grid-column:auto}}

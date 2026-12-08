@@ -639,5 +639,16 @@
   "Vol. (L/ha)": "Vol. (L/ha)",
   "Remover item {0}": "Rimuovi voce {0}",
   "{0} itens": "{0} voci",
-  "Métrica inativa: confira e ative no cadastro antes de salvar. {0}": "Modello inattivo: controllalo e attivalo prima di salvare. {0}"
+  "Métrica inativa: confira e ative no cadastro antes de salvar. {0}": "Modello inattivo: controllalo e attivalo prima di salvare. {0}",
+  "Selecione a área": "Seleziona l’area",
+  "Todas as datas": "Tutte le date",
+  "A métrica será copiada para esta programação. Depois, ajuste as doses e a realização sem alterar o modelo.": "Il modello sarà copiato in questa programmazione. Poi modifica dosi e realizzazione senza cambiare il modello.",
+  "Ajuste as doses e acompanhe a realização. As alterações não modificam a métrica original.": "Modifica le dosi e segui la realizzazione. Le modifiche non cambiano il modello originale.",
+  "Editar dose": "Modifica dose",
+  "Salvar dose": "Salva dose",
+  "Dose/ha preenchida tem prioridade sobre Dose/100L.": "La dose/ha compilata ha priorità sulla dose/100L.",
+  "Dose final/ha: {0} · Quantidade na área: {1} · R$/ha: {2} · Custo total: {3}": "Dose finale/ha: {0} · Quantità nell’area: {1} · R$/ha: {2} · Costo totale: {3}",
+  "Estorne a baixa de estoque antes de alterar a dose.": "Storna il consumo di magazzino prima di cambiare la dose.",
+  "Informe valores válidos para as doses, a calda e o preço.": "Inserisci dosi, volume e prezzo validi.",
+  "Confira a dose, a unidade e a área da aplicação.": "Controlla dose, unità e area dell’applicazione."
 }

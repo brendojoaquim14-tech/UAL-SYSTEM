@@ -49,6 +49,21 @@ export function createScheduleStore(transaction){return {
   await audit(c,user,'Inclusão',schedule.id,null,{...snapshot,workYear:year,cycle:b.cycle});
   return {id:schedule.id,count:selection.length};
  })},
+ async setScheduleDose(b,uid){return transaction(async c=>{
+  const user=await actor(c,uid);
+  const old=(await c.query('SELECT * FROM apps WHERE id=$1 AND schedule_id=$2 FOR UPDATE',[b.appId,b.scheduleId])).rows[0];
+  if(!old)deny('Item da programação não encontrado.',404);if(old.version!==b.version)conflict();
+  if((await c.query('SELECT app_id FROM stock_usage WHERE app_id=$1 AND active=true',[old.id])).rows.length)deny('Estorne a baixa de estoque antes de alterar a dose.');
+  const next={...old.schedule};
+  for(const key of ['doseHa','dose100','volume','unitPrice']){
+   const value=b[key];if(typeof value!=='string'||value.length>30||(value.trim()!==''&&number(value)===null))deny('Informe valores válidos para as doses, a calda e o preço.');next[key]=value.trim();
+  }
+  const result=calculateDose(next,next.areaHa);
+  if(!(result.dose>0)||!Number.isFinite(result.quantity)||result.stockQuantity===null||result.costTotal!==null&&!Number.isFinite(result.costTotal))deny('Confira a dose, a unidade e a área da aplicação.');
+  next.dose=String(result.dose);next.costHa=result.costHa;
+  await c.query('UPDATE apps SET schedule=$1,actor=$2,version=version+1 WHERE id=$3',[JSON.stringify(next),user.name,old.id]);
+  await audit(c,user,'Ajuste de dose',b.scheduleId,{appId:old.id,schedule:old.schedule},{appId:old.id,schedule:next});return {ok:true,version:old.version+1,calculation:result};
+ })},
  async setScheduleStatus(b,uid){return transaction(async c=>{
   const user=await actor(c,uid);
   if(!['Realizado','Não realizado'].includes(b.realization))deny('Selecione Realizado ou Não realizado.');
