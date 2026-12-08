@@ -231,7 +231,7 @@ function shell(loading=false){
  if(loading){$('#content').innerHTML='<div class="titleline"><h1>'+esc(titles[view]||'Portal UAL')+'</h1></div><p class="empty" role="status" aria-live="polite">Carregando…</p>';return;}
  if(view==='home')home();else if(view==='products')productsPage();else if(view==='profiles')profilesPage();else if(view==='metrics')metricsPage();else if(view==='apps')schedulesPage();else if(view==='invoices')invoicesPage();else if(view==='payables')payablesPage();else if(view==='stock')stockPage();else if(view==='planning')planningPage();else if(view==='none')$('#content').innerHTML='<p>Seu perfil não possui módulos liberados. Solicite a configuração ao administrador.</p>';else list()
 }
-function familyCode(p){return String(p.family_number||p.family_id||p.id)}
+function familyCode(p){return String(p.family_number||p.family_id||p.id).padStart(4,'0')}
 function doseLabel(p){const d=p.data;return (p.product_code||familyCode(p))+ ' · '+d[0]+' · '+(d[3]?fmt(d[3])+' '+d[5]+'/ha':d[4]?fmt(d[4])+' '+d[5]+'/100L':'Dose a definir')+(d[7]?' · calda '+fmt(d[7])+' L/ha':'');}
 const parentHeaders=['Código','Produto','Doses cadastradas','Composição','Classe'];
 function parentProducts(){return db.products.filter(p=>p.id===p.family_id&&(!term||[familyCode(p),...p.data].some(x=>fold(x).includes(fold(term)))));}

@@ -2,7 +2,7 @@ let schedulesTerm='',schedulesPeriod='2027.1',schedulesArea='',schedulesPruning=
 const scheduleCols=['SEM','DAP','PARCELA','SAP','Data','Código','Produtos','Grupo','Classe','Alvo','Unid.','Vol. (L/ha)','Dose/ha','Dose/100L','Forma','Dose final/ha','R$/ha','Situação','Observações'];
 function isoWeek(value){if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return '';const d=new Date(value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));return Math.ceil((((d-new Date(Date.UTC(d.getUTCFullYear(),0,1)))/86400000)+1)/7);}
 function sheetRowClass(e){if(e.dap===null)return 'sheet-pending';if(/extra/i.test(e.situation||''))return 'sheet-extra';if(/2[°º]|2ª/.test(e.form||''))return 'sheet-second';if(/herbicida/i.test(e.form||''))return 'sheet-herbicide';return 'sheet-standard';}
-function scheduleValues(e,parcel){return [isoWeek(e.date),e.dap??'',parcel,Number.isInteger(e.dap)?Math.floor(e.dap/7):'',e.date?date(e.date):'',e.productCode||'',e.productName||e.sourceProduct||'',e.group||'',e.class||'',e.target||'',e.unit||'',e.volume??'',e.doseHa??'',e.dose100??'',e.form||'',e.dose??'',e.costHa==null?'':currency(Math.round(e.costHa*100)),e.situation||'',e.notes||''];}
+function scheduleValues(e,parcel){return [isoWeek(e.date),e.dap??'',parcel,Number.isInteger(e.dap)?Math.floor(e.dap/7):'',e.date?date(e.date):'',String(e.productCode||'').replace(/^\d+/,n=>n.padStart(4,'0')),e.productName||e.sourceProduct||'',e.group||'',e.class||'',e.target||'',e.unit||'',e.volume??'',e.doseHa??'',e.dose100??'',e.form||'',e.dose??'',e.costHa==null?'':currency(Math.round(e.costHa*100)),e.situation||'',e.notes||''];}
 function sheetTable(headers,rows){return '<div class="schedule-sheet scroll" tabindex="0" aria-label="Planilha da programação"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
 async function schedulesPage(){
  $('#content').innerHTML='<section class="panel"><div class="schedule-filters"><label class="schedule-search">Pesquisar programações<input id="schedules-search" type="search" placeholder="Pesquisar programação, parcela, ciclo ou métrica" value="'+esc(schedulesTerm)+'"></label><label>Ano de trabalho<select id="schedules-period"></select></label><label>Parcela / área<select id="schedules-area"><option value="">Todas as parcelas</option></select></label><label>Data de poda<select id="schedules-pruning" disabled><option value="">Selecione a área</option></select></label>'+(allowed('apps.write')?'<button class="primary" id="new-schedule">Nova programação</button>':'')+'</div><div id="schedules-list"></div></section>';
@@ -18,10 +18,37 @@ async function schedulesPage(){
 }
 async function loadSchedules(){if(view!=='apps'||!$('#schedules-list'))return;const ticket=++scheduleRequest;try{
  const result=await api('schedule-applications?q='+encodeURIComponent(schedulesTerm)+'&cycle='+encodeURIComponent(schedulesPeriod)+'&areaId='+encodeURIComponent(schedulesArea)+'&pruningDate='+encodeURIComponent(schedulesPruning));if(view!=='apps'||ticket!==scheduleRequest||!$('#schedules-list'))return;
- const headers=['Programação','Ano de trabalho',...scheduleCols,'Data de poda','Métrica','Criado por','Realização','Ação'];
- $('#schedules-list').innerHTML=sheetTable(headers,result.rows.map(r=>{const parcel=r.area_data?'L'+r.area_data[0]+'-'+r.area_data[1]:r.area_name;return '<tr data-application-id="'+r.id+'" class="'+sheetRowClass(r.entry)+'">'+cells([code(r.schedule_id),r.cycle,...scheduleValues(r.entry,parcel),r.pruning_date?date(r.pruning_date):'',r.metric_name,r.created_by])+'<td data-ui>'+esc(r.realization)+'</td><td><button data-open-schedule="'+r.schedule_id+'">Abrir programação</button></td></tr>';}))+(!result.total?'<p class="empty">Nenhuma programação cadastrada.</p>':'');
 
- for(const b of document.querySelectorAll('[data-open-schedule]'))b.onclick=()=>scheduleDetail(Number(b.dataset.openSchedule)).catch(e=>alert(e.message));
+ const writable=allowed('apps.write'),drafts=new Map(),rows=new Map(result.rows.map(r=>[r.id,r]));
+ const numericFields={13:'volume',14:'doseHa',15:'dose100',21:'unitPrice'};
+ const headers=['Programação','Ano de trabalho',...scheduleCols,'Preço / L, kg ou un','Quantidade na área','Custo na área','Data de poda','Métrica','Criado por','Realização',...(writable?['Ação']:[])];
+ const values=(r,e)=>{const parcel=r.area_data?'L'+r.area_data[0]+'-'+r.area_data[1]:r.area_name,c=doseCalculations.calculateDose(e,e.areaHa);return [code(r.schedule_id),r.cycle,...scheduleValues(e,parcel),e.unitPrice??'',c.quantity??'',c.costTotal==null?'':currency(Math.round(c.costTotal*100)),r.pruning_date?date(r.pruning_date):'',r.metric_name,r.created_by]};
+ const input=(r,key,value,label)=>'<input data-application-field="'+key+'" aria-label="'+esc(label)+' '+r.id+'" value="'+esc(value??'')+'" '+(key==='notes'?'maxlength="2000"':'inputmode="decimal" maxlength="30"')+'>';
+ $('#schedules-list').innerHTML=sheetTable(headers,result.rows.map(r=>'<tr data-application-id="'+r.id+'" class="'+sheetRowClass(r.entry)+'">'+values(r,r.entry).map((v,i)=>'<td data-application-col="'+i+'" '+(i===20?'class="sheet-notes"':'')+'>'+(writable&&(numericFields[i]||i===20)?input(r,numericFields[i]||'notes',v,headers[i]):'<span data-record>'+esc(v)+'</span>')+'</td>').join('')+'<td data-ui>'+(writable?'<select data-application-field="realization" aria-label="Realização '+r.id+'"><option '+(r.realization==='Realizado'?'selected':'')+'>Realizado</option><option '+(r.realization==='Não realizado'?'selected':'')+'>Não realizado</option></select>':esc(r.realization))+'</td>'+(writable?'<td><button type="button" data-save-application="'+r.id+'" disabled>Salvar</button><span class="application-message" role="status"></span></td>':'')+'</tr>'))+(!result.total?'<p class="empty">Nenhuma programação cadastrada.</p>':'');
+ function update(event){
+  const field=event.target.dataset.applicationField;if(!field)return;
+  const row=event.target.closest('[data-application-id]'),id=Number(row.dataset.applicationId),r=rows.get(id),draft={...(drafts.get(id)||{}),[field]:event.target.value};
+  for(const key of Object.keys(draft))if(String(draft[key])===String(key==='realization'?r.realization:r.entry[key]??''))delete draft[key];
+  if(Object.keys(draft).length)drafts.set(id,draft);else drafts.delete(id);
+  const entry=doseCalculations.normalizeMetricDose({...r.entry,...draft}),v=values(r,{...entry,costHa:doseCalculations.calculateDose(entry).costHa});
+  for(const col of [17,18,22,23])row.querySelector('[data-application-col="'+col+'"] span').textContent=v[col];
+  row.querySelector('[data-save-application]').disabled=!drafts.has(id);row.querySelector('.application-message').textContent='';
+ }
+ $('#schedules-list').oninput=update;$('#schedules-list').onchange=update;
+ $('#schedules-list').onclick=async event=>{
+  const button=event.target.closest('[data-save-application]');if(!button)return;
+  const id=Number(button.dataset.saveApplication),draft=drafts.get(id);if(!draft)return;
+  const r=rows.get(id),entry={...r.entry,...draft},row=button.closest('tr'),message=row.querySelector('.application-message'),controls=row.querySelectorAll('input,select,button');
+  controls.forEach(el=>el.disabled=true);
+  try{
+   const saved=await api('schedule-application',{scheduleId:r.schedule_id,appId:id,version:r.version,...Object.fromEntries(['volume','doseHa','dose100','unitPrice','notes'].map(key=>[key,String(entry[key]??'')])),realization:draft.realization??r.realization});
+   r.entry={...r.entry,...saved.entry,productCode:r.entry.productCode};r.realization=saved.realization;r.version=saved.version;drafts.delete(id);
+   const v=values(r,r.entry);for(const col of [17,18,22,23])row.querySelector('[data-application-col="'+col+'"] span').textContent=v[col];
+   for(const el of row.querySelectorAll('[data-application-field]'))el.value=el.dataset.applicationField==='realization'?r.realization:r.entry[el.dataset.applicationField]??'';
+   message.textContent='Alterações salvas.';
+  }catch(e){message.textContent=e.message;}finally{controls.forEach(el=>el.disabled=false);button.disabled=!drafts.has(id);}
+ };
+
  }catch(e){if($('#schedules-list'))$('#schedules-list').innerHTML='<p class="error">'+esc(e.message)+'</p>';}}
 async function newSchedule(){
  const options=await api('schedule-options');if(view!=='apps')return;

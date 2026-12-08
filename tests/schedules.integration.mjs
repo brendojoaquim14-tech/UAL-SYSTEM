@@ -18,7 +18,7 @@ test('saved schedules freeze choices and data, with independent audited actual d
   assert.equal((await call('schedules',body,'consulta')).status,403);
   const saved=await ok('schedules',body);assert.equal(saved.count,2);
   const before=await ok('schedule?id='+saved.id);assert.equal(before.snapshot.entries.length,3);assert.deepEqual(before.snapshot.entries.map(e=>e.selected),[true,false,true]);
-  assert.equal(before.snapshot.responsible,'admin');assert.equal(before.created_by,'admin');assert.ok(before.snapshot.createdById);assert.ok(before.apps.every(a=>a.data[3]==='admin'));assert.equal(before.apps.length,2);assert.equal(before.apps[0].data[0],'2026-11-16');assert.equal(before.snapshot.entries[0].dose,'225');assert.equal(before.snapshot.entries[0].costHa,10.575);assert.equal(before.snapshot.entries[0].productCode,'1.1');assert.equal(before.snapshot.entries[0].group,'Grupo manual');
+  assert.equal(before.snapshot.responsible,'admin');assert.equal(before.created_by,'admin');assert.ok(before.snapshot.createdById);assert.ok(before.apps.every(a=>a.data[3]==='admin'));assert.equal(before.apps.length,2);assert.equal(before.apps[0].data[0],'2026-11-16');assert.equal(before.snapshot.entries[0].dose,'225');assert.equal(before.snapshot.entries[0].costHa,10.575);assert.equal(before.snapshot.entries[0].productCode,'0001.1');assert.equal(before.snapshot.entries[0].group,'Grupo manual');
   const list=await ok('schedules?year=2027&q=Padrão');assert.equal(list.total,1);assert.equal(list.rows[0].total,2);assert.equal(list.rows[0].done,2);assert.equal((await ok('schedules?year=2028')).total,0);
   assert.equal((await call('schedules',body)).status,409);
   // Future catalogue, template and pruning edits cannot change the saved plan.
@@ -95,4 +95,32 @@ test('draft DAP and dose adjustments are validated, calculated and saved indepen
   await f.query("INSERT INTO prunings(id,data,actor) SELECT COALESCE(MAX(id),0)+1,$1,'Teste' FROM prunings",[JSON.stringify(['1','2027.2','2027-05-01'])]);
   const next=await ok('schedules',{...body,cycle:'2027.2',baseDate:'2027-05-01',overrides:[{id:'pending',dap:0,doseHa:'100',dose100:'50',volume:'500'}]});assert.equal((await ok('schedule?id='+next.id)).snapshot.entries[0].dose,'100');assert.equal((await ok('schedule?id='+saved.id)).snapshot.entries[0].dose,'250');
  }finally{await f.pg.close()}
+});
+
+
+test('inline application save is atomic, recalculates doses and protects history and stock',async()=>{
+ const f=await setup(),call=(p,b,who='admin')=>f.request(p,{cookie:f.cookies[who],body:b}),ok=async(p,b,who)=>{const r=await call(p,b,who);assert.equal(r.status,200,await r.clone().text());return r.json()};
+ try{
+  const m=await ok('metrics',{name:'Padrão',reference:'poda',active:true,source:'Teste',parcel:'L1-A',entries:[{id:'row',dap:0,productId:1,unit:'ml',doseHa:'0',dose100:'30',volume:'750',dose:'225',unitPrice:'47',notes:''}]});
+  const plan=await ok('schedules',{metricId:m.id,version:1,areaId:1,workYear:2027,cycle:'2027.1',selectedIds:['row']});
+  const before=await ok('schedule?id='+plan.id),app=before.apps[0],body={scheduleId:plan.id,appId:app.id,version:app.version,volume:'500',doseHa:'0',dose100:'50',unitPrice:'47',notes:'Conferido',realization:'Não realizado'};
+  assert.equal((await call('schedule-application',body,'consulta')).status,403);
+  assert.equal((await call('schedule-application',{...body,productId:9})).status,400);
+  assert.equal((await call('schedule-application',{...body,scheduleId:999})).status,404);
+  for(const invalid of [{dose100:'-2'},{realization:'Outro'},{notes:'x'.repeat(2001)},{volume:'abc'}])assert.equal((await call('schedule-application',{...body,...invalid})).status,400);
+  assert.deepEqual((await ok('schedule?id='+plan.id)).apps,before.apps);
+  const saved=await ok('schedule-application',body);assert.equal(saved.version,2);assert.equal(saved.entry.dose,'250');assert.equal(saved.entry.costHa,11.75);assert.equal(saved.calculation.stockQuantity,0.25);
+  assert.equal((await call('schedule-application',body)).status,409);
+  const after=await ok('schedule?id='+plan.id);assert.deepEqual(after.snapshot,before.snapshot);assert.equal(after.apps[0].data[4],'Conferido');assert.equal(after.apps[0].data[6],'Não realizado');
+  assert.equal((await ok('metrics')).find(x=>x.id===m.id).entries[0].dose,'225');
+  assert.equal((await ok('schedule-applications')).rows[0].entry.productCode,'0001.1');
+  assert.equal((await ok('schedule-applications')).rows[0].entry.dose,'250');
+  await ok('schedule-application',{...body,version:2,doseHa:'100',realization:'Realizado'});
+  await ok('stock',{productId:1,version:0,unit:'L',quantity:5,notes:'Contagem'});
+  const usage=await ok('stock-use',{appId:app.id,version:3,notes:'Conferido'});assert.equal(usage.quantity,0.1);
+  assert.equal((await call('schedule-application',{...body,version:3})).status,400);
+  assert.equal((await ok('schedule?id='+plan.id)).apps[0].data[6],'Realizado');
+  const notes=await ok('schedule-application',{...body,version:3,doseHa:'100',realization:'Realizado',notes:'Só observação'});assert.equal(notes.version,4);
+  assert.ok((await f.query("SELECT id FROM audit WHERE action='Alteração de aplicação'")).rows.length);
+ }finally{await f.pg.close();}
 });

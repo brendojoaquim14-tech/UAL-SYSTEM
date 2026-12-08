@@ -679,5 +679,9 @@
   "Informe um nome de até 150 caracteres.": "Inserisci un nome di massimo 150 caratteri.",
   "Revise os ajustes da programação.": "Controlla le modifiche della programmazione.",
   "Informe um DAP inteiro entre -730 e 1460.": "Inserisci un DAP intero tra -730 e 1460.",
-  "Preencha o DAP nesta linha para usar este item.": "Compila il DAP in questa riga per usare la voce."
+  "Preencha o DAP nesta linha para usar este item.": "Compila il DAP in questa riga per usare la voce.",
+  "Alterações salvas.": "Modifiche salvate.",
+  "Revise os campos da aplicação.": "Controlla i campi dell’applicazione.",
+  "Informe uma observação de até 2000 caracteres.": "Inserisci una nota di massimo 2000 caratteri.",
+  "Estorne a baixa de estoque antes de alterar a aplicação.": "Annulla lo scarico di magazzino prima di modificare l’applicazione."
 }
