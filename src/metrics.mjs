@@ -58,7 +58,7 @@ export function validateMetric(b){
  if(b.reference!==undefined&&b.reference!=='poda')deny('A referência da métrica deve ser Poda (DAP).');
  if(typeof b.active!=='boolean'||!Array.isArray(b.entries)||!b.entries.length||b.entries.length>2000)deny('Informe de 1 a 2.000 itens.');
  const seen=new Set();for(const row of b.entries){
-  if(!row||typeof row.id!=='string'||row.id.length>100||seen.has(row.id)||(row.dap===null?b.active:(!Number.isInteger(row.dap)||row.dap< -730||row.dap>1460)))deny('Revise os dias dos itens. Itens sem DAP só podem ser salvos com a métrica inativa.');seen.add(row.id);
+  if(!row||typeof row.id!=='string'||row.id.length>100||seen.has(row.id)||(row.dap===null?false:(!Number.isInteger(row.dap)||row.dap< -730||row.dap>1460)))deny('Revise o DAP dos itens: informe um número inteiro entre -730 e 1460 ou deixe em branco.');seen.add(row.id);
   if(row.productId!==null&&(!Number.isSafeInteger(row.productId)||row.productId<1))deny('Selecione um produto válido.');
   for(const key of ['group','sourceWeek','sourceSap','sourceDate','sourceProduct','sourceCode','unit','volume','doseHa','dose100','dose','unitPrice','sourceDose','sourceCost','form','situation','notes']){if(row[key]!==undefined&&(typeof row[key]!=='string'||row[key].length>4000||/#(?:N\/D|N\/A)/i.test(row[key])))deny('Remova os itens #N/D e revise os campos da métrica.');}
   for(const key of ['volume','doseHa','dose100','dose','unitPrice'])if(row[key]!==undefined&&row[key]!==''&&(!/^\d+(?:[.,]\d+)?$/.test(row[key])||!Number.isFinite(Number(row[key].replace(',','.')))))deny('Revise os valores numéricos das doses e da calda.');

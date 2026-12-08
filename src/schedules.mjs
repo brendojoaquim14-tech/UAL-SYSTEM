@@ -5,7 +5,7 @@ import {productCode} from './product-families.mjs';
 
 export const areaLabel=d=>`Latada ${d[0]} · ${d[1]} · ${d[3]}`;
 const conflict=()=>deny('Registro atualizado em outra sessão. Reabra a programação.',409);
-async function actor(c,uid){const u=(await c.query('SELECT u.name,p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=$1',[uid])).rows[0];if(!u?.active||!can(u,'apps.write'))deny('Seu perfil não permite esta operação.',403);return u;}
+async function actor(c,uid){const u=(await c.query('SELECT u.id,u.name,p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=$1',[uid])).rows[0];if(!u?.active||!can(u,'apps.write'))deny('Seu perfil não permite esta operação.',403);return u;}
 const audit=(c,u,action,id,before,after)=>c.query('INSERT INTO audit(actor,action,entity,record,previous,current) VALUES($1,$2,$3,$4,$5,$6)',[u.name,action,'Programações fitossanitárias',id,before?JSON.stringify(before):null,JSON.stringify(after)]);
 
 export function createScheduleStore(transaction){return {
@@ -16,7 +16,7 @@ export function createScheduleStore(transaction){return {
   if(!metric||!metric.active)deny('Selecione uma métrica ativa.');if(metric.version!==b.version)conflict();
   if(metric.reference!=='poda')deny('Salve a métrica com referência em Poda (DAP) antes de usar.');
   const year=b.workYear??Number(String(b.cycle).slice(0,4));
-  if(!Number.isInteger(year)||year<1900||year>9998||!Number.isSafeInteger(b.areaId)||!/^\d{4}\.[12]$/.test(b.cycle)||![year,year+1].includes(Number(b.cycle.slice(0,4)))||typeof b.responsible!=='string'||!b.responsible.trim()||b.responsible.length>200)deny('Selecione ano, área, ciclo e responsável válidos.');
+  if(!Number.isInteger(year)||year<1900||year>9998||!Number.isSafeInteger(b.areaId)||!/^\d{4}\.[12]$/.test(b.cycle)||![year,year+1].includes(Number(b.cycle.slice(0,4))))deny('Selecione ano, área e ciclo válidos.');
   const area=(await c.query('SELECT data FROM areas WHERE id=$1 FOR SHARE',[b.areaId])).rows[0];if(!area)deny('Área inexistente.');
   const areaData=JSON.parse(area.data),areaHa=Number(areaData[2]);if(!(areaHa>0))deny('Confira a área em hectares.');
   let baseDate=b.baseDate;
@@ -39,7 +39,7 @@ export function createScheduleStore(transaction){return {
   });
   await c.query('LOCK TABLE apps IN EXCLUSIVE MODE');
   if((await c.query('SELECT id FROM schedules WHERE metric_id=$1 AND area_id=$2 AND cycle=$3',[metric.id,b.areaId,b.cycle])).rows.length||(await c.query('SELECT id FROM apps WHERE metric_id=$1 AND data::jsonb->>1=$2 AND data::jsonb->>5=$3 LIMIT 1',[metric.id,String(b.areaId),b.cycle])).rows.length)deny('Esta métrica já possui uma programação nesta área e ciclo.',409);
-  const snapshot={metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate,areaData,areaName:areaLabel(areaData),areaHa,responsible:b.responsible.trim(),entries};
+  const snapshot={metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate,areaData,areaName:areaLabel(areaData),areaHa,responsible:user.name,createdById:user.id,entries};
   const schedule=(await c.query('INSERT INTO schedules(work_year,area_id,cycle,metric_id,snapshot,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[year,b.areaId,b.cycle,metric.id,JSON.stringify(snapshot),user.name])).rows[0];
   let id=(await c.query('SELECT COALESCE(MAX(id),0) AS id FROM apps')).rows[0].id;
   for(const e of entries.filter(e=>e.selected)){

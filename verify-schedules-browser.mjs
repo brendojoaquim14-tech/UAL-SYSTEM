@@ -7,6 +7,7 @@ const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{e
 const errors=[],context=await browser.newContext({viewport:{width:1440,height:950}});
 const api=async(path,body)=>{const r=await f.request(path,{body,cookie:f.cookies.admin});assert.equal(r.status,200,await r.clone().text());return r.json()};
 const metric=await api('metrics',{name:'Padrão de teste',reference:'poda',source:'Planilha teste',parcel:'L7-AB',active:true,entries:[-14,0,7].map((dap,i)=>({id:'r'+i,dap,productId:1,sourceProduct:'Produto',sourceCode:'0001',sourceWeek:'40',sourceDate:'2026-11-16',unit:'ml',volume:'750',doseHa:'0',dose100:'30',dose:'225',unitPrice:'47',form:i===1?'MÃOZINHA 2º OBRIGATÓRIO':'MÃOZINHA 1º OBRIGATÓRIO',situation:'Obrigatório',notes:'Conferir condição '+i}))});
+const pendingMetric=await api('metrics',{name:'Modelo com DAP pendente',reference:'poda',source:'Teste',parcel:'L7-AB',active:true,entries:[-14,null].map((dap,i)=>({id:'pending-'+i,dap,productId:1,unit:'ml',doseHa:'225',dose100:'0',volume:'750',dose:'225',unitPrice:'47'}))});
 await context.route('http://ual.test/**',async route=>{
  const req=route.request(),url=new URL(req.url());
  if(['/logo.jpg','/ual-sidebar-brand.png'].includes(url.pathname))return route.fulfill({contentType:'image/png',body:readFileSync(new URL('./public/ual-sidebar-brand.png',import.meta.url))});
@@ -18,7 +19,7 @@ try{
  await page.locator('.brand-zoom').click();await page.locator('#brand-viewer[open]').waitFor();
  assert.equal(await page.locator('.brand-viewer-close').evaluate(el=>getComputedStyle(el).display),'grid');
  await page.keyboard.press('Escape');assert.equal(await page.locator('#brand-viewer').getAttribute('open'),null);
- await page.evaluate(()=>navigate('metrics'));await page.locator('[name=metric-choice]').selectOption(String(metric.id));await page.locator('.metric-excel tbody tr').first().waitFor();
+ await page.evaluate(()=>navigate('metrics'));await page.locator('[data-open-metric="'+metric.id+'"]').waitFor();assert.equal(await page.locator('#metric-editor').count(),0);await page.screenshot({path:new URL('./metrics-list-preview.png',import.meta.url).pathname});await page.locator('#new-metric').click();assert.equal(await page.locator('[name=name]').inputValue(),'');await page.locator('#metrics-back').click();await page.locator('[data-open-metric="'+metric.id+'"]').click();await page.locator('.metric-excel tbody tr').first().waitFor();
  assert.equal(await page.locator('.metric-excel tbody tr').count(),3);
  assert.deepEqual((await page.locator('.metric-excel th').allTextContents()).slice(0,7),['SEM','DAP','PARCELA','SAP','Data','Código','Produtos']);
  assert.ok((await page.locator('.metric-excel tbody tr').first().boundingBox()).height<40);
@@ -42,12 +43,14 @@ try{
  const fields=await page.locator('.schedule-filters input,.schedule-filters select,.schedule-filters button').evaluateAll(els=>els.map(el=>({height:el.getBoundingClientRect().height,bottom:el.getBoundingClientRect().bottom})));assert.ok(fields.every(x=>Math.abs(x.height-42)<1));assert.ok(fields.every(x=>Math.abs(x.bottom-fields[0].bottom)<1));
  await page.screenshot({path:new URL('./schedule-list-preview.png',import.meta.url).pathname});
  await page.getByRole('button',{name:'Nova programação',exact:true}).click();await page.locator('#schedule-form').waitFor();
- await page.locator('[name=areaId]').selectOption('1');await page.locator('[name=cycle]').selectOption('2027.1');await page.locator('[name=metricId]').selectOption(String(metric.id));
+ await page.locator('[name=areaId]').selectOption('1');await page.locator('[name=cycle]').selectOption('2027.1');await page.locator('[name=metricId]').selectOption(String(pendingMetric.id));assert.ok(await page.locator('[data-use-entry="0"]').isChecked());assert.ok(await page.locator('[data-use-entry="1"]').isDisabled());assert.equal(await page.locator('[data-use-entry="1"]').isChecked(),false);await page.locator('[name=metricId]').selectOption('');assert.equal(await page.locator('[name=areaId]').isDisabled(),false);await page.locator('[name=metricId]').selectOption(String(metric.id));
+ assert.equal(await page.locator('[name=responsible],#schedule-all,#schedule-none').count(),0);for(const name of ['workYear','areaId','cycle'])assert.ok(await page.locator('[name='+name+']').isDisabled());
  assert.equal(await page.locator('#schedule-preview tbody tr').count(),3);
  assert.ok((await page.locator('#schedule-preview tbody tr').first().innerText()).includes('16/11/2026'));assert.equal(await page.locator('#schedule-preview tbody tr').first().locator('td').nth(0).innerText(),'47');assert.equal(await page.locator('#schedule-preview tbody tr').first().locator('td').nth(5).innerText(),'1.1');assert.equal(await page.locator('#schedule-preview tbody tr').first().locator('td').nth(7).innerText(),'Grupo original');
  await page.locator('[data-use-entry="1"]').uncheck();
  await page.screenshot({path:new URL('./schedule-draft-preview.png',import.meta.url).pathname});
  await page.getByRole('button',{name:'Salvar programação',exact:true}).click();await page.getByText('Ajuste as doses e acompanhe a realização. As alterações não modificam a métrica original.').waitFor();
+ const savedSchedules=await api('schedules');const savedDetail=await api('schedule?id='+savedSchedules.rows[0].id);assert.equal(savedDetail.created_by,'admin');assert.equal(savedDetail.snapshot.responsible,'admin');
  assert.equal(await page.locator('[data-status]').count(),2);assert.equal(await page.getByText('Não usado',{exact:true}).count(),1);
  assert.equal(await page.locator('#content input[data-field]').count(),0);
  await page.locator('[data-edit-dose]').first().click();await page.locator('dialog [name=dose100]').fill('50');await page.locator('dialog [name=volume]').fill('500');await page.getByRole('button',{name:'Salvar dose',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});assert.ok((await page.locator('.schedule-sheet tbody tr').first().innerText()).includes('250'));assert.equal((await api('metrics')).find(m=>m.id===metric.id).entries[0].dose,'225');

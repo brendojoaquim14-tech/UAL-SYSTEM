@@ -666,5 +666,13 @@
   "Altere sua senha para acessar o sistema.": "Cambia la password per accedere al sistema.",
   "A confirmação da nova senha não confere.": "La conferma della nuova password non corrisponde.",
   "Escolha uma senha diferente da senha atual.": "Scegli una password diversa da quella attuale.",
-  "Confira a opção de troca de senha.": "Controlla l’opzione di cambio password."
+  "Confira a opção de troca de senha.": "Controlla l’opzione di cambio password.",
+  "Pesquisar métrica": "Cerca modelli",
+  "Nenhuma métrica encontrada.": "Nessun modello trovato.",
+  "Sem DAP": "Senza DAP",
+  "Ativa": "Attiva",
+  "Inativa": "Inattiva",
+  "Selecione ano, área e ciclo válidos.": "Seleziona anno, area e ciclo validi.",
+  "Preencha o DAP na métrica para usar este item.": "Compila il DAP nel modello per utilizzare questa voce.",
+  "Revise o DAP dos itens: informe um número inteiro entre -730 e 1460 ou deixe em branco.": "Controlla il DAP: inserisci un intero tra -730 e 1460 oppure lascia vuoto."
 }

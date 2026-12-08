@@ -38,13 +38,19 @@ function metricCalculationAudit(){
  $('#audit-area').oninput=renderAudit;$('#audit-export').onclick=()=>exportXlsx('Conferencia de calculos',exported);renderAudit();
 }
 function newMetricRow(){return {id:crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),dap:0,productId:null,sourceProduct:'',sourceCode:'',unit:'',volume:'',doseHa:'',dose100:'',dose:'',form:'',situation:'Obrigatório',notes:''};}
+let metricSearch='';
 function metricsPage(){
- metricDraft=null;metricPage=0;
- $('#content').innerHTML=sectionTitle('Campo / Cadastro / Métricas','Métricas de fitossanitário')+'<section class="panel"><div class="bar metric-list">'+select('metric-choice','Métrica cadastrada',db.metrics.map(m=>[m.id,m.name+(m.active?'':' (inativa)')]),'')+(allowed('metrics.write')?'<button type="button" id="new-metric" class="primary">Nova métrica</button>':'')+'</div><div id="metric-editor"></div></section>';
- $('[name="metric-choice"]').onchange=e=>{metricDraft=structuredClone(db.metrics.find(m=>m.id===Number(e.target.value))||blankMetric());metricPage=0;metricEditor()};
- if($('#new-metric'))$('#new-metric').onclick=()=>{metricDraft=blankMetric();metricPage=0;$('[name="metric-choice"]').value='';metricEditor()};
- if(db.metrics.length){$('[name="metric-choice"]').value=db.metrics[0].id;metricDraft=structuredClone(db.metrics[0]);metricEditor();}
- else $('#metric-editor').innerHTML='<p class="empty">Nenhuma métrica cadastrada. Use Nova métrica para começar.</p>';
+ metricDraft=null;
+ $('#content').innerHTML='<section class="panel"><div class="bar"><input id="metric-search" type="search" placeholder="Pesquisar métrica" aria-label="Pesquisar métrica" value="'+esc(metricSearch)+'">'+(allowed('metrics.write')?'<button type="button" id="new-metric" class="primary">Nova métrica</button>':'')+'</div><div id="metric-list"></div></section>';
+ function render(){const term=metricSearch.trim().toLocaleLowerCase(),rows=db.metrics.filter(m=>!term||[m.name,String(m.id)].some(v=>v.toLocaleLowerCase().includes(term)));
+  $('#metric-list').innerHTML=miniTable(['Código','Métrica','Itens','Sem DAP','Situação','Ação'],rows.map(m=>'<tr>'+cells([code(m.id),m.name,m.entries.length,m.entries.filter(e=>!Number.isInteger(e.dap)).length,m.active?'Ativa':'Inativa'],[4])+'<td><button type="button" data-open-metric="'+m.id+'">'+(allowed('metrics.write')?'Editar':'Consultar')+'</button></td></tr>'))+(!rows.length?'<p class="empty">Nenhuma métrica encontrada.</p>':'');
+ }
+ $('#metric-search').oninput=e=>{metricSearch=e.target.value;render()};$('#metric-list').onclick=e=>{const button=e.target.closest('[data-open-metric]');if(button)openMetric(Number(button.dataset.openMetric))};if($('#new-metric'))$('#new-metric').onclick=()=>openMetric();render();
+}
+function openMetric(id){
+ const found=id?db.metrics.find(m=>m.id===id):null;if(id&&!found)return;
+ metricDraft=structuredClone(found||blankMetric());
+ $('#content').innerHTML='<section class="panel"><div class="bar"><button type="button" id="metrics-back">Voltar para listagem</button></div><div id="metric-editor"></div></section>';$('#metrics-back').onclick=metricsPage;metricEditor();
 }
 function metricEditor(){
  const m=metricDraft,edit=allowed('metrics.write');m.reference='poda';
@@ -52,7 +58,7 @@ function metricEditor(){
  $('#metric-editor').innerHTML='<form id="metric-form" class="operation-form"><fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="metric-controls">'+input('name','Nome da métrica',m.name,'required maxlength="150"')+'<label class="check"><input name="active" type="checkbox" '+(m.active?'checked':'')+'>Métrica ativa</label></div><div id="metric-rows"></div><div class="operation-actions">'+(edit?'<button type="button" id="add-metric-row">Adicionar item</button>':'')+'</div></fieldset><div class="error" role="alert"></div><div class="foot"><button type="button" id="audit-metric">Conferir cálculos</button><small>Alterar a métrica não modifica aplicações já geradas.</small>'+(edit?'<button type="submit" class="primary">Salvar métrica</button>':'')+'</div></form>';
  metricRows();$('#audit-metric').onclick=metricCalculationAudit;if(!edit)return;
  $('#add-metric-row').onclick=()=>{m.entries.push({...newMetricRow(),group:''});metricRows(m.entries.length-1)};
- bindForm($('#metric-form'),async b=>{const saved=await api('metrics',{...m,name:b.name,reference:'poda',active:$('#metric-form [name="active"]').checked});await navigate('metrics');$('[name="metric-choice"]').value=saved.id;$('[name="metric-choice"]').dispatchEvent(new Event('change'));});
+ bindForm($('#metric-form'),async b=>{const saved=await api('metrics',{...m,name:b.name,reference:'poda',active:$('#metric-form [name="active"]').checked});await navigate('metrics');openMetric(saved.id);});
 }
 function metricRows(focusIndex){
  const m=metricDraft,container=$('#metric-rows'),previous=container.querySelector('.schedule-sheet'),scroll={top:previous?.scrollTop||0,left:previous?.scrollLeft||0};
