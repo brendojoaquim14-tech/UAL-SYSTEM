@@ -35,3 +35,10 @@ aside .branch button,aside .branch summary{min-height:28px;padding:4px;font-size
 aside .branch .nav-icon{width:11px;height:11px;flex-basis:11px;opacity:.8}
 aside .branch>button:before,aside .branch>details:before{left:-8px;top:14px;width:6px;border-top-color:rgba(207,226,215,.4)}
 html[data-theme] aside nav button:focus-visible,html[data-theme] aside nav summary:focus-visible{outline:2px solid #f0a0ad;outline-offset:1px}
+
+/* Sidebar identity fills its available space without stretching the emblem. */
+aside .brand{height:112px;min-height:112px;padding:4px 5px;gap:3px;position:relative;justify-content:flex-start}
+aside .brand img.sidebar-logo{display:block;width:calc(100% - 28px);max-width:none;max-height:104px;height:auto;margin:0;object-fit:contain;border-radius:0;background:transparent;mix-blend-mode:normal;flex:1;min-width:0}
+aside .brand button{position:static;transform:none;flex:0 0 25px;margin:0}
+.top .system-name{flex:0 1 auto;font-size:19px;line-height:1.25;letter-spacing:.01em;min-width:0;white-space:normal}
+@media(max-width:780px){aside .brand{height:112px;min-height:112px}aside .brand img.sidebar-logo{flex:0 1 150px;max-width:150px}.top .system-name{font-size:17px}}

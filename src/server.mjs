@@ -11,6 +11,7 @@ const DB=createDatabase(pool);
 await DB.initialize({adminUser:process.env.ADMIN_USER,adminPassword:process.env.ADMIN_PASSWORD});
 const production=process.env.NODE_ENV==='production';
 const logo=readFileSync(new URL('../public/logo.jpg',import.meta.url));
+const sidebarBrand=readFileSync(new URL('../public/ual-sidebar-brand.png',import.meta.url));
 const server=http.createServer(async(req,res)=>{
  try{
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -23,6 +24,10 @@ const server=http.createServer(async(req,res)=>{
   if(req.url==='/logo.jpg'){
    res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=86400'});
    res.end(logo);return;
+  }
+  if(req.url==='/ual-sidebar-brand.png'){
+   res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'});
+   res.end(sidebarBrand);return;
   }
   const chunks=[];let size=0;
   for await(const chunk of req){
@@ -47,4 +52,5 @@ server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Portal U
 function shutdown(){server.close(async()=>{await pool.end();process.exit(0)})}
 process.on('SIGTERM',shutdown);
 process.on('SIGINT',shutdown);
+
 
