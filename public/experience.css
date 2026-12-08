@@ -112,3 +112,5 @@ html[data-theme=dark] .schedule-sheet td{color:#eef5f0}
 #content>.titleline+.panel,#content>.heading:has(>.titleline:only-child)+.panel{margin-top:0}
 
 .password-required{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--background)}.password-required form{width:min(460px,100%);padding:24px}.password-required h1{font-size:26px;margin-bottom:12px}.password-required p{margin:10px 0}.password-required .foot{padding:16px 0 0;gap:10px}
+
+aside .account{padding:4px 3px;gap:6px;min-height:38px;flex-shrink:0}aside .account .avatar{width:24px;height:24px;font-size:10px}aside .account .identity{padding:0;line-height:1.15}aside .account .identity strong{font-size:11px;line-height:1.15}aside .account .identity small{font-size:9px;line-height:1.15;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}aside .account .exit{width:28px;height:28px;padding:2px;font-size:22px;display:grid;place-items:center;flex-shrink:0}
