@@ -127,3 +127,12 @@ html[data-theme] aside{padding-bottom:0}aside .account{display:flex;align-items:
 #schedules-list{padding:0 12px 12px}#schedules-list>.schedule-sheet{border:1px solid var(--line);border-radius:9px;max-height:calc(100dvh - 245px)}
 
 #schedules-list input[data-application-field]{background:var(--surface);border:1px solid var(--line);color:var(--text)}#schedules-list .application-message{display:block;max-width:200px;white-space:normal;font-size:11px}#schedules-list [data-save-application]:not(:disabled){border-color:var(--brand);color:var(--brand)}
+
+#schedules-list input[data-application-field]{border-color:transparent;background:transparent}#schedules-list input[data-application-field]:focus{border-color:var(--brand);outline:1px solid var(--brand);background:var(--surface)}
+#schedules-list .schedule-sheet td:last-child,#schedules-list .schedule-sheet th:last-child{position:static;border-left:0}
+#schedules-list .schedule-sheet td:first-child,#schedules-list .schedule-sheet th:first-child{position:sticky;left:0;background:var(--surface);z-index:2}
+#schedules-list .schedule-sheet th:first-child{z-index:4}
+#schedules-list [data-realized]{accent-color:var(--brand);cursor:pointer}
+.schedule-filters{grid-template-columns:minmax(220px,2fr) 135px minmax(180px,1fr) 155px 130px auto}
+@media(max-width:1400px){.schedule-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.schedule-filters .schedule-search{grid-column:span 2}}
+@media(max-width:600px){.schedule-filters{grid-template-columns:1fr}.schedule-filters .schedule-search{grid-column:auto}}
