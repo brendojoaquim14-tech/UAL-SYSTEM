@@ -99,3 +99,14 @@ html[data-theme=dark] .schedule-sheet td{color:#eef5f0}
 @media print{.schedule-sheet{max-height:none;overflow:visible}.schedule-sheet td,.schedule-sheet th{color:#000!important;background:#fff!important}.schedule-sheet tr{background:#fff!important}}
 
 .schedule-filters{display:grid;grid-template-columns:minmax(260px,2fr) 150px minmax(220px,1fr) 170px auto;gap:10px;align-items:end;padding:14px 12px}.schedule-filters label{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}.schedule-filters input,.schedule-filters select,.schedule-filters button{height:42px;margin:0;width:100%;box-sizing:border-box}.schedule-filters .schedule-search{font-size:0}.schedule-filters .schedule-search input{font-size:14px}@media(max-width:1200px){.schedule-filters{grid-template-columns:1fr 1fr}.schedule-filters .schedule-search{grid-column:1/-1}}@media(max-width:600px){.schedule-filters{grid-template-columns:1fr}.schedule-filters .schedule-search{grid-column:auto}}
+
+/* Shared secondary page headings are hidden; retain navigation and functional controls. */
+#content .titleline{display:none}#content .heading:has(>.titleline:only-child){display:none}
+#content>.panel:first-child{margin-top:0}
+.metric-controls{grid-template-columns:minmax(240px,1fr) auto;align-items:center}.metric-controls .check{white-space:nowrap}
+.schedule-sheet tr.sheet-standard,.schedule-sheet tr.sheet-second,.schedule-sheet tr.sheet-herbicide,.schedule-sheet tr.sheet-extra,.schedule-sheet tr.sheet-pending,html[data-theme=dark] .schedule-sheet tr.sheet-standard,html[data-theme=dark] .schedule-sheet tr.sheet-second,html[data-theme=dark] .schedule-sheet tr.sheet-herbicide,html[data-theme=dark] .schedule-sheet tr.sheet-extra,html[data-theme=dark] .schedule-sheet tr.sheet-pending{background:var(--surface);color:var(--text)}
+.schedule-sheet tbody tr:nth-child(even){background:var(--field-bg,var(--surface))}.schedule-sheet tbody tr:focus-within{outline:1px solid var(--brand);outline-offset:-1px}
+.metric-excel input[data-field=group]{width:150px}.metric-excel [data-duplicate-entry]{margin-left:4px}
+@media(max-width:600px){.metric-controls{grid-template-columns:1fr}}
+
+#content>.titleline+.panel,#content>.heading:has(>.titleline:only-child)+.panel{margin-top:0}

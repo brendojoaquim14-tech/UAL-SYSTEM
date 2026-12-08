@@ -55,16 +55,16 @@ export async function readMetricWorkbook(base64,products){
 }
 export function validateMetric(b){
  if(typeof b.name!=='string'||!b.name.trim()||b.name.length>150)deny('Informe o nome da métrica.');
- if(b.reference!==null&&!['poda','colheita'].includes(b.reference))deny('Selecione a referência das datas.');
+ if(b.reference!==undefined&&b.reference!=='poda')deny('A referência da métrica deve ser Poda (DAP).');
  if(typeof b.active!=='boolean'||!Array.isArray(b.entries)||!b.entries.length||b.entries.length>2000)deny('Informe de 1 a 2.000 itens.');
  const seen=new Set();for(const row of b.entries){
   if(!row||typeof row.id!=='string'||row.id.length>100||seen.has(row.id)||(row.dap===null?b.active:(!Number.isInteger(row.dap)||row.dap< -730||row.dap>1460)))deny('Revise os dias dos itens. Itens sem DAP só podem ser salvos com a métrica inativa.');seen.add(row.id);
   if(row.productId!==null&&(!Number.isSafeInteger(row.productId)||row.productId<1))deny('Selecione um produto válido.');
-  for(const key of ['sourceWeek','sourceSap','sourceDate','sourceProduct','sourceCode','unit','volume','doseHa','dose100','dose','unitPrice','sourceDose','sourceCost','form','situation','notes']){if(row[key]!==undefined&&(typeof row[key]!=='string'||row[key].length>4000||/#(?:N\/D|N\/A)/i.test(row[key])))deny('Remova os itens #N/D e revise os campos da métrica.');}
+  for(const key of ['group','sourceWeek','sourceSap','sourceDate','sourceProduct','sourceCode','unit','volume','doseHa','dose100','dose','unitPrice','sourceDose','sourceCost','form','situation','notes']){if(row[key]!==undefined&&(typeof row[key]!=='string'||row[key].length>4000||/#(?:N\/D|N\/A)/i.test(row[key])))deny('Remova os itens #N/D e revise os campos da métrica.');}
   for(const key of ['volume','doseHa','dose100','dose','unitPrice'])if(row[key]!==undefined&&row[key]!==''&&(!/^\d+(?:[.,]\d+)?$/.test(row[key])||!Number.isFinite(Number(row[key].replace(',','.')))))deny('Revise os valores numéricos das doses e da calda.');
  }
  for(const key of ['source','parcel'])if(typeof b[key]!=='string'||b[key].length>300)deny('Origem da métrica inválida.');
- return {name:b.name.trim(),reference:b.reference,active:b.active,entries:b.entries.map(normalizeMetricDose),source:b.source,parcel:b.parcel};
+ return {name:b.name.trim(),reference:'poda',active:b.active,entries:b.entries.map(normalizeMetricDose),source:b.source,parcel:b.parcel};
 }
 
 

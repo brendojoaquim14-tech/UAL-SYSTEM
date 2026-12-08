@@ -44,8 +44,8 @@
       "DAP -14 significa 14 giorni prima della potatura; DAP 0 è il giorno della potatura. Il programma conserva prodotti, dosi e condizioni del calendario. Il riferimento L7-AB include elementi senza DAP nell'immagine: devono essere verificati prima di attivare il programma."
     ],
     "metric-import": [
-      "Importa e verifica il foglio",
-      "In Nuovo programma, importa il foglio XLSX originale. Il sistema sceglie la parcella con più elementi validi ed esclude le righe con errori come #N/D. Verifica associazioni dei prodotti, DAP, unità, dosi e note. Gli elementi senza DAP possono essere salvati solo con il programma inattivo."
+      "Modificare e duplicare voci del modello",
+      "Crea o apri un modello. Seleziona prodotti tramite codice UAL e compila DAP, gruppo e dosi. Duplica copia una riga per modificarne giorni o altri dati senza cambiare l’originale. Il riferimento è sempre la potatura. Date e settimane sono calcolate nel fitosanitario dalla data di potatura dell’area + DAP. Completa i DAP mancanti prima di attivare il modello."
     ],
     "applications": [
       "Consultare le programmazioni salvate",
