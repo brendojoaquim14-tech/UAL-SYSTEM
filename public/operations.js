@@ -44,48 +44,49 @@ function metricsPage(){
  $('[name="metric-choice"]').onchange=e=>{metricDraft=structuredClone(db.metrics.find(m=>m.id===Number(e.target.value))||blankMetric());metricPage=0;metricEditor()};
  if($('#new-metric'))$('#new-metric').onclick=()=>{metricDraft=blankMetric();metricPage=0;$('[name="metric-choice"]').value='';metricEditor()};
  if(db.metrics.length){$('[name="metric-choice"]').value=db.metrics[0].id;metricDraft=structuredClone(db.metrics[0]);metricEditor();}
- else $('#metric-editor').innerHTML='<p class="empty">Nenhuma métrica cadastrada. Importe o XLSX original para escolher automaticamente a parcela com mais itens válidos.</p>';
+ else $('#metric-editor').innerHTML='<p class="empty">Nenhuma métrica cadastrada. Use Nova métrica para começar.</p>';
 }
 function metricEditor(){
- const m=metricDraft,edit=allowed('metrics.write');
- for(const e of m.entries){if(e.sourceDose===undefined)e.sourceDose=String(e.dose??'');if(e.unitPrice===undefined)e.unitPrice=String(db.products.find(p=>p.id===e.productId)?.data[12]??'');Object.assign(e,doseCalculations.normalizeMetricDose(e));}
- $('#metric-editor').innerHTML='<form id="metric-form" class="operation-form"><fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="metric-controls">'+input('name','Nome da métrica',m.name,'required maxlength="150"')+select('reference','Referência dos dias',[['poda','Poda (DAP)'],['colheita','Colheita']],m.reference||'poda')+'</div><label class="check"><input name="active" type="checkbox" '+(m.active?'checked':'')+'>Métrica ativa</label><div class="operation-note">DAP -14 = 14 dias antes da poda. DAP 0 = dia da poda. As datas são calculadas pela poda da área e do ciclo escolhidos.<br>Fonte: <span id="metric-source">'+esc(m.source||'Cadastro manual')+'</span> · Parcela base: <span id="metric-parcel">'+esc(m.parcel||'—')+'</span></div>'+(edit?'<div class="bar"><label>Planilha original (.xlsx, até 5 MB)<input class="file-input" type="file" id="metric-file" accept=".xlsx"></label><button type="button" id="import-metric">Ler planilha</button></div>':'')+'<div id="metric-import-summary"></div><div id="metric-rows"></div><div class="operation-actions">'+(edit?'<button type="button" id="add-metric-row">Adicionar item</button>':'')+'</div></fieldset><div class="error" role="alert"></div><div class="foot"><button type="button" id="audit-metric">Conferir cálculos</button><small>Alterar a métrica não modifica aplicações já geradas.</small>'+(edit?'<button type="submit" class="primary">Salvar métrica</button>':'')+'</div></form>';
- if(m.entries.some(e=>e.dap===null||e.review))$('#metric-import-summary').innerHTML='<div class="operation-note"><strong>Conferência do anexo</strong><br>'+m.entries.filter(e=>e.dap===null).length+' itens estão sem DAP preenchido na imagem. Informe os dias antes de ativar e gerar o fito. As observações originais permanecem em cada item.</div>';metricRows();$('#audit-metric').onclick=metricCalculationAudit;if(!edit)return;
- $('#add-metric-row').onclick=()=>{m.entries.push(newMetricRow());metricPage=0;metricRows()};
- $('#import-metric').onclick=async()=>{const button=$('#import-metric'),error=$('#metric-form .error');button.disabled=true;error.textContent='';try{
-  if(m.entries.length&&!confirm('Substituir os itens deste rascunho pelos itens da planilha?'))return;
-  const file=$('#metric-file').files[0],result=await api('metric-import',{file:await file64(file,5000000)});
-  m.entries=result.entries.map(e=>({...e,unitPrice:String(db.products.find(p=>p.id===e.productId)?.data[12]??'')}));m.parcel=result.parcel;m.source=file.name+' / '+result.sheet;metricPage=0;
-  $('#metric-source').textContent=m.source;$('#metric-parcel').textContent=m.parcel;
-  $('#metric-import-summary').innerHTML='<div class="operation-note"><strong>'+result.entries.length+' itens de '+esc(result.parcel)+'</strong> · '+result.excluded+' linhas inválidas ou sem produto excluídas. Confira os vínculos e as doses antes de salvar.</div>'+miniTable(['Aba','Parcela','Itens válidos'],result.candidates.slice(0,20).map(c=>'<tr>'+cells([c.sheet,c.parcel,c.count])+'</tr>'));
-  metricRows();
- }catch(e){error.textContent=e.message}finally{button.disabled=false}};
- bindForm($('#metric-form'),async b=>{const saved=await api('metrics',{...m,name:b.name,reference:b.reference,active:$('#metric-form [name="active"]').checked});await navigate('metrics');$('[name="metric-choice"]').value=saved.id;$('[name="metric-choice"]').dispatchEvent(new Event('change'));});
+ const m=metricDraft,edit=allowed('metrics.write');m.reference='poda';
+ for(const e of m.entries){const p=productIndex.get(e.productId)||db.products.find(p=>p.id===e.productId);if(e.sourceDose===undefined)e.sourceDose=String(e.dose??'');if(e.unitPrice===undefined)e.unitPrice=String(p?.data[12]??'');if(e.group===undefined)e.group=String(p?.data[11]||'');Object.assign(e,doseCalculations.normalizeMetricDose(e));}
+ $('#metric-editor').innerHTML='<form id="metric-form" class="operation-form"><fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="metric-controls">'+input('name','Nome da métrica',m.name,'required maxlength="150"')+'<label class="check"><input name="active" type="checkbox" '+(m.active?'checked':'')+'>Métrica ativa</label></div><div id="metric-rows"></div><div class="operation-actions">'+(edit?'<button type="button" id="add-metric-row">Adicionar item</button>':'')+'</div></fieldset><div class="error" role="alert"></div><div class="foot"><button type="button" id="audit-metric">Conferir cálculos</button><small>Alterar a métrica não modifica aplicações já geradas.</small>'+(edit?'<button type="submit" class="primary">Salvar métrica</button>':'')+'</div></form>';
+ metricRows();$('#audit-metric').onclick=metricCalculationAudit;if(!edit)return;
+ $('#add-metric-row').onclick=()=>{m.entries.push({...newMetricRow(),group:''});metricRows(m.entries.length-1)};
+ bindForm($('#metric-form'),async b=>{const saved=await api('metrics',{...m,name:b.name,reference:'poda',active:$('#metric-form [name="active"]').checked});await navigate('metrics');$('[name="metric-choice"]').value=saved.id;$('[name="metric-choice"]').dispatchEvent(new Event('change'));});
 }
-function metricRows(){
- const m=metricDraft;
- const inputCell=(e,idx,key,label,extra='')=>'<td><input aria-label="'+label+' item '+(idx+1)+'" data-entry="'+idx+'" data-field="'+key+'" '+extra+' value="'+esc(key==='sourceDate'&&/^\d{4}-\d\d-\d\d$/.test(e[key]||'')?date(e[key]):e[key]??'')+'"></td>';
+function metricRows(focusIndex){
+ const m=metricDraft,container=$('#metric-rows'),previous=container.querySelector('.schedule-sheet'),scroll={top:previous?.scrollTop||0,left:previous?.scrollLeft||0};
+ const inputCell=(e,idx,key,label,extra='')=>'<td><input aria-label="'+label+' item '+(idx+1)+'" data-entry="'+idx+'" data-field="'+key+'" '+extra+' value="'+esc(e[key]??'')+'"></td>';
  const rows=m.entries.map((e,idx)=>{
-  Object.assign(e,doseCalculations.normalizeMetricDose(e));const product=productIndex.get(e.productId)||db.products.find(p=>p.id===e.productId),d=product?.data||[];
-  const plain=v=>'<td data-record>'+esc(v??'')+'</td>';
-  const calculated=doseCalculations.calculateDose(e);
+  Object.assign(e,doseCalculations.normalizeMetricDose(e));const product=productIndex.get(e.productId),d=product?.data||[];
+  const plain=(v,attr='')=>'<td data-record '+attr+'>'+esc(v??'')+'</td>',calculated=doseCalculations.calculateDose(e);
   return '<tr class="'+sheetRowClass(e)+(!e.productId?' metric-missing':'')+'">'+
-   inputCell(e,idx,'sourceWeek','SEM','maxlength="8"')+inputCell(e,idx,'dap','DAP','type="number" step="1" min="-730" max="1460"')+plain(m.parcel)+plain(e.sourceSap??(Number.isInteger(e.dap)?Math.floor(e.dap/7):''))+inputCell(e,idx,'sourceDate','Data','maxlength="30"')+plain(e.sourceCode||product?.product_code||'')+
-   '<td class="product-cell"><select aria-label="Produto item '+(idx+1)+'" data-entry="'+idx+'" data-field="productId"><option data-ui value="">Selecione</option>'+(e.productId?'<option selected value="'+e.productId+'">'+esc(d[0]||e.sourceProduct)+'</option>':'')+'</select></td>'+plain(d[11])+plain(d[9])+plain(d[10])+
+   plain('—')+inputCell(e,idx,'dap','DAP','type="number" step="1" min="-730" max="1460"')+plain(m.parcel)+plain(Number.isInteger(e.dap)?Math.floor(e.dap/7):'','data-sap-entry="'+idx+'"')+plain('—')+plain(product?.product_code||'','data-code-entry="'+idx+'"')+
+   '<td class="product-cell"><select aria-label="Produto item '+(idx+1)+'" data-entry="'+idx+'" data-field="productId"><option data-ui value="">Selecione</option>'+(e.productId?'<option selected value="'+e.productId+'">'+esc(d[0]||e.sourceProduct)+'</option>':'')+'</select></td>'+inputCell(e,idx,'group','Grupo','maxlength="4000"')+plain(d[9],'data-class-entry="'+idx+'"')+plain(d[10],'data-target-entry="'+idx+'"')+
    inputCell(e,idx,'unit','Unid.','maxlength="20"')+inputCell(e,idx,'volume','Calda (L/ha)','inputmode="decimal"')+inputCell(e,idx,'doseHa','Dose/ha','inputmode="decimal"')+inputCell(e,idx,'dose100','Dose/100L','inputmode="decimal"')+inputCell(e,idx,'form','Forma','maxlength="4000"')+inputCell(e,idx,'dose','Dose final/ha','readonly')+
-   '<td data-cost-entry="'+idx+'">'+(calculated.costHa==null?'':esc(currency(Math.round(calculated.costHa*100))))+'</td>'+inputCell(e,idx,'situation','Situação','maxlength="4000"')+'<td class="sheet-notes"><input aria-label="Observações item '+(idx+1)+'" data-entry="'+idx+'" data-field="notes" maxlength="4000" value="'+esc(e.notes||'')+'" title="'+esc(e.notes||'')+'"></td>'+inputCell(e,idx,'unitPrice','Preço / L, kg ou un','inputmode="decimal"')+'<td><button type="button" data-remove-entry="'+idx+'" aria-label="Remover item '+(idx+1)+'">×</button></td></tr>';
+   '<td data-cost-entry="'+idx+'">'+(calculated.costHa==null?'':esc(currency(Math.round(calculated.costHa*100))))+'</td>'+inputCell(e,idx,'situation','Situação','maxlength="4000"')+'<td class="sheet-notes"><input aria-label="Observações item '+(idx+1)+'" data-entry="'+idx+'" data-field="notes" maxlength="4000" value="'+esc(e.notes||'')+'"></td>'+inputCell(e,idx,'unitPrice','Preço / L, kg ou un','inputmode="decimal"')+'<td><button type="button" data-remove-entry="'+idx+'" aria-label="Remover item '+(idx+1)+'">×</button><button type="button" data-duplicate-entry="'+idx+'" aria-label="Duplicar item '+(idx+1)+'">Duplicar</button></td></tr>';
  });
- $('#metric-rows').innerHTML='<div class="metric-excel">'+sheetTable([...scheduleCols,'Preço / L, kg ou un','Ação'],rows)+'</div><div class="foot"><small>'+m.entries.length+' itens</small></div>';
- for(const el of document.querySelectorAll('[data-entry]')){
-  if(el.dataset.field==='productId')el.addEventListener('focus',()=>{if(el.dataset.loaded)return;const selected=el.value;el.innerHTML='<option data-ui value="">Selecione</option>'+db.products.map(p=>'<option value="'+p.id+'">'+esc(doseLabel(p))+'</option>').join('');el.value=selected;el.dataset.loaded='true';});
-  el.oninput=()=>{
-   const idx=Number(el.dataset.entry),e=m.entries[idx],key=el.dataset.field;e[key]=key==='productId'?Number(el.value)||null:key==='dap'?(el.value===''?null:Number(el.value)):el.value;
-   if(key==='productId'&&e.productId){const p=productIndex.get(e.productId)||db.products.find(p=>p.id===e.productId),d=p.data;Object.assign(e,{unit:String(d[5]||''),volume:e.volume!==''&&e.volume!=null?e.volume:String(d[7]??''),unitPrice:String(d[12]??''),doseHa:String(d[3]??''),dose100:String(d[4]??''),dose:String(d[13]??'')});for(const k of ['unit','volume','doseHa','dose100','dose','unitPrice'])$('[data-entry="'+idx+'"][data-field="'+k+'"]').value=e[k];}
-   if(['productId','unit','volume','doseHa','dose100','unitPrice'].includes(key)){Object.assign(e,doseCalculations.normalizeMetricDose(e));$('[data-entry="'+idx+'"][data-field="dose"]').value=e.dose;const c=doseCalculations.calculateDose(e);$('[data-cost-entry="'+idx+'"]').textContent=c.costHa==null?'':currency(Math.round(c.costHa*100));}
-   el.closest('tr').className=sheetRowClass(e)+(!e.productId?' metric-missing':'');
-  };
- }
- for(const b of document.querySelectorAll('[data-remove-entry]'))b.onclick=()=>{m.entries.splice(Number(b.dataset.removeEntry),1);metricRows()};
+ container.innerHTML='<div class="metric-excel">'+sheetTable([...scheduleCols,'Preço / L, kg ou un','Ação'],rows)+'</div><div class="foot"><small>'+m.entries.length+' itens</small></div>';
+ // One delegated handler per event, instead of a handler on every spreadsheet cell.
+ container.onfocusin=event=>{const el=event.target;if(el.dataset.field!=='productId'||el.dataset.loaded)return;const selected=el.value;el.innerHTML='<option data-ui value="">Selecione</option>'+db.products.map(p=>'<option value="'+p.id+'">'+esc(doseLabel(p))+'</option>').join('');el.value=selected;el.dataset.loaded='true';};
+ container.oninput=event=>{
+  const el=event.target;if(el.dataset.entry===undefined)return;const idx=Number(el.dataset.entry),e=m.entries[idx],key=el.dataset.field;e[key]=key==='productId'?Number(el.value)||null:key==='dap'?(el.value===''?null:Number(el.value)):el.value;
+  if(key==='productId'){
+   const p=productIndex.get(e.productId),d=p?.data||[];
+   Object.assign(e,{group:String(d[11]||'')});$('[data-entry="'+idx+'"][data-field="group"]').value=e.group;
+   $('[data-code-entry="'+idx+'"]').textContent=p?.product_code||'';$('[data-class-entry="'+idx+'"]').textContent=d[9]||'';$('[data-target-entry="'+idx+'"]').textContent=d[10]||'';
+   if(p){Object.assign(e,{unit:String(d[5]||''),volume:e.volume!==''&&e.volume!=null?e.volume:String(d[7]??''),unitPrice:String(d[12]??''),doseHa:String(d[3]??''),dose100:String(d[4]??''),dose:String(d[13]??'')});for(const k of ['unit','volume','doseHa','dose100','dose','unitPrice'])$('[data-entry="'+idx+'"][data-field="'+k+'"]').value=e[k];}
+  }
+  if(key==='dap')$('[data-sap-entry="'+idx+'"]').textContent=Number.isInteger(e.dap)?Math.floor(e.dap/7):'';
+  if(['productId','unit','volume','doseHa','dose100','unitPrice'].includes(key)){Object.assign(e,doseCalculations.normalizeMetricDose(e));$('[data-entry="'+idx+'"][data-field="dose"]').value=e.dose;const c=doseCalculations.calculateDose(e);$('[data-cost-entry="'+idx+'"]').textContent=c.costHa==null?'':currency(Math.round(c.costHa*100));}
+  el.closest('tr').className=sheetRowClass(e)+(!e.productId?' metric-missing':'');
+ };
+ container.onclick=event=>{const button=event.target.closest('[data-remove-entry],[data-duplicate-entry]');if(!button||button.disabled||!allowed('metrics.write'))return;
+  if(button.dataset.duplicateEntry!==undefined){if(m.entries.length>=2000){$('#metric-form .error').textContent='Informe de 1 a 2.000 itens.';return;}const idx=Number(button.dataset.duplicateEntry),copy=structuredClone(m.entries[idx]);copy.id=newMetricRow().id;m.entries.splice(idx+1,0,copy);metricRows(idx+1);}
+  else{m.entries.splice(Number(button.dataset.removeEntry),1);metricRows();}
+ };
+ const scroller=container.querySelector('.schedule-sheet');scroller.scrollTop=scroll.top;scroller.scrollLeft=scroll.left;
+ if(focusIndex!==undefined){const field=container.querySelector('[data-entry="'+focusIndex+'"][data-field="dap"]');field?.focus({preventScroll:true});if(field){const row=field.closest('tr');if(row.offsetTop<scroller.scrollTop||row.offsetTop+row.offsetHeight>scroller.scrollTop+scroller.clientHeight)scroller.scrollTop=row.offsetTop-scroller.clientHeight/2;}}
 }
 
 function invoicesPage(){

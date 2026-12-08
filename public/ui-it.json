@@ -650,5 +650,11 @@
   "Dose final/ha: {0} · Quantidade na área: {1} · R$/ha: {2} · Custo total: {3}": "Dose finale/ha: {0} · Quantità nell’area: {1} · R$/ha: {2} · Costo totale: {3}",
   "Estorne a baixa de estoque antes de alterar a dose.": "Storna il consumo di magazzino prima di cambiare la dose.",
   "Informe valores válidos para as doses, a calda e o preço.": "Inserisci dosi, volume e prezzo validi.",
-  "Confira a dose, a unidade e a área da aplicação.": "Controlla dose, unità e area dell’applicazione."
+  "Confira a dose, a unidade e a área da aplicação.": "Controlla dose, unità e area dell’applicazione.",
+  "Duplicar": "Duplica",
+  "Duplicar item {0}": "Duplica voce {0}",
+  "Grupo item {0}": "Gruppo voce {0}",
+  "Nenhuma métrica cadastrada. Use Nova métrica para começar.": "Nessun modello registrato. Usa Nuovo modello per iniziare.",
+  "A referência da métrica deve ser Poda (DAP).": "Il riferimento del modello deve essere Potatura (DAP).",
+  "Salve a métrica com referência em Poda (DAP) antes de usar.": "Salva il modello con riferimento Potatura (DAP) prima di usarlo."
 }

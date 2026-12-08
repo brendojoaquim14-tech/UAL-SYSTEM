@@ -14,7 +14,7 @@ export function createScheduleStore(transaction){return {
   if(!['metrics.view','areas.view','products.view'].every(p=>can(user,p)))deny('Seu perfil não permite aplicar métricas.',403);
   const metric=(await c.query('SELECT * FROM metrics WHERE id=$1 FOR SHARE',[b.metricId])).rows[0];
   if(!metric||!metric.active)deny('Selecione uma métrica ativa.');if(metric.version!==b.version)conflict();
-  if(!metric.reference)deny('Defina a referência das datas na métrica.');
+  if(metric.reference!=='poda')deny('Salve a métrica com referência em Poda (DAP) antes de usar.');
   const year=b.workYear??Number(String(b.cycle).slice(0,4));
   if(!Number.isInteger(year)||year<1900||year>9998||!Number.isSafeInteger(b.areaId)||!/^\d{4}\.[12]$/.test(b.cycle)||![year,year+1].includes(Number(b.cycle.slice(0,4)))||typeof b.responsible!=='string'||!b.responsible.trim()||b.responsible.length>200)deny('Selecione ano, área, ciclo e responsável válidos.');
   const area=(await c.query('SELECT data FROM areas WHERE id=$1 FOR SHARE',[b.areaId])).rows[0];if(!area)deny('Área inexistente.');
@@ -35,7 +35,7 @@ export function createScheduleStore(transaction){return {
     if(e.dose===''||e.dose==null||!e.unit)deny('Confira a dose e a unidade dos itens selecionados.');
    }
    let date='';if(Number.isInteger(e.dap)){const dt=new Date(baseDate+'T00:00:00Z');dt.setUTCDate(dt.getUTCDate()+e.dap);date=dt.toISOString().slice(0,10);if(chosen.has(e.id)&&!dateOK(date))deny('Data calculada fora do intervalo permitido.');}
-   return {...e,selected:chosen.has(e.id),date,productName:d[0]||e.sourceProduct||'',productCode:p?productCode(p):e.sourceCode||'',group:d[11]||'',class:d[9]||'',target:d[10]||'',costHa:calculateDose(e).costHa,areaHa,metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate};
+   return {...e,selected:chosen.has(e.id),date,productName:d[0]||e.sourceProduct||'',productCode:p?productCode(p):e.sourceCode||'',group:e.group??d[11]??'',class:d[9]||'',target:d[10]||'',costHa:calculateDose(e).costHa,areaHa,metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate};
   });
   await c.query('LOCK TABLE apps IN EXCLUSIVE MODE');
   if((await c.query('SELECT id FROM schedules WHERE metric_id=$1 AND area_id=$2 AND cycle=$3',[metric.id,b.areaId,b.cycle])).rows.length||(await c.query('SELECT id FROM apps WHERE metric_id=$1 AND data::jsonb->>1=$2 AND data::jsonb->>5=$3 LIMIT 1',[metric.id,String(b.areaId),b.cycle])).rows.length)deny('Esta métrica já possui uma programação nesta área e ciclo.',409);

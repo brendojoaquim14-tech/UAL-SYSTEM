@@ -1,3 +1,4 @@
+import {productCode} from './product-families.mjs';
 import {can,deny} from './access.mjs';
 export async function schedulesApi({action,req,db,me,b,post,out,q}){
  if(!['schedules','schedule','schedule-status','schedule-options','schedule-filters','schedule-dose'].includes(action))return null;
@@ -8,7 +9,7 @@ export async function schedulesApi({action,req,db,me,b,post,out,q}){
  if(action==='schedules'&&post)return out(await db.createSchedule(b,me.id));
  if(action==='schedule-options'&&!post){
   if(!['areas.view','products.view','metrics.view'].every(p=>can(me,p)))deny('Seu perfil não permite aplicar métricas.',403);
-  return out({areas:(await q('SELECT id,data FROM areas ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})),prunings:(await q('SELECT id,data FROM prunings ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})),metrics:(await q('SELECT * FROM metrics ORDER BY id').all()).results,products:(await q('SELECT id,data FROM products ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)}))});
+  return out({areas:(await q('SELECT id,data FROM areas ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})),prunings:(await q('SELECT id,data FROM prunings ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)})),metrics:(await q('SELECT * FROM metrics ORDER BY id').all()).results,products:(await q('SELECT p.id,p.data,p.family_id,p.dose_number,r.family_number FROM products p JOIN products r ON r.id=p.family_id ORDER BY r.family_number,p.dose_number').all()).results.map(r=>({...r,data:JSON.parse(r.data),product_code:productCode(r)}))});
  }
  if(action==='schedule'&&!post){
   const s=await q('SELECT * FROM schedules WHERE id=?',Number(params.get('id'))).first();if(!s)deny('Programação não encontrada.',404);

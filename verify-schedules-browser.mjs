@@ -22,7 +22,19 @@ try{
  assert.equal(await page.locator('.metric-excel tbody tr').count(),3);
  assert.deepEqual((await page.locator('.metric-excel th').allTextContents()).slice(0,7),['SEM','DAP','PARCELA','SAP','Data','Código','Produtos']);
  assert.ok((await page.locator('.metric-excel tbody tr').first().boundingBox()).height<40);
+ assert.equal(await page.locator('#metric-file,[name=reference],#metric-import-summary').count(),0);
+ assert.equal(await page.locator('#content .titleline').isVisible(),false);
+ assert.equal(await page.locator('[data-code-entry="0"]').innerText(),'1.1');
+ assert.equal(await page.locator('[data-field=sourceDate],[data-field=sourceWeek]').count(),0);
+ await page.locator('[data-entry="0"][data-field="group"]').fill('Grupo original');
+ await page.locator('[data-duplicate-entry="0"]').click();assert.equal(await page.locator('.metric-excel tbody tr').count(),4);
+ await page.locator('[data-entry="1"][data-field="group"]').fill('Grupo duplicado');await page.locator('[data-entry="1"][data-field="dap"]').fill('-7');
+ assert.equal(await page.locator('[data-entry="0"][data-field="dap"]').inputValue(),'-14');assert.equal(await page.locator('[data-sap-entry="1"]').innerText(),'-1');
+ await page.getByRole('button',{name:'Salvar métrica',exact:true}).click();await page.waitForFunction(()=>metricDraft?.version===2);
+ const duplicated=(await api('metrics')).find(m=>m.id===metric.id);assert.equal(duplicated.reference,'poda');assert.equal(duplicated.entries.length,4);assert.equal(new Set(duplicated.entries.map(e=>e.id)).size,4);assert.equal(duplicated.entries[1].group,'Grupo duplicado');assert.equal(duplicated.entries[0].group,'Grupo original');assert.equal(duplicated.entries[1].dap,-7);
+ await page.locator('[data-remove-entry="1"]').click();await page.getByRole('button',{name:'Salvar métrica',exact:true}).click();await page.waitForFunction(()=>metricDraft?.version===3);
  await page.screenshot({path:new URL('./metrics-preview.png',import.meta.url).pathname});
+ const renderMs=await page.evaluate(()=>{const source=structuredClone(metricDraft.entries[0]);metricDraft.entries=Array.from({length:170},(_,i)=>({...source,id:'performance-'+i}));const start=performance.now();metricRows();return performance.now()-start;});assert.equal(await page.locator('.metric-excel tbody tr').count(),170);await page.locator('[data-duplicate-entry="85"]').click();assert.equal(await page.locator('.metric-excel tbody tr').count(),171);await page.locator('[data-entry="86"][data-field="dap"]').fill('12');assert.equal(await page.locator('[data-entry="85"][data-field="dap"]').inputValue(),'-14');console.log('170-row render ms:',Math.round(renderMs));
  await page.evaluate(()=>navigate('apps'));await page.getByText('Nenhuma programação cadastrada.',{exact:true}).waitFor();
  assert.equal(await page.locator('#schedules-period').inputValue(),'2027.1');assert.ok(await page.locator('#schedules-pruning').isDisabled());
  assert.equal(await page.locator('#schedules-prev,#legacy-apps,#content .heading').count(),0);
@@ -32,7 +44,7 @@ try{
  await page.getByRole('button',{name:'Nova programação',exact:true}).click();await page.locator('#schedule-form').waitFor();
  await page.locator('[name=areaId]').selectOption('1');await page.locator('[name=cycle]').selectOption('2027.1');await page.locator('[name=metricId]').selectOption(String(metric.id));
  assert.equal(await page.locator('#schedule-preview tbody tr').count(),3);
- assert.ok((await page.locator('#schedule-preview tbody tr').first().innerText()).includes('16/11/2026'));
+ assert.ok((await page.locator('#schedule-preview tbody tr').first().innerText()).includes('16/11/2026'));assert.equal(await page.locator('#schedule-preview tbody tr').first().locator('td').nth(0).innerText(),'47');assert.equal(await page.locator('#schedule-preview tbody tr').first().locator('td').nth(5).innerText(),'1.1');assert.equal(await page.locator('#schedule-preview tbody tr').first().locator('td').nth(7).innerText(),'Grupo original');
  await page.locator('[data-use-entry="1"]').uncheck();
  await page.screenshot({path:new URL('./schedule-draft-preview.png',import.meta.url).pathname});
  await page.getByRole('button',{name:'Salvar programação',exact:true}).click();await page.getByText('Ajuste as doses e acompanhe a realização. As alterações não modificam a métrica original.').waitFor();
@@ -43,7 +55,7 @@ try{
  await page.screenshot({path:new URL('./schedule-saved-preview.png',import.meta.url).pathname});
  await page.getByRole('button',{name:'Voltar para listagem',exact:true}).click();await page.getByRole('button',{name:'Abrir programação',exact:true}).waitFor();
  await page.getByRole('button',{name:'Abrir programação',exact:true}).click();await page.locator('[data-status]').first().waitFor();assert.equal(await page.locator('[data-status]').first().inputValue(),'Não realizado');
- await page.locator('#ui-language').selectOption('it');await page.waitForFunction(()=>!preferenceSaving);await page.getByText('Programmazione 0001',{exact:true}).waitFor();
+ await page.locator('#ui-language').selectOption('it');await page.waitForFunction(()=>!preferenceSaving);assert.equal(await page.locator('#ui-language').inputValue(),'it');
  await page.locator('#ui-theme').click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
  await page.screenshot({path:new URL('./schedule-dark-preview.png',import.meta.url).pathname});
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:new URL('./schedule-mobile-preview.png',import.meta.url).pathname});

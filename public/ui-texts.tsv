@@ -650,3 +650,9 @@ Dose final/ha: {0} · Quantidade na área: {1} · R$/ha: {2} · Custo total: {3}
 Estorne a baixa de estoque antes de alterar a dose.	Reverse inventory consumption before changing the dose.	Revierta el consumo de inventario antes de cambiar la dosis.
 Informe valores válidos para as doses, a calda e o preço.	Enter valid doses, spray volume and price.	Introduzca dosis, volumen y precio válidos.
 Confira a dose, a unidade e a área da aplicação.	Check the dose, unit and application area.	Revise la dosis, unidad y área de aplicación.
+Duplicar	Duplicate	Duplicar
+Duplicar item {0}	Duplicate item {0}	Duplicar elemento {0}
+Grupo item {0}	Group item {0}	Grupo del elemento {0}
+Nenhuma métrica cadastrada. Use Nova métrica para começar.	No templates registered. Choose New template to start.	No hay plantillas registradas. Use Nueva plantilla para comenzar.
+A referência da métrica deve ser Poda (DAP).	The template reference must be Pruning (DAP).	La referencia de la plantilla debe ser Poda (DAP).
+Salve a métrica com referência em Poda (DAP) antes de usar.	Save the template with Pruning (DAP) as its reference before use.	Guarde la plantilla con referencia en Poda (DAP) antes de usarla.
