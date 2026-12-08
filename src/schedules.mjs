@@ -59,6 +59,30 @@ export function createScheduleStore(transaction){return {
   await audit(c,user,'Inclusão',schedule.id,null,{...snapshot,workYear:year,cycle:b.cycle});
   return {id:schedule.id,count:selection.length};
  })},
+
+ async setScheduleApplication(b,uid){return transaction(async c=>{
+  const user=await actor(c,uid);
+  const keys=['doseHa','dose100','volume','unitPrice'];
+  if(Object.keys(b).some(k=>!['scheduleId','appId','version','realization','notes',...keys].includes(k)))deny('Revise os campos da aplicação.');
+  if(!['Realizado','Não realizado'].includes(b.realization))deny('Selecione Realizado ou Não realizado.');
+  if(typeof b.notes!=='string'||b.notes.length>2000)deny('Informe uma observação de até 2000 caracteres.');
+  const old=(await c.query('SELECT * FROM apps WHERE id=$1 AND schedule_id=$2 FOR UPDATE',[b.appId,b.scheduleId])).rows[0];
+  if(!old)deny('Item da programação não encontrado.',404);if(old.version!==b.version)conflict();
+  const next=normalizeMetricDose(old.schedule),data=JSON.parse(old.data),beforeData=[...data];
+  for(const key of keys){const value=b[key];if(typeof value!=='string'||value.length>30||(value.trim()!==''&&number(value)===null))deny('Informe valores válidos para as doses, a calda e o preço.');next[key]=value.trim();}
+  const doseChanged=keys.some(key=>String(next[key])!==String(old.schedule[key]??''));
+  const statusChanged=data[6]!==b.realization,notesChanged=(data[4]||'')!==b.notes;
+  if((doseChanged||statusChanged)&&(await c.query('SELECT app_id FROM stock_usage WHERE app_id=$1 AND active=true',[old.id])).rows.length)deny('Estorne a baixa de estoque antes de alterar a aplicação.');
+  const calculation=calculateDose(next,next.areaHa);
+  if(doseChanged&&(!(calculation.dose>0)||!Number.isFinite(calculation.quantity)||calculation.stockQuantity===null||calculation.costTotal!==null&&!Number.isFinite(calculation.costTotal)))deny('Confira a dose, a unidade e a área da aplicação.');
+  if(!doseChanged&&!statusChanged&&!notesChanged)return {ok:true,version:old.version,entry:old.schedule,realization:data[6],calculation};
+  if(doseChanged){next.dose=String(calculation.dose);next.costHa=calculation.costHa;}
+  else {next.dose=old.schedule.dose;next.costHa=old.schedule.costHa;}
+  next.notes=b.notes;data[4]=b.notes;data[6]=b.realization;
+  await c.query('UPDATE apps SET schedule=$1,data=$2,actor=$3,version=version+1 WHERE id=$4',[JSON.stringify(next),JSON.stringify(data),user.name,old.id]);
+  await audit(c,user,'Alteração de aplicação',b.scheduleId,{appId:old.id,schedule:old.schedule,data:beforeData},{appId:old.id,schedule:next,data});
+  return {ok:true,version:old.version+1,entry:next,realization:data[6],calculation};
+ })},
  async setScheduleDose(b,uid){return transaction(async c=>{
   const user=await actor(c,uid);
   const old=(await c.query('SELECT * FROM apps WHERE id=$1 AND schedule_id=$2 FOR UPDATE',[b.appId,b.scheduleId])).rows[0];

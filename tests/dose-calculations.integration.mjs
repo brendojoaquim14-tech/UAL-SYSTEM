@@ -8,9 +8,9 @@ test('sequential family codes and server-side recalculation preserve application
  const json=async(p,b)=>{const r=await call(p,b);assert.equal(r.status,200,await r.clone().text());return r.json()};
  try{
   const data=Array(19).fill('');Object.assign(data,{0:'Produto',3:0,4:350,5:'ml',7:500,12:65.79,13:999,14:999});
-  let dose=await json('products',{data,familyId:1});assert.equal(dose.product_code,'1.2');assert.equal(dose.data[13],1750);
-  const parent=await json('products',{data:[...data.slice(0,0),'Outro produto',...data.slice(1)]});assert.equal(parent.family_number,2);assert.equal(parent.product_code,'2.1');assert.equal(parent.id,3);
-  dose=await json('products',{data,familyId:1});assert.equal(dose.product_code,'1.3');
+  let dose=await json('products',{data,familyId:1});assert.equal(dose.product_code,'0001.2');assert.equal(dose.data[13],1750);
+  const parent=await json('products',{data:[...data.slice(0,0),'Outro produto',...data.slice(1)]});assert.equal(parent.family_number,2);assert.equal(parent.product_code,'0002.1');assert.equal(parent.id,3);
+  dose=await json('products',{data,familyId:1});assert.equal(dose.product_code,'0001.3');
   const next=await json('products',{data:['Terceiro produto',...data.slice(1)]});assert.equal(next.family_number,3);assert.equal(next.id,5);
   const m={name:'Conferência',reference:'poda',source:'teste',parcel:'1-A',active:true,entries:[{id:'line1',dap:-14,productId:2,sourceProduct:'Produto',unit:'ml',volume:'750',doseHa:'0',dose100:'350',dose:'999',unitPrice:'65.79'}]};
   const saved=await json('metrics',m);let metric=(await json('metrics')).find(r=>r.id===saved.id);assert.equal(metric.entries[0].dose,'2625');

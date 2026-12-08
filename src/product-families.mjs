@@ -1,7 +1,7 @@
 import {calculateProduct} from './dose-calculations.mjs';
 import {deny,can} from './access.mjs';
 export const normalizeProduct=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
-export const productCode=p=>String(p.family_number||p.family_id||p.id)+'.'+(p.dose_number||1);
+export const productCode=p=>String(p.family_number||p.family_id||p.id).padStart(4,'0')+'.'+(p.dose_number||1);
 export async function initializeFamilyNumbers(c){
  await c.query('LOCK TABLE products IN EXCLUSIVE MODE');
  await c.query(`WITH missing AS (SELECT id,ROW_NUMBER() OVER(ORDER BY id)+(SELECT COALESCE(MAX(family_number),0) FROM products) AS number FROM products WHERE family_id=id AND family_number IS NULL) UPDATE products p SET family_number=missing.number FROM missing WHERE p.id=missing.id`);

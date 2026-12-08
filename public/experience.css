@@ -125,3 +125,5 @@ html[data-theme] aside{padding-bottom:0}aside .account{display:flex;align-items:
 #table>.top-scroll{margin:0 12px;width:calc(100% - 24px);border-radius:7px}
 
 #schedules-list{padding:0 12px 12px}#schedules-list>.schedule-sheet{border:1px solid var(--line);border-radius:9px;max-height:calc(100dvh - 245px)}
+
+#schedules-list input[data-application-field]{background:var(--surface);border:1px solid var(--line);color:var(--text)}#schedules-list .application-message{display:block;max-width:200px;white-space:normal;font-size:11px}#schedules-list [data-save-application]:not(:disabled){border-color:var(--brand);color:var(--brand)}
