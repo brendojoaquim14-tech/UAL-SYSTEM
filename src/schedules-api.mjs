@@ -1,7 +1,7 @@
 import {productCode} from './product-families.mjs';
 import {can,deny} from './access.mjs';
 export async function schedulesApi({action,req,db,me,b,post,out,q}){
- if(!['schedules','schedule','schedule-status','schedule-options','schedule-filters','schedule-dose'].includes(action))return null;
+ if(!['schedules','schedule','schedule-status','schedule-options','schedule-filters','schedule-dose','schedule-applications'].includes(action))return null;
  if(!can(me,'apps'+(post?'.write':'.view')))deny('Seu perfil não permite esta operação.',403);
  const params=new URL(req.url).searchParams;
  if(action==='schedule-dose'&&post)return out(await db.setScheduleDose(b,me.id));
@@ -19,6 +19,13 @@ export async function schedulesApi({action,req,db,me,b,post,out,q}){
   const areas=(await q('SELECT id,data FROM areas ORDER BY id').all()).results.map(r=>{const d=JSON.parse(r.data);return {id:r.id,name:'Latada '+d[0]+' · '+d[1]+' · '+d[3]}});
   const prunings=(await q("SELECT data::jsonb->>0 AS area_id,data::jsonb->>1 AS cycle,data::jsonb->>2 AS date FROM prunings UNION SELECT area_id::text,cycle,CASE WHEN snapshot->>'reference'='poda' THEN snapshot->>'baseDate' ELSE snapshot->>'pruningDate' END FROM schedules").all()).results;
   return out({areas,prunings});
+ }
+
+ if(action==='schedule-applications'&&!post){
+  const term='%'+(params.get('q')||'').slice(0,150).replace(/[\\%_]/g,'\\$&')+'%',cycle=params.get('cycle')||'',area=params.get('areaId')||'',pruning=params.get('pruningDate')||'';
+  const poda="CASE WHEN s.snapshot->>'reference'='poda' THEN s.snapshot->>'baseDate' ELSE s.snapshot->>'pruningDate' END";
+  const rows=(await q("SELECT a.id,a.schedule_id,a.schedule AS entry,a.data,s.cycle,s.created_by,s.snapshot->>'areaName' AS area_name,s.snapshot->>'metricName' AS metric_name,s.snapshot->'areaData' AS area_data,"+poda+" AS pruning_date FROM apps a JOIN schedules s ON s.id=a.schedule_id WHERE (?='' OR s.cycle=?) AND (?='' OR s.area_id::text=?) AND (?='' OR "+poda+"=?) AND (s.snapshot->>'metricName' ILIKE ? OR s.snapshot->>'areaName' ILIKE ? OR s.cycle ILIKE ? OR s.id::text ILIKE ? OR a.schedule->>'productName' ILIKE ? OR a.schedule->>'productCode' ILIKE ? OR a.schedule->>'form' ILIKE ? OR a.data::jsonb->>6 ILIKE ?) ORDER BY a.data::jsonb->>0,s.id,a.id",cycle,cycle,area,area,pruning,pruning,term,term,term,term,term,term,term,term).all()).results.map(r=>{const data=JSON.parse(r.data);const {data:unused,...rest}=r;return {...rest,entry:{...r.entry,date:data[0]},realization:data[6]||'Não realizado'}});
+  return out({rows,total:rows.length});
  }
  if(action==='schedules'&&!post){
   const term='%'+(params.get('q')||'').slice(0,150).replace(/[\\%_]/g,'\\$&')+'%',year=params.get('year')||'',cycle=params.get('cycle')||'',area=params.get('areaId')||'',pruning=params.get('pruningDate')||'';
