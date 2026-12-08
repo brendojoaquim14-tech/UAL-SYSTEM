@@ -4,7 +4,7 @@ import {createAccessStore} from './access-store.mjs';
 import {createOperationsStore} from './operations-store.mjs';
 import {createStockStore} from './stock.mjs';
 import {initializeFamilies,initializeFamilyNumbers,createProductStore} from './product-families.mjs';
-import {seedReferenceMetric} from './metric-seed.mjs';
+import {seedReferenceMetric,activateReferenceMetric} from './metric-seed.mjs';
 import {readFileSync} from 'node:fs';
 import {hash,passwordCheck} from './credentials.mjs';
 
@@ -154,6 +154,10 @@ export function createDatabase(pool){
     if(!(await client.query('SELECT id FROM migrations WHERE id=9')).rowCount){
      await client.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false');
      await client.query('INSERT INTO migrations VALUES(9)');
+    }
+    if(!(await client.query('SELECT id FROM migrations WHERE id=10')).rowCount){
+     await activateReferenceMetric(client);
+     await client.query('INSERT INTO migrations VALUES(10)');
     }
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });

@@ -23,6 +23,15 @@ export async function seedReferenceMetric(c){
   if(!p)row.notes=['Conferir vínculo com o produto/dose do cadastro.',row.notes].filter(Boolean).join(' ');
   entries.push(row);
  }
- const r=await c.query('INSERT INTO metrics(name,reference,source,parcel,entries,active,actor) VALUES($1,$2,$3,$4,$5,false,$6) RETURNING id',[reference.name,reference.reference,reference.source,reference.parcel,JSON.stringify(entries),'Referência do anexo UAL']);
- await c.query('INSERT INTO audit(actor,action,entity,record,current) VALUES($1,$2,$3,$4,$5)',['Referência do anexo UAL','Inclusão','Métricas',r.rows[0].id,JSON.stringify({source:reference.source,parcel:reference.parcel,entries:entries.length,active:false})]);
+ const r=await c.query('INSERT INTO metrics(name,reference,source,parcel,entries,active,actor) VALUES($1,$2,$3,$4,$5,true,$6) RETURNING id',['2027.1 base L7-AB',reference.reference,reference.source,reference.parcel,JSON.stringify(entries),'Referência do anexo UAL']);
+ await c.query('INSERT INTO audit(actor,action,entity,record,current) VALUES($1,$2,$3,$4,$5)',['Referência do anexo UAL','Inclusão','Métricas',r.rows[0].id,JSON.stringify({source:reference.source,parcel:reference.parcel,entries:entries.length,active:true})]);
+}
+
+
+export async function activateReferenceMetric(c){
+ const rows=(await c.query("SELECT id,name,active FROM metrics WHERE name=$1 AND parcel='L7-AB' FOR UPDATE",['UAL · L7-AB · Anexo 05'])).rows;
+ for(const old of rows){
+  await c.query("UPDATE metrics SET name=$1,active=true,version=version+1,updated_at=now(),actor=$2 WHERE id=$3",['2027.1 base L7-AB','Atualização da métrica base',old.id]);
+  await c.query('INSERT INTO audit(actor,action,entity,record,previous,current) VALUES($1,$2,$3,$4,$5,$6)',['Atualização da métrica base','Alteração','Métricas',old.id,JSON.stringify({name:old.name,active:old.active}),JSON.stringify({name:'2027.1 base L7-AB',active:true})]);
+ }
 }

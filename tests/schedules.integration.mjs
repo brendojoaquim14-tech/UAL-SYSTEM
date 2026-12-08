@@ -9,7 +9,7 @@ test('saved schedules freeze choices and data, with independent audited actual d
   assert.equal((await call('metrics',{...metric,reference:'colheita'})).status,400);
   assert.equal((await call('metrics',{...metric,entries:metric.entries.map(e=>({...e,group:123}))})).status,400);
   const m=await ok('metrics',metric);
-  const body={metricId:m.id,version:1,workYear:2027,areaId:1,cycle:'2027.1',responsible:'Admin',baseDate:'2026-11-30',selectedIds:['row0','row2']};
+  const body={metricId:m.id,version:1,workYear:2027,areaId:1,cycle:'2027.1',responsible:'Nome enviado para forjar autoria',baseDate:'2026-11-30',selectedIds:['row0','row2']};
   assert.equal((await call('schedules',{...body,selectedIds:[]})).status,400);
   assert.equal((await call('schedules',{...body,selectedIds:['row0','fake']})).status,400);
   assert.equal((await call('schedules',{...body,selectedIds:['row0','row0']})).status,400);
@@ -18,7 +18,7 @@ test('saved schedules freeze choices and data, with independent audited actual d
   assert.equal((await call('schedules',body,'consulta')).status,403);
   const saved=await ok('schedules',body);assert.equal(saved.count,2);
   const before=await ok('schedule?id='+saved.id);assert.equal(before.snapshot.entries.length,3);assert.deepEqual(before.snapshot.entries.map(e=>e.selected),[true,false,true]);
-  assert.equal(before.apps.length,2);assert.equal(before.apps[0].data[0],'2026-11-16');assert.equal(before.snapshot.entries[0].dose,'225');assert.equal(before.snapshot.entries[0].costHa,10.575);assert.equal(before.snapshot.entries[0].productCode,'1.1');assert.equal(before.snapshot.entries[0].group,'Grupo manual');
+  assert.equal(before.snapshot.responsible,'admin');assert.equal(before.created_by,'admin');assert.ok(before.snapshot.createdById);assert.ok(before.apps.every(a=>a.data[3]==='admin'));assert.equal(before.apps.length,2);assert.equal(before.apps[0].data[0],'2026-11-16');assert.equal(before.snapshot.entries[0].dose,'225');assert.equal(before.snapshot.entries[0].costHa,10.575);assert.equal(before.snapshot.entries[0].productCode,'1.1');assert.equal(before.snapshot.entries[0].group,'Grupo manual');
   const list=await ok('schedules?year=2027&q=Padrão');assert.equal(list.total,1);assert.equal(list.rows[0].total,2);assert.equal(list.rows[0].done,2);assert.equal((await ok('schedules?year=2028')).total,0);
   assert.equal((await call('schedules',body)).status,409);
   // Future catalogue, template and pruning edits cannot change the saved plan.

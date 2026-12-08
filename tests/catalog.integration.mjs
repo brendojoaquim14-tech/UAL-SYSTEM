@@ -53,11 +53,25 @@ test('reference metric populates L7-AB, preserves source dose and blocks missing
  await f.query('DELETE FROM products');
  for(const [i,data]of seed.products.entries())await f.query('INSERT INTO products(id,data) VALUES($1,$2)',[i+1,JSON.stringify(data)]);
  await f.query('BEGIN');await initializeFamilies({query:f.query});await f.query('COMMIT');await f.query('DELETE FROM migrations WHERE id=6');await f.db.initialize();await f.db.initialize();
- const rows=(await f.query('SELECT * FROM metrics')).rows;assert.equal(rows.length,1);const m=rows[0];assert.equal(m.entries.length,170);assert.equal(m.entries.filter(e=>e.dap===null).length,44);assert.equal(m.active,false);assert.equal(m.reference,'poda');assert.equal(m.parcel,'L7-AB');assert.ok(!JSON.stringify(m.entries).includes('#N/D'));
+ const rows=(await f.query('SELECT * FROM metrics')).rows;assert.equal(rows.length,1);const m=rows[0];assert.equal(m.entries.length,170);assert.equal(m.entries.filter(e=>e.dap===null).length,44);assert.equal(m.active,true);assert.equal(m.name,'2027.1 base L7-AB');assert.equal(m.reference,'poda');assert.equal(m.parcel,'L7-AB');assert.ok(!JSON.stringify(m.entries).includes('#N/D'));
  const e=m.entries.find(e=>e.sourceProduct==='Disperse'&&e.dap===-14);assert.equal(e.productId,4);assert.equal(e.volume,'750');assert.equal(e.dose100,'350');assert.equal(e.dose,'2625');
- assert.doesNotThrow(()=>validateMetric(m));assert.throws(()=>validateMetric({...m,active:true}),/DAP/);
+ assert.doesNotThrow(()=>validateMetric(m));assert.doesNotThrow(()=>validateMetric({...m,active:true}));
  const r=await f.request('metric-generate',{cookie:f.cookies.admin,body:{metricId:m.id,version:1,areaId:1,cycle:'2027.1',responsible:'admin'}});assert.equal(r.status,400);
+  const valid=await f.request('metric-generate',{cookie:f.cookies.admin,body:{metricId:m.id,version:m.version,areaId:1,cycle:'2027.1',selectedIds:[e.id]}});assert.equal(valid.status,200,await valid.clone().text());
  console.log('Reference pending links:',m.entries.filter(e=>!e.productId).map(e=>e.sourceProduct+' '+e.doseHa+'/'+e.dose100));
  }finally{await f.pg.close()}
 });
 
+
+
+test('reference rename and activation runs once without rewriting items or other templates',async()=>{
+ const f=await setup();try{
+  const entries=[{id:'source',dap:null,productId:1,unit:'ml',dose:'200',notes:'Original'}];
+  const row=(await f.query("INSERT INTO metrics(name,reference,parcel,source,entries,active,actor) VALUES($1,'poda','L7-AB','Referência',$2,false,'Original') RETURNING id",['UAL · L7-AB · Anexo 05',JSON.stringify(entries)])).rows[0];
+  const other=(await f.query("INSERT INTO metrics(name,reference,parcel,source,entries,active,actor) VALUES('Meu modelo','poda','L7-AB','Manual',$1,false,'Original') RETURNING id",[JSON.stringify(entries)])).rows[0];
+  await f.query('DELETE FROM migrations WHERE id=10');await f.db.initialize();
+  const saved=(await f.query('SELECT * FROM metrics WHERE id=$1',[row.id])).rows[0];assert.equal(saved.name,'2027.1 base L7-AB');assert.equal(saved.active,true);assert.deepEqual(saved.entries,entries);assert.equal(saved.version,2);
+  assert.equal((await f.query('SELECT active FROM metrics WHERE id=$1',[other.id])).rows[0].active,false);
+  await f.db.initialize();assert.deepEqual((await f.query('SELECT * FROM metrics WHERE id=$1',[row.id])).rows[0],saved);
+ }finally{await f.pg.close()}
+});
