@@ -139,6 +139,11 @@ export function createDatabase(pool){
      await seedReferenceMetric(client);
      await client.query('INSERT INTO migrations VALUES(6)');
     }
+    if(!(await client.query('SELECT id FROM migrations WHERE id=7')).rowCount){
+     await client.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_preferences_check`);
+     await client.query(`ALTER TABLE users ADD CONSTRAINT users_preferences_check CHECK(jsonb_typeof(preferences)='object' AND preferences->>'language' IN ('pt-BR','en','es','it') AND preferences->>'theme' IN ('light','dark'))`);
+     await client.query('INSERT INTO migrations VALUES(7)');
+    }
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }

@@ -1,4 +1,4 @@
-import {chromium} from 'playwright';
+import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ExcelJS from 'exceljs';
@@ -40,6 +40,14 @@ try{
  await page.screenshot({path:'header-dark-mobile.png',fullPage:true});
  await page.emulateMedia({media:'print'});const printed=await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor);assert.equal(printed,'rgb(255, 255, 255)');await page.emulateMedia({media:'screen'});
  await page.reload();await page.locator('.dashboard-cards').waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');assert.equal(await page.locator('#ui-language').inputValue(),'en');
+ await preferences('it');assert.equal(await page.locator('html').getAttribute('lang'),'it');assert.equal(await page.locator('#ui-theme-label').textContent(),'Modalità scura');
+ const italianTitles={products:'Anagrafica prodotti',areas:'Anagrafica aree',apps:'Fitosanitario',metrics:'Programmi fitosanitari',stock:'Magazzino prodotti',planning:'Fabbisogno di prodotti per settimana',invoices:'Fatture fiscali in entrata',payables:'Conti da pagare',users:'Utenti e permessi',profiles:'Profili di accesso',audit:'Registro modifiche'};
+ for(const [module,title]of Object.entries(italianTitles)){await page.evaluate(module=>navigate(module),module);await page.getByRole('heading',{name:title,exact:true}).waitFor();}
+ await page.evaluate(()=>navigate('products'));assert.equal(await page.getByRole('cell',{name:'Salvar',exact:true}).count(),1);assert.equal(await page.locator('#content>.panel>.operation-note').count(),0);
+ await page.locator('#ui-help').click();await page.getByRole('heading',{name:'Prodotto principale e dosi',exact:true}).waitFor();await page.keyboard.press('Escape');
+ await page.reload();await page.locator('.dashboard-cards').waitFor();assert.equal(await page.locator('#ui-language').inputValue(),'it');
+ await page.screenshot({path:'italian-interface.png'});
+ await page.locator('[data-act="logout"]').click();await page.locator('.login').waitFor();await login('admin');assert.equal(await page.locator('#ui-language').inputValue(),'it');
  await page.locator('[data-act="logout"]').click();await page.locator('.login').waitFor();await login('consulta');assert.equal(await page.locator('html').getAttribute('data-theme'),'light');assert.equal(await page.locator('#ui-language').inputValue(),'pt-BR');
  await preferences('es');await page.evaluate(()=>navigate('products'));await page.getByRole('heading',{name:'Registro de productos',exact:true}).waitFor();assert.equal(await page.getByRole('cell',{name:'Salvar',exact:true}).count(),1);
  await page.locator('#ui-help').click();await page.getByRole('heading',{name:'Producto principal y dosis',exact:true}).waitFor();await page.getByRole('button',{name:'Centro de ayuda',exact:true}).click();await page.locator('#help-query').fill('XML');await page.getByText('No se encontraron orientaciones.',{exact:true}).waitFor();assert.ok(!(await page.locator('#help-module').innerText()).includes('Facturas'));
@@ -47,3 +55,4 @@ try{
  await page.setViewportSize({width:1440,height:1000});await preferences('pt-BR');await page.screenshot({path:'header-light-desktop.png',fullPage:true});
  assert.deepEqual(errors,[]);console.log('Header, EN/ES translation, protected data, help permissions, account persistence, mobile, print, focus and save failure passed');
 }finally{await browser.close();await f.pg.close()}
+

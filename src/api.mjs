@@ -6,6 +6,8 @@ import {productCode} from './product-families.mjs';
 import {readFileSync} from 'node:fs';
 const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const UI_DICTIONARY=Object.fromEntries(readFileSync(new URL('../public/ui-texts.tsv',import.meta.url),'utf8').trim().split('\n').map(line=>{const [key,...values]=line.split('\t');return [key,values]}));
+const ITALIAN=JSON.parse(readFileSync(new URL('../public/ui-it.json',import.meta.url),'utf8'));
+for(const [key,values]of Object.entries(UI_DICTIONARY))values.push(ITALIAN[key]||key);
 const EXPERIENCE='const UI_DICTIONARY='+JSON.stringify(UI_DICTIONARY)+';\n'+readFileSync(new URL('../public/experience.js',import.meta.url),'utf8');
 const EXPERIENCE_CSS=readFileSync(new URL('../public/experience.css',import.meta.url),'utf8');
 const CALCULATIONS=readFileSync(new URL('./dose-calculations.mjs',import.meta.url),'utf8');

@@ -3,7 +3,7 @@ const originalUi=new WeakMap(),originalAttributes=new WeakMap();
 const patternTranslations=Object.entries(UI_DICTIONARY).filter(([key])=>key.includes('{0}')).map(([key,value])=>({pattern:new RegExp('^'+key.split(/(\{\d+\})/).map(s=>/^\{\d+\}$/.test(s)?'(.*?)':s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$'),value}));
 function tr(value){
  const s=String(value??''),language=userPreferences.language;if(language==='pt-BR')return s;
- const locale=language==='en'?0:1,found=UI_DICTIONARY[s];if(found)return found[locale];
+ const locale=({en:0,es:1,it:2})[language]??0,found=UI_DICTIONARY[s];if(found)return found[locale];
  if(s.includes(' / ')){const parts=s.split(' / ');if(parts.every(p=>UI_DICTIONARY[p]||/^[\d.]+$/.test(p)))return parts.map(p=>UI_DICTIONARY[p]?.[locale]||p).join(' / ');}
  for(const {pattern,value}of patternTranslations){const m=s.match(pattern);if(m)return value[locale].replace(/\{(\d+)\}/g,(_,n)=>m[Number(n)+1]);}
  return s;
@@ -31,13 +31,13 @@ new MutationObserver(()=>{if(translationQueued)return;translationQueued=true;que
 const nativeAlert=window.alert.bind(window),nativeConfirm=window.confirm.bind(window);
 window.alert=message=>nativeAlert(tr(message));window.confirm=message=>nativeConfirm(tr(message));
 function applyPreferences(preferences){
- userPreferences={language:['pt-BR','en','es'].includes(preferences?.language)?preferences.language:'pt-BR',theme:preferences?.theme==='dark'?'dark':'light'};
+ userPreferences={language:['pt-BR','en','es','it'].includes(preferences?.language)?preferences.language:'pt-BR',theme:preferences?.theme==='dark'?'dark':'light'};
  document.documentElement.dataset.theme=userPreferences.theme;
  const language=document.querySelector('#ui-language'),theme=document.querySelector('#ui-theme');
  if(language)language.value=userPreferences.language;if(theme)theme.setAttribute('aria-checked',String(userPreferences.theme==='dark'));
  translateUi();
 }
-function headerControls(){return '<div class="header-controls" role="group" aria-label="Preferências e ajuda"><button type="button" id="ui-help" class="help-control" aria-label="Ajuda / FAQ" title="Ajuda desta tela" aria-haspopup="dialog">?</button><label class="language-control"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg><select id="ui-language" aria-label="Idioma"><option value="pt-BR">PT-BR</option><option value="en">EN</option><option value="es">ES</option></select><svg class="select-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor"/></svg></label><label class="theme-control"><button type="button" id="ui-theme" role="switch" aria-checked="'+(userPreferences.theme==='dark')+'" aria-labelledby="ui-theme-label"><span></span></button><span id="ui-theme-label">Modo escuro</span></label><span id="preference-feedback" class="sr-only" role="status" aria-live="polite"></span></div>';}
+function headerControls(){return '<div class="header-controls" role="group" aria-label="Preferências e ajuda"><button type="button" id="ui-help" class="help-control" aria-label="Ajuda / FAQ" title="Ajuda desta tela" aria-haspopup="dialog">?</button><label class="language-control"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg><select id="ui-language" aria-label="Idioma"><option value="pt-BR">PT-BR</option><option value="en">EN</option><option value="es">ES</option><option value="it">IT</option></select><svg class="select-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor"/></svg></label><label class="theme-control"><button type="button" id="ui-theme" role="switch" aria-checked="'+(userPreferences.theme==='dark')+'" aria-labelledby="ui-theme-label"><span></span></button><span id="ui-theme-label">Modo escuro</span></label><span id="preference-feedback" class="sr-only" role="status" aria-live="polite"></span></div>';}
 function bindHeaderControls(){
  document.querySelector('#ui-help').onclick=()=>openHelp();
  const language=document.querySelector('#ui-language');language.value=userPreferences.language;language.onchange=()=>savePreference({language:language.value});
@@ -75,3 +75,4 @@ async function loadHelp(){
   results.innerHTML=data.articles.length?data.articles.map(a=>'<article class="help-article" data-record><small>'+esc(a.moduleLabel)+'</small><h3>'+esc(a.title)+'</h3><p>'+esc(a.body)+'</p></article>').join(''):'<p class="empty">'+esc(tr('Nenhuma orientação encontrada.'))+'</p>';
  }catch(error){if(ticket!==helpTicket||!dialog.open)return;document.querySelector('#help-module').innerHTML='';results.innerHTML='<p class="error">'+esc(tr(error.message))+'</p>';}
 }
+
