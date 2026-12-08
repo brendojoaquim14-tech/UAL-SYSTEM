@@ -8,12 +8,12 @@ const f=await setup(),seed=JSON.parse(readFileSync('data/seed.json','utf8'));
 await f.query('DELETE FROM products');
 for(const [i,data]of seed.products.entries())await f.query('INSERT INTO products(id,data) VALUES($1,$2)',[i+1,JSON.stringify(data)]);
 await f.query('BEGIN');await initializeFamilies({query:f.query});await seedReferenceMetric({query:f.query});await f.query('COMMIT');
-const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),args:['--no-sandbox']});
 const context=await browser.newContext({viewport:{width:1440,height:960}}),errors=[],calls=[];let delay=0;
 await context.route('http://ual.test/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname;
  if(path.startsWith('/api/')){calls.push(path);if(delay)await new Promise(r=>setTimeout(r,delay));const response=await f.api.fetch(new Request(req.url(),{method:req.method(),headers:req.headers(),...(req.method()==='POST'?{body:req.postData()}: {})}),{DB:f.db});return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});}
- const file=path==='/'?'public/index.html':path==='/operations.js'?'public/operations.js':null;
- return file?route.fulfill({contentType:file.endsWith('.js')?'text/javascript':'text/html',body:readFileSync(file,'utf8')}):route.fulfill({status:404,body:''});});
+ const response=await f.api.fetch(new Request(req.url(),{headers:req.headers()}),{DB:f.db});
+ return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});});
 const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto('http://ual.test');await page.getByLabel('Usuário',{exact:true}).fill('admin');await page.getByLabel('Senha',{exact:true}).fill('Teste-123!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('.dashboard-cards').waitFor();
@@ -36,3 +36,4 @@ try{
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'catalog-mobile.png',fullPage:true});
  assert.deepEqual(errors,[]);console.log('Catalogue, doses, lazy metric pickers, cache and navigation race passed');
 }finally{await browser.close();await f.pg.close()}
+

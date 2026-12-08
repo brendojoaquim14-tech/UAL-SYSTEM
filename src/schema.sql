@@ -81,3 +81,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS profiles_name_unique ON profiles(lower(trim(na
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_id integer REFERENCES profiles(id);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
 
+
+
+-- Per-account appearance and interface language; independent of access profiles.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS preferences jsonb NOT NULL DEFAULT '{"language":"pt-BR","theme":"light"}'::jsonb
+ CHECK(jsonb_typeof(preferences)='object' AND preferences->>'language' IN ('pt-BR','en','es') AND preferences->>'theme' IN ('light','dark'));

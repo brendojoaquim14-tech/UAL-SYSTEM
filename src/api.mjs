@@ -1,9 +1,13 @@
+import {experienceApi} from './experience.mjs';
 import {permissionGroups,permissionKeys,can,deny} from './access.mjs';
 import {operationsApi} from './operations-api.mjs';
 import {stockApi} from './stock-api.mjs';
 import {productCode} from './product-families.mjs';
 import {readFileSync} from 'node:fs';
 const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const UI_DICTIONARY=Object.fromEntries(readFileSync(new URL('../public/ui-texts.tsv',import.meta.url),'utf8').trim().split('\n').map(line=>{const [key,...values]=line.split('\t');return [key,values]}));
+const EXPERIENCE='const UI_DICTIONARY='+JSON.stringify(UI_DICTIONARY)+';\n'+readFileSync(new URL('../public/experience.js',import.meta.url),'utf8');
+const EXPERIENCE_CSS=readFileSync(new URL('../public/experience.css',import.meta.url),'utf8');
 const OPERATIONS=readFileSync(new URL('../public/operations.js',import.meta.url),'utf8');
 const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações','Ciclo','Realização'],prunings:['Área','Ciclo','Data de poda']};
 const roles=['Administrador','Operador','Consulta'];
@@ -24,7 +28,7 @@ async function api(req,db,secure){
  if(post&&req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)fail('Origem inválida.',403);
  let b={};if(post){try{b=await req.json()}catch{fail('JSON inválido.')}if(!b||typeof b!=='object'||Array.isArray(b))fail('Requisição inválida.');}
  const token=(req.headers.get('cookie')||'').match(/(?:^|; )ual=([a-f0-9-]+)/)?.[1]||'';
- let me=await q('SELECT u.id,u.name,p.name AS role,u.profile_id,p.active,p.permissions,p.system_admin FROM users u JOIN sessions s ON s.uid=u.id JOIN profiles p ON p.id=u.profile_id WHERE token=? AND expires>?',token,Date.now()).first();
+ let me=await q('SELECT u.id,u.name,u.preferences,p.name AS role,u.profile_id,p.active,p.permissions,p.system_admin FROM users u JOIN sessions s ON s.uid=u.id JOIN profiles p ON p.id=u.profile_id WHERE token=? AND expires>?',token,Date.now()).first();
  if(me&&!me.active)me=null;
  if(me?.system_admin)me.permissions=permissionKeys;
  const out=(data,cookie)=>Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'ual='+cookie+'; Path=/; HttpOnly; SameSite=Strict'+(secure?'; Secure':'')}:{})}});
@@ -37,6 +41,7 @@ async function api(req,db,secure){
  const id=crypto.randomUUID();await q('INSERT INTO sessions VALUES(?,?,?)',id,user.id,Date.now()+28800000).run();return out({ok:true},id)
  }
  if(!me)fail('Entre para continuar.',401);
+ const experience=await experienceApi({action,req,me,b,post,q,out});if(experience)return experience;
  if(action==='logout'&&post){await q('DELETE FROM sessions WHERE token=?',token).run();return out({},'x; Max-Age=0')}
  if(action==='password'&&post){
  const u=await q('SELECT * FROM users WHERE id=?',me.id).first();if(await hash(String(b.old||''),u.salt)!==u.hash)fail('Senha atual incorreta.');
@@ -101,10 +106,11 @@ async function api(req,db,secure){
  return out({})
 }
 export default {async fetch(req,env){
- try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
+ try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/experience.js')return new Response(EXPERIENCE,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/experience.css')return new Response(EXPERIENCE_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
  catch(e){if(e.code==='23505')e=Object.assign(new Error('Este cadastro já existe.'),{status:409});if(e.code==='23514')e=Object.assign(new Error('Revise os dados ou o limite de 1000 produtos.'),{status:409});return Response.json({error:e.status?e.message:/UNIQUE/i.test(e.message)?'Este cadastro já existe.':/CHECK/i.test(e.message)?'Limite de 1000 produtos atingido.':'Falha ao processar a operação.'},{status:e.status||(/UNIQUE|CHECK/i.test(e.message)?409:500)})}
 }};
 
 
 export {hash,passwordCheck};
+
 

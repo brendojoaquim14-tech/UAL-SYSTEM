@@ -22,14 +22,27 @@
 - O cadastro inicial mantém produtos e áreas. A migração 5 organiza o mesmo produto e composição em produto principal e doses numeradas (ex.: Disperse 0001, doses 0001.1 a 0001.4), preservando IDs e vínculos históricos. Estoque, tradução de XML e necessidade semanal somam as doses pelo produto principal, com conversões ml/L e g/kg. Saldos com unidades incompatíveis pedem conferência. Múltiplas contagens anteriores tornam a contagem consolidada pendente.
 - A migração 6 inclui uma referência inativa de 170 itens da imagem L7-AB (anexo 05), sem linhas com erros de planilha. Os 44 itens com DAP em branco permanecem sem data e impedem a ativação até a conferência. Haddack 1000 ml/ha e HERA 30 ml/100L entram como cadastros em análise, conforme os valores da imagem. A métrica preserva condições e doses; não gera aplicações nem movimenta estoque automaticamente. O original XLSX continua podendo substituir o rascunho.
 - A importação de métricas distingue doses por código original, produto e valores da dose; nomes repetidos deixam de escolher uma dose arbitrária. Selecionar uma dose preenche seus valores na métrica.
-- A navegação destaca o módulo imediatamente e reutiliza consultas em memória por 60 segundos (sessão por 30 segundos), descartadas após qualquer gravação. O botão Atualizar força nova consulta. A API mantém a validação de permissões e versão em todas as operações; respostas atrasadas não substituem um módulo novo.
+- A navegação destaca o módulo imediatamente e reutiliza consultas em memória por 60 segundos (sessão por 30 segundos), descartadas após qualquer gravação. A API mantém a validação de permissões e versão em todas as operações; respostas atrasadas não substituem um módulo novo.
+
+## Ajuda, idioma e aparência
+
+- O cabeçalho possui Ajuda/FAQ, seletor PT-BR/EN/ES e Modo escuro. A faixa superior usa transição gradual entre verde, branco e vermelho.
+- Ajuda abre as orientações da tela atual. A Central de Ajuda pesquisa por título, conteúdo e módulo no idioma selecionado. O servidor aplica as permissões antes de listar módulos ou pesquisar; acesso direto a um artigo não autorizado também é bloqueado. Conteúdos de edição exigem a permissão de editar. A ajuda não usa o cache de consultas do navegador, para refletir revogações imediatamente.
+- Idioma e tema são gravados em `users.preferences`, apenas para a conta autenticada. Valores são validados no servidor; alterações parciais preservam a outra preferência. Novos usuários começam em português e tema claro. A migração adiciona a coluna com valor padrão sem alterar os cadastros existentes.
+- Menus, títulos, campos, botões, mensagens e ajuda possuem traduções em português, inglês e espanhol. Nomes, códigos, XMLs, observações e demais valores cadastrados são preservados. Trocar idioma não recria o formulário nem descarta campos em edição.
+- O tema escuro cobre tabelas, formulários e janelas. A impressão força fundo claro; o estilo dos arquivos XLSX independe do tema. Os controles têm nomes acessíveis, foco visível e operação por teclado. Escape fecha a ajuda e devolve o foco ao botão de abertura.
 
 ## Validação
 
-Node 24. Dependências de teste opcionais: `npm install --no-save @electric-sql/pglite playwright-core`.
+Node 24. Dependências de teste opcionais: `npm install --no-save @electric-sql/pglite playwright playwright-core`.
 
 ```sh
-node --test tests/cycles.test.mjs tests/profiles.test.mjs tests/profiles.integration.mjs tests/operations.integration.mjs tests/stock.integration.mjs tests/catalog.integration.mjs
+node --test tests/*.mjs
+npx playwright install chromium
+node verify-experience-browser.mjs
 ```
 
 Os testes de integração usam PostgreSQL em memória via PGlite: migrações e reinício, isolamento por perfil, preservação do XML, duplicidade, parcelas, baixas/estornos, importação de métrica, datas negativas de DAP, histórico das aplicações, conversões de embalagem, contagem física, consumo e faltas semanais. Os XMLs e doses usados nos testes são sintéticos.
+
+Os testes de experiência verificam isolamento e persistência das preferências, ajuda por permissão incluindo pesquisa/acesso direto/revogação, navegação em inglês/espanhol, preservação de dados, teclado, telas de 320 e 390 px, impressão clara, estilo XLSX e recuperação após falha ao salvar. `CHROME_BIN` permite informar um Chromium já instalado. As capturas geradas pela verificação são artefatos locais.
+
