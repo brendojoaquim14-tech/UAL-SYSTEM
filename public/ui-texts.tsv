@@ -1,0 +1,570 @@
+Ajuda / FAQ	Help / FAQ	Ayuda / FAQ
+Ajuda desta tela	Help for this page	Ayuda de esta pantalla
+Central de Ajuda	Help centre	Centro de ayuda
+Nesta tela	This page	Esta pantalla
+Pesquisar na ajuda	Search help	Buscar en la ayuda
+Pesquisar orientações...	Search guidance...	Buscar orientaciones...
+Todos os módulos	All modules	Todos los módulos
+Módulo	Module	Módulo
+Nenhuma orientação encontrada.	No guidance found.	No se encontraron orientaciones.
+Fechar ajuda	Close help	Cerrar ayuda
+Idioma	Language	Idioma
+Modo escuro	Dark mode	Modo oscuro
+Preferências salvas.	Preferences saved.	Preferencias guardadas.
+Salvando preferências...	Saving preferences...	Guardando preferencias...
+Não foi possível salvar suas preferências.	Your preferences could not be saved.	No se pudieron guardar sus preferencias.
+Dashboard	Dashboard	Panel
+Campo	Field	Campo
+Cadastro	Registers	Registros
+Produção	Production	Producción
+Produtos	Products	Productos
+Áreas	Areas	Áreas
+Métricas	Schedules	Programas
+Fitossanitário	Crop protection	Fitosanitario
+Estoque	Inventory	Inventario
+Financeiro	Finance	Finanzas
+Usuários e permissões	Users and permissions	Usuarios y permisos
+Usuários	Users	Usuarios
+Usuário	User	Usuario
+Perfis de acesso	Access profiles	Perfiles de acceso
+Log de alterações	Change log	Registro de cambios
+Notas de entrada	Incoming invoices	Facturas recibidas
+Contas a pagar	Accounts payable	Cuentas por pagar
+Saldos e contagens	Balances and counts	Saldos y conteos
+Necessidade semanal	Weekly requirements	Necesidad semanal
+Podas por ciclo	Pruning by cycle	Podas por ciclo
+Podas por área e ciclo	Pruning by area and cycle	Podas por área y ciclo
+Administração	Administration	Administración
+Planejamento	Planning	Planificación
+Abrir menu	Open menu	Abrir menú
+Recolher menu	Collapse menu	Contraer menú
+Trocar minha senha	Change my password	Cambiar mi contraseña
+Sair do portal	Sign out of the portal	Salir del portal
+Sair	Sign out	Salir
+Carregando…	Loading…	Cargando…
+Tentar novamente	Try again	Intentar de nuevo
+Áreas cadastradas	Registered areas	Áreas registradas
+Produtos cadastrados	Registered products	Productos registrados
+Aplicações registradas	Recorded applications	Aplicaciones registradas
+Cadastro de produtos	Product register	Registro de productos
+Cadastro de áreas	Area register	Registro de áreas
+Produtos e doses	Products and doses	Productos y dosis
+Código	Code	Código
+Produto	Product	Producto
+Doses cadastradas	Registered doses	Dosis registradas
+Composição	Composition	Composición
+Classe	Class	Clase
+Ação	Action	Acción
+Ver doses	View doses	Ver dosis
+Renomear	Rename	Renombrar
+Nova dose	New dose	Nueva dosis
+Novo produto	New product	Nuevo producto
+Nome do produto	Product name	Nombre del producto
+← Voltar aos produtos	← Back to products	← Volver a productos
+— doses	— doses	— dosis
+Produto principal	Parent product	Producto principal
+As doses abaixo usam o mesmo estoque.	The doses below share the same inventory.	Las dosis siguientes comparten el mismo inventario.
+Abra o produto para consultar ou cadastrar suas doses. Cada produto possui um único estoque.	Open a product to view or add its doses. Each product has a single inventory balance.	Abra el producto para consultar o registrar sus dosis. Cada producto tiene un único inventario.
+O nome será atualizado em todas as doses deste produto.	The name will be updated across all doses of this product.	El nombre se actualizará en todas las dosis de este producto.
+Nenhum produto encontrado.	No products found.	No se encontraron productos.
+Pesquisar produto	Search products	Buscar producto
+Pesquisar produtos	Search products	Buscar productos
+Pesquisar registros	Search records	Buscar registros
+Pesquisar neste cadastro…	Search this register…	Buscar en este registro…
+Novo	New	Nuevo
+Nova área	New area	Nueva área
+Editar área	Edit area	Editar área
+Editar	Edit	Editar
+Editar registro	Edit record	Editar registro
+Salvar	Save	Guardar
+Cancelar	Cancel	Cancelar
+Anterior	Previous	Anterior
+Próxima	Next	Siguiente
+Fechar	Close	Cerrar
+Exportar XLSX	Export XLSX	Exportar XLSX
+Detalhes	Details	Detalles
+Nenhum registro encontrado.	No records found.	No se encontraron registros.
+Ano de trabalho	Working year	Año de trabajo
+Ciclos:	Cycles:	Ciclos:
+Selecione um ano anterior para consultar o histórico de podas.	Choose an earlier year to view pruning history.	Seleccione un año anterior para consultar el historial de podas.
+Selecione	Select	Seleccione
+Perfil	Profile	Perfil
+Situação do perfil	Profile status	Estado del perfil
+Data (UTC)	Date (UTC)	Fecha (UTC)
+Registro	Record	Registro
+Antes	Before	Antes
+Depois	After	Después
+Data	Date	Fecha
+Área / parcela	Area / plot	Área / parcela
+Parcela / área	Plot / area	Parcela / área
+Responsável	Responsible person	Responsable
+Observações	Notes	Observaciones
+Ciclo	Cycle	Ciclo
+Unid.	Unit	Unid.
+Calda (L/ha)	Spray volume (L/ha)	Caldo (L/ha)
+Dose / ha	Dose / ha	Dosis / ha
+Dose/ha	Dose/ha	Dosis/ha
+Dose/100L	Dose/100L	Dosis/100L
+Dose ha²	Calculated dose/ha	Dosis calculada/ha
+Dose	Dose	Dosis
+Forma	Method	Forma
+Situação	Status	Estado
+Métrica	Schedule	Programa
+Realização	Completion	Realización
+Latada	Plot	Parral
+Válvula	Valve	Válvula
+Área (ha)	Area (ha)	Área (ha)
+Área	Area	Área
+Variedade	Variety	Variedad
+Data de poda	Pruning date	Fecha de poda
+Carência	Pre-harvest interval	Plazo de seguridad
+DAP máximo	Maximum DAP	DAP máximo
+Alvo	Target	Objetivo
+Grupo	Group	Grupo
+Fornecedor	Supplier	Proveedor
+Tipo	Type	Tipo
+Unidade	Unit	Unidad
+automático	automatic	automático
+Rolagem horizontal superior da tabela	Top horizontal table scrollbar	Barra superior de desplazamiento horizontal
+Baixar consumo	Deduct consumption	Descontar consumo
+Estornar consumo	Reverse consumption	Revertir consumo
+Preencher pela métrica	Fill from schedule	Completar desde programa
+Selecione o ciclo agrícola da aplicação, independentemente do ano da data.	Select the application crop cycle, independently of the calendar year.	Seleccione el ciclo agrícola de la aplicación, independientemente del año de la fecha.
+Editar usuário	Edit user	Editar usuario
+Novo usuário	New user	Nuevo usuario
+Senha inicial	Initial password	Contraseña inicial
+As permissões são definidas na tela Perfis de acesso e aplicadas a todos os usuários vinculados.	Permissions are defined in Access profiles and apply to all linked users.	Los permisos se definen en Perfiles de acceso y se aplican a todos los usuarios vinculados.
+Crie perfis reutilizáveis e defina os acessos dos usuários.	Create reusable profiles and define user access.	Cree perfiles reutilizables y defina los accesos de los usuarios.
+Perfis cadastrados	Registered profiles	Perfiles registrados
++ Novo	+ New	+ Nuevo
+Buscar perfil	Search profiles	Buscar perfil
+Nenhum perfil encontrado.	No profiles found.	No se encontraron perfiles.
+Nome do perfil	Profile name	Nombre del perfil
+Perfil ativo	Active profile	Perfil activo
+Acessos do perfil	Profile access	Accesos del perfil
+Todos os usuários vinculados receberão estas permissões.	All linked users will receive these permissions.	Todos los usuarios vinculados recibirán estos permisos.
+Marcar todas	Select all	Marcar todas
+Excluir perfil	Delete profile	Eliminar perfil
+Excluir perfil sem usuários vinculados	Delete a profile with no linked users	Eliminar perfil sin usuarios vinculados
+Salvar perfil	Save profile	Guardar perfil
+O perfil Administrador é protegido e mantém acesso completo.	The Administrator profile is protected and retains full access.	El perfil Administrador está protegido y conserva el acceso completo.
+Reatribua os usuários antes de excluir.	Reassign users before deleting.	Reasigne los usuarios antes de eliminar.
+Visualizar totais	View totals	Ver totales
+Visualizar produtos	View products	Ver productos
+Cadastrar e editar produtos	Create and edit products	Registrar y editar productos
+Visualizar áreas e podas	View areas and pruning	Ver áreas y podas
+Cadastrar e editar áreas e podas	Create and edit areas and pruning	Registrar y editar áreas y podas
+Visualizar métricas	View schedules	Ver programas
+Cadastrar e editar métricas	Create and edit schedules	Registrar y editar programas
+Visualizar aplicações	View applications	Ver aplicaciones
+Cadastrar e editar aplicações	Create and edit applications	Registrar y editar aplicaciones
+Estoque e planejamento	Inventory and planning	Inventario y planificación
+Visualizar estoque e movimentos	View inventory and movements	Ver inventario y movimientos
+Contagens e baixas de estoque	Inventory counts and deductions	Conteos y bajas de inventario
+Analisar necessidade semanal	Analyse weekly requirements	Analizar necesidad semanal
+Visualizar notas e contas a pagar	View invoices and accounts payable	Ver facturas y cuentas por pagar
+Importar e confirmar notas	Import and confirm invoices	Importar y confirmar facturas
+Registrar e estornar baixas manuais	Record and reverse manual payments	Registrar y revertir pagos manuales
+Configurar destinatários aceitos	Configure accepted recipients	Configurar destinatarios aceptados
+Gerenciar usuários	Manage users	Gestionar usuarios
+Gerenciar perfis	Manage profiles	Gestionar perfiles
+Consultar log de alterações	View change log	Consultar registro de cambios
+Mililitro (ml)	Millilitre (ml)	Mililitro (ml)
+Litro (L)	Litre (L)	Litro (L)
+Grama (g)	Gram (g)	Gramo (g)
+Quilo (kg)	Kilogram (kg)	Kilogramo (kg)
+Unidade (un)	Unit (un)	Unidad (un)
+— selecione a unidade	— select a unit	— seleccione la unidad
+Mostrar senha	Show password	Mostrar contraseña
+Ocultar senha	Hide password	Ocultar contraseña
+Senha atual	Current password	Contraseña actual
+Nova senha	New password	Nueva contraseña
+Senha	Password	Contraseña
+Bem-vindo!	Welcome!	¡Bienvenido!
+Entre com seu usuário para continuar.	Enter your username to continue.	Introduzca su usuario para continuar.
+Entrar	Sign in	Entrar
+Primeiro acesso	First access	Primer acceso
+Criar administrador	Create administrator	Crear administrador
+Crie o acesso do administrador da Uruás Agrícola.	Create the Uruás Agrícola administrator account.	Cree el acceso del administrador de Uruás Agrícola.
+GESTÃO AGRÍCOLA	AGRICULTURAL MANAGEMENT	GESTIÓN AGRÍCOLA
+Cuidar do campo.	Care for the field.	Cuidar el campo.
+Colher o futuro.	Harvest the future.	Cosechar el futuro.
+Uma gestão conectada à sua equipe.	Management connected to your team.	Una gestión conectada a su equipo.
+Todas as parcelas	All plots	Todas las parcelas
+Todos os ciclos	All cycles	Todos los ciclos
+Cadastre uma métrica em Campo / Cadastro / Métricas.	Create a schedule in Field / Registers / Schedules.	Registre un programa en Campo / Registros / Programas.
+Preencher fitossanitário pela métrica	Fill crop protection from schedule	Completar fitosanitario desde programa
+Selecione a métrica, a área e o ciclo para conferir o preenchimento.	Select the schedule, area and cycle to check the preview.	Seleccione el programa, área y ciclo para revisar el contenido.
+Selecione uma métrica.	Select a schedule.	Seleccione un programa.
+Definir na métrica	Set in the schedule	Definir en el programa
+não cadastrada	not registered	no registrada
+Realização inicial:	Initial completion status:	Estado inicial de realización:
+. Confira as doses e condições antes de salvar.	. Check doses and conditions before saving.	. Revise las dosis y condiciones antes de guardar.
+Data de colheita	Harvest date	Fecha de cosecha
+Prévia dos primeiros 15 itens; todos serão gerados.	Preview of the first 15 items; all will be generated.	Vista previa de los primeros 15 elementos; se generarán todos.
+Métricas de fitossanitário	Crop protection schedules	Programas fitosanitarios
+Métrica cadastrada	Registered schedule	Programa registrado
+Nova métrica	New schedule	Nuevo programa
+Nenhuma métrica cadastrada. Importe o XLSX original para escolher automaticamente a parcela com mais itens válidos.	No schedule registered. Import the original XLSX to select the plot with the most valid items.	No hay programas registrados. Importe el XLSX original para elegir la parcela con más elementos válidos.
+Nome da métrica	Schedule name	Nombre del programa
+Referência dos dias	Day reference	Referencia de los días
+Poda (DAP)	Pruning (DAP)	Poda (DAP)
+Colheita	Harvest	Cosecha
+Métrica ativa	Active schedule	Programa activo
+DAP -14 = 14 dias antes da poda. DAP 0 = dia da poda. As datas são calculadas pela poda da área e do ciclo escolhidos.	DAP -14 = 14 days before pruning. DAP 0 = pruning day. Dates use the pruning date of the chosen area and cycle.	DAP -14 = 14 días antes de la poda. DAP 0 = día de poda. Las fechas se calculan según la poda del área y ciclo elegidos.
+Fonte:	Source:	Fuente:
+· Parcela base:	· Reference plot:	· Parcela base:
+Planilha original (.xlsx, até 5 MB)	Original spreadsheet (.xlsx, up to 5 MB)	Planilla original (.xlsx, hasta 5 MB)
+Ler planilha	Read spreadsheet	Leer planilla
+Adicionar item	Add item	Añadir elemento
+Alterar a métrica não modifica aplicações já geradas.	Changing the schedule does not modify applications already generated.	Modificar el programa no cambia las aplicaciones ya generadas.
+Salvar métrica	Save schedule	Guardar programa
+Conferência do anexo	Attachment review	Revisión del anexo
+Substituir os itens deste rascunho pelos itens da planilha?	Replace this draft's items with spreadsheet items?	¿Reemplazar los elementos del borrador por los de la planilla?
+Aba	Sheet	Hoja
+Parcela	Plot	Parcela
+Itens válidos	Valid items	Elementos válidos
+Produto / dose	Product / dose	Producto / dosis
+Remover	Remove	Eliminar
+Notas fiscais de entrada	Incoming invoices	Facturas de entrada
+Importar XML	Import XML	Importar XML
+Número, fornecedor, documento ou chave	Number, supplier, document or access key	Número, proveedor, documento o clave
+Destinatários aceitos	Accepted recipients	Destinatarios aceptados
+CNPJs / CPFs separados por vírgula	CNPJ / CPF numbers separated by commas	CNPJ / CPF separados por comas
+Somente notas destinadas a estes documentos poderão ser importadas.	Only invoices addressed to these documents can be imported.	Solo se pueden importar facturas destinadas a estos documentos.
+NF / série	Invoice / series	Factura / serie
+Emissão	Issue date	Emisión
+Chave	Access key	Clave
+Total	Total	Total
+Status	Status	Estado
+Consultar	View	Consultar
+Nova nota fiscal de entrada	New incoming invoice	Nueva factura de entrada
+Importar XML da nota fiscal	Import invoice XML	Importar XML de la factura
+Leia os dados da nota, confira os produtos e as parcelas antes de confirmar a entrada.	Read the invoice data and check products and instalments before confirming receipt.	Lea los datos de la factura y revise productos y cuotas antes de confirmar la entrada.
+Arquivo XML (até 2 MB)	XML file (up to 2 MB)	Archivo XML (hasta 2 MB)
+O XML original será preservado. Não há transmissão nem consulta à SEFAZ.	The original XML is preserved. No transmission or query to SEFAZ is made.	Se conserva el XML original. No se transmite ni se consulta a SEFAZ.
+Voltar para listagem	Back to list	Volver a la lista
+Ler XML e preencher	Read XML and fill	Leer XML y completar
+Baixar XML original	Download original XML	Descargar XML original
+Destinatário	Recipient	Destinatario
+Chave:	Access key:	Clave:
+Conferência dos itens	Item review	Revisión de elementos
+Item	Item	Elemento
+Código XML	XML code	Código XML
+Descrição original	Original description	Descripción original
+Quantidade	Quantity	Cantidad
+Valor unitário	Unit price	Precio unitario
+Produto UAL	UAL product	Producto UAL
+Conversão para estoque	Inventory conversion	Conversión a inventario
+Cadastrar produto	Create product	Registrar producto
+Unidade de estoque	Inventory unit	Unidad de inventario
+Mercadoria já incluída na contagem física (não somar novamente ao estoque)	Goods already included in the physical count (do not add again)	Mercancía incluida en el conteo físico (no sumar de nuevo al inventario)
+Justificativa quando já contada	Reason when already counted	Justificación si ya fue contada
+Parcelas para pagamento	Payment instalments	Cuotas de pago
+Confira vencimentos e valores. A confirmação cria as contas a pagar em aberto.	Check due dates and amounts. Confirmation creates open accounts payable.	Revise vencimientos e importes. La confirmación crea cuentas por pagar pendientes.
+Adicionar parcela	Add instalment	Añadir cuota
+Motivo se as parcelas diferirem do total da nota	Reason if instalments differ from the invoice total	Motivo si las cuotas difieren del total de la factura
+Salvar pendente	Save as pending	Guardar pendiente
+Confirmar e dar entrada	Confirm and receive	Confirmar entrada
+Vencimento	Due date	Vencimiento
+Valor (R$)	Amount (R$)	Importe (R$)
+Total das parcelas:	Instalment total:	Total de cuotas:
+Fornecedor ou número da nota	Supplier or invoice number	Proveedor o número de factura
+Pesquisar contas a pagar	Search accounts payable	Buscar cuentas por pagar
+Em aberto	Outstanding	Pendiente
+Pagas	Paid	Pagadas
+Todas	All	Todas
+Total filtrado:	Filtered total:	Total filtrado:
+Pago em	Paid on	Pagado el
+Valor	Amount	Importe
+Estornar baixa	Reverse payment	Revertir pago
+Registrar pagamento	Record payment	Registrar pago
+Registrar pagamento manual	Record manual payment	Registrar pago manual
+Data do pagamento	Payment date	Fecha del pago
+Motivo do estorno	Reversal reason	Motivo de reversión
+Observação / comprovante	Notes / receipt	Observación / comprobante
+Este registro não realiza transferência bancária.	This record does not transfer money.	Este registro no realiza transferencias bancarias.
+Informe a conversão da embalagem.	Enter the package conversion.	Indique la conversión del embalaje.
+Cadastrar produto pela nota	Create product from invoice	Registrar producto desde la factura
+O produto será criado em análise. Complete os dados agronômicos no cadastro de produtos.	The product will be created for review. Complete its agronomic data in the product register.	El producto se creará para revisión. Complete los datos agronómicos en el registro de productos.
+Cadastrar e vincular	Create and link	Registrar y vincular
+Estoque de produtos	Product inventory	Inventario de productos
+Registre a contagem física atual para iniciar o saldo. As notas confirmadas depois entram automaticamente pela conversão conferida. Aplicações geradas no fito são previsões; a baixa de consumo é feita separadamente.	Record the current physical count to start the balance. Later confirmed invoices add inventory using the reviewed conversion. Generated crop applications are forecasts; consumption is deducted separately.	Registre el conteo físico actual para iniciar el saldo. Las facturas confirmadas después suman inventario según la conversión revisada. Las aplicaciones generadas son previsiones; el consumo se descuenta por separado.
+Pesquisar estoque	Search inventory	Buscar inventario
+Saldo	Balance	Saldo
+Contagem física	Physical count	Conteo físico
+Contar estoque	Count inventory	Contar inventario
+Movimentos	Movements	Movimientos
+Registrar contagem física	Record physical count	Registrar conteo físico
+Unidade do estoque	Inventory unit	Unidad de inventario
+Quantidade contada fisicamente	Physically counted quantity	Cantidad contada físicamente
+Observação / motivo	Notes / reason	Observación / motivo
+A diferença será registrada como ajuste, mantendo os movimentos anteriores.	The difference is recorded as an adjustment, preserving previous movements.	La diferencia se registra como ajuste, conservando los movimientos anteriores.
+Referência	Reference	Referencia
+Baixar consumo da aplicação	Deduct application consumption	Descontar consumo de la aplicación
+Confirme que a aplicação foi executada. A dose por hectare da métrica será multiplicada pela área e convertida para a unidade do estoque.	Confirm that the application was performed. The schedule dose per hectare is multiplied by the area and converted to the inventory unit.	Confirme que se realizó la aplicación. La dosis por hectárea se multiplica por el área y se convierte a la unidad de inventario.
+Observação	Notes	Observación
+Necessidade de produtos por semana	Weekly product requirements	Necesidad semanal de productos
+Semanas	Weeks	Semanas
+Filtrar produto	Filter products	Filtrar producto
+Filtrar necessidade por produto	Filter requirements by product	Filtrar necesidad por producto
+Carregando previsão…	Loading forecast…	Cargando previsión…
+Previsão = dose por hectare × área, com conversão para a unidade do estoque. Usa aplicações não baixadas e exclui “Não realizado”. Saldo projetado negativo indica falta; a coluna “Comprar na semana” informa a necessidade adicional, considerando as faltas anteriores.	Forecast = dose per hectare × area, converted to the inventory unit. Uses applications not yet deducted and excludes Not completed. A negative projected balance indicates shortage; Buy this week shows additional requirements, considering earlier shortages.	Previsión = dosis por hectárea × área, con conversión a la unidad de inventario. Usa aplicaciones no descontadas y excluye No realizado. Un saldo proyectado negativo indica falta; Comprar en la semana muestra la necesidad adicional considerando faltas anteriores.
+Semana a partir de	Week starting	Semana a partir de
+Saldo projetado inicial	Opening projected balance	Saldo proyectado inicial
+Necessidade	Requirement	Necesidad
+Comprar na semana	Buy this week	Comprar en la semana
+Saldo projetado final	Closing projected balance	Saldo proyectado final
+Contagem	Count	Conteo
+Pendência	Issue	Pendiente
+Aplicação	Application	Aplicación
+Nenhuma necessidade calculada neste período. Confira os filtros, a métrica e as aplicações.	No requirements calculated for this period. Check the filters, schedule and applications.	No hay necesidades calculadas en este período. Revise los filtros, programa y aplicaciones.
+Seu perfil não possui módulos liberados. Solicite a configuração ao administrador.	Your profile has no modules enabled. Ask an administrator to configure access.	Su perfil no tiene módulos habilitados. Solicite la configuración al administrador.
+Falha na conexão.	Connection failed.	Error de conexión.
+Falha ao ler o arquivo.	Could not read the file.	No se pudo leer el archivo.
+Idioma inválido.	Invalid language.	Idioma inválido.
+Revise o idioma e a aparência.	Check the language and appearance.	Revise el idioma y la apariencia.
+Ajuda indisponível para este módulo.	Help is unavailable for this module.	Ayuda no disponible para este módulo.
+Conteúdo de ajuda não encontrado.	Help content not found.	Contenido de ayuda no encontrado.
+Origem inválida.	Invalid origin.	Origen inválido.
+JSON inválido.	Invalid JSON.	JSON inválido.
+Requisição inválida.	Invalid request.	Solicitud inválida.
+Informe um usuário válido.	Enter a valid username.	Introduzca un usuario válido.
+Usuário ou senha incorretos.	Incorrect username or password.	Usuario o contraseña incorrectos.
+Entre para continuar.	Sign in to continue.	Inicie sesión para continuar.
+Senha atual incorreta.	Incorrect current password.	Contraseña actual incorrecta.
+Use uma senha de 8 a 200 caracteres.	Use a password of 8 to 200 characters.	Use una contraseña de 8 a 200 caracteres.
+Seu perfil não permite esta operação.	Your profile does not allow this operation.	Su perfil no permite esta operación.
+Método não permitido.	Method not allowed.	Método no permitido.
+Tela inexistente.	Page not found.	Pantalla inexistente.
+Revise os campos obrigatórios.	Check the required fields.	Revise los campos obligatorios.
+Registro atualizado em outra sessão. Reabra a tela antes de editar.	This record was updated in another session. Reopen the page before editing.	El registro fue actualizado en otra sesión. Vuelva a abrir la pantalla antes de editar.
+Registro atualizado em outra sessão. Reabra a tela.	This record was updated in another session. Reopen the page.	El registro fue actualizado en otra sesión. Vuelva a abrir la pantalla.
+Este cadastro já existe.	This record already exists.	Este registro ya existe.
+Falha ao processar a operação.	Could not process the operation.	No se pudo procesar la operación.
+Preferências e ajuda	Preferences and help	Preferencias y ayuda
+UAL | Portal Fitossanitário	UAL | Crop Protection Portal	UAL | Portal Fitosanitario
+A conferir	To review	Por revisar
+A definir	To be defined	Por definir
+Conferir	Review	Revisar
+Conferir unidades	Review units	Revisar unidades
+Não conferida	Not checked	No revisada
+Conferida	Checked	Revisada
+Ativo	Active	Activo
+Inativo	Inactive	Inactivo
+Realizado	Completed	Realizado
+Não realizado	Not completed	No realizado
+Em análise	Under review	En revisión
+(histórico)	(historical)	(histórico)
+Cadastro manual	Manual entry	Registro manual
+· Saldo registrado:	· Recorded balance:	· Saldo registrado:
+L, kg ou un	L, kg or un	L, kg o un
+Ex.: Campo, Estoque ou Consulta	E.g. Field, Inventory or Read-only	Ej.: Campo, Inventario o Consulta
+Mínimo de 8 caracteres	At least 8 characters	Mínimo 8 caracteres
+Data de poda {0}	Pruning date {0}	Fecha de poda {0}
+{0} registros · Página {1} de {2}	{0} records · Page {1} of {2}	{0} registros · Página {1} de {2}
+{0} produtos · Página {1} de {2}	{0} products · Page {1} of {2}	{0} productos · Página {1} de {2}
+{0} itens · Página {1} de {2}	{0} items · Page {1} of {2}	{0} elementos · Página {1} de {2}
+{0} perfis cadastrados	{0} registered profiles	{0} perfiles registrados
+{0} acessos	{0} permissions	{0} accesos
+Ativo · {0} usuário(s)	Active · {0} user(s)	Activo · {0} usuario(s)
+Inativo · {0} usuário(s)	Inactive · {0} user(s)	Inactivo · {0} usuario(s)
+{0} — doses	{0} — doses	{0} — dosis
+Produto principal {0} · {1}. As doses abaixo usam o mesmo estoque.	Parent product {0} · {1}. The doses below share the same inventory.	Producto principal {0} · {1}. Las dosis siguientes comparten el mismo inventario.
+Movimentos — {0}	Movements — {0}	Movimientos — {0}
+Vínculo do item {0}	Item {0} mapping	Vínculo del elemento {0}
+Quantidade de estoque por {0}	Inventory quantity per {0}	Cantidad de inventario por {0}
+Entrada: {0}	Receipt: {0}	Entrada: {0}
+Total das parcelas: {0}	Instalment total: {0}	Total de cuotas: {0}
+Confirmada por {0}	Confirmed by {0}	Confirmada por {0}
+Importada por {0}	Imported by {0}	Importada por {0}
+Confirmar a entrada e criar {0} conta(s) a pagar?	Confirm receipt and create {0} payable(s)?	¿Confirmar la entrada y crear {0} cuenta(s) por pagar?
+Gerar {0} aplicações com situação Realizado? Depois você poderá alterar para Não realizado no fito.	Generate {0} applications marked Completed? You can change them to Not completed afterwards.	¿Generar {0} aplicaciones como Realizado? Después podrá cambiarlas a No realizado.
+Excluir o perfil "{0}"?	Delete profile "{0}"?	¿Eliminar el perfil "{0}"?
+Selecione um arquivo de até {0} MB.	Select a file up to {0} MB.	Seleccione un archivo de hasta {0} MB.
+Dose / ha ({0}/ha)	Dose / ha ({0}/ha)	Dosis / ha ({0}/ha)
+Dose / ha — selecione a unidade	Dose / ha — select a unit	Dosis / ha — seleccione la unidad
+{0} itens estão sem DAP preenchido na imagem. Informe os dias antes de ativar e gerar o fito. As observações originais permanecem em cada item.	{0} items have no DAP in the image. Enter the days before activating and generating applications. Original notes remain with each item.	{0} elementos no tienen DAP en la imagen. Indique los días antes de activar y generar aplicaciones. Las observaciones originales se conservan en cada elemento.
+{0} itens de {1}	{0} items from {1}	{0} elementos de {1}
+· {0} linhas inválidas ou sem produto excluídas. Confira os vínculos e as doses antes de salvar.	· {0} invalid rows or rows without products excluded. Check links and doses before saving.	· {0} filas inválidas o sin producto excluidas. Revise los vínculos y dosis antes de guardar.
+{0} aplicação(ões) fora do cálculo por falta de dados:	{0} application(s) excluded due to missing data:	{0} aplicación(es) excluida(s) por falta de datos:
+Parcela {0}	Instalment {0}	Cuota {0}
+Vencimento {0}	Due date {0}	Vencimiento {0}
+Valor {0}	Amount {0}	Importe {0}
+A aplicação gerada mantém área, produto e ciclo originais.	Generated applications retain their original area, product and cycle.	Las aplicaciones generadas mantienen el área, producto y ciclo originales.
+A baixa exige consulta do fito.	Deduction requires permission to view applications.	La baja requiere permiso para consultar el fitosanitario.
+A data de poda mudou. Reabra a prévia antes de gerar.	The pruning date changed. Reopen the preview before generating.	La fecha de poda cambió. Vuelva a abrir la vista previa antes de generar.
+A data do pagamento não pode estar no futuro.	The payment date cannot be in the future.	La fecha de pago no puede ser futura.
+A importação exige consulta de produtos.	Importing requires permission to view products.	La importación requiere permiso para consultar productos.
+A parcela possui mais de 2.000 itens. Divida o cronograma.	The plot has over 2,000 items. Split the schedule.	La parcela tiene más de 2.000 elementos. Divida el programa.
+A permissão de editar exige visualizar o mesmo cadastro.	Editing requires permission to view the same register.	Editar requiere permiso para ver el mismo registro.
+A quantidade convertida deve ser maior que zero.	The converted quantity must be greater than zero.	La cantidad convertida debe ser mayor que cero.
+A soma das parcelas difere do total da nota. Informe o motivo (ex.: desconto ou parte já paga).	Instalments differ from the invoice total. Enter a reason (e.g. discount or an amount already paid).	Las cuotas difieren del total de la factura. Indique el motivo (p. ej., descuento o parte ya pagada).
+A unidade deste item é incompatível com o estoque do produto. Confira a conversão.	This item's unit is incompatible with product inventory. Check the conversion.	La unidad del elemento es incompatible con el inventario del producto. Revise la conversión.
+Altere o nome pelo produto principal para manter todas as doses vinculadas.	Rename the parent product to keep all doses linked.	Cambie el nombre desde el producto principal para mantener todas las dosis vinculadas.
+Aplicação alterada. Reabra a tela.	Application changed. Reopen the page.	Aplicación modificada. Vuelva a abrir la pantalla.
+Aplicação inexistente.	Application not found.	Aplicación inexistente.
+Aplicações exigem visualização de áreas e produtos para identificar seus vínculos.	Applications require permission to view areas and products to identify their links.	Las aplicaciones requieren permiso para ver áreas y productos e identificar sus vínculos.
+Baixa de pagamentos exige consulta de notas.	Recording payments requires permission to view invoices.	Registrar pagos requiere permiso para consultar facturas.
+Cadastre primeiro o CNPJ da Uruás em Destinatários aceitos.	First register Uruás's CNPJ under Accepted recipients.	Primero registre el CNPJ de Uruás en Destinatarios aceptados.
+Chave da NF-e e protocolo não conferem.	The NF-e access key and protocol do not match.	La clave de la NF-e y el protocolo no coinciden.
+Configuração de destinatários exige consulta de notas.	Recipient settings require permission to view invoices.	Configurar destinatarios requiere permiso para consultar facturas.
+Confira a conversão de estoque de todos os itens.	Check inventory conversions for all items.	Revise la conversión de inventario de todos los elementos.
+Confira a dose e a unidade de todos os itens da métrica.	Check the dose and unit of all schedule items.	Revise la dosis y unidad de todos los elementos del programa.
+Confira a unidade histórica antes de estornar.	Check the historical unit before reversing.	Revise la unidad histórica antes de revertir.
+Confira o número, vencimento e valor de cada parcela.	Check each instalment's number, due date and amount.	Revise el número, vencimiento e importe de cada cuota.
+Confirmação inválida.	Invalid confirmation.	Confirmación inválida.
+Conta a pagar inexistente.	Payable not found.	Cuenta por pagar inexistente.
+Dados da nota não conferem com a chave.	Invoice data does not match the access key.	Los datos de la factura no coinciden con la clave.
+Data de emissão inválida.	Invalid issue date.	Fecha de emisión inválida.
+Declarações externas não são aceitas no XML.	External declarations are not accepted in XML.	No se aceptan declaraciones externas en el XML.
+Defina a unidade e confira o estoque do produto.	Set the unit and check product inventory.	Defina la unidad y revise el inventario del producto.
+Defina na métrica se os dias se referem à poda ou à colheita.	Set whether schedule days refer to pruning or harvest.	Defina si los días del programa se refieren a poda o cosecha.
+Documento do emitente ou destinatário inválido.	Invalid issuer or recipient document.	Documento del emisor o destinatario inválido.
+Dígito da chave da NF-e inválido.	Invalid NF-e access-key check digit.	Dígito de control de la clave NF-e inválido.
+Esta NF-e já foi importada (mesma chave).	This NF-e has already been imported (same access key).	Esta NF-e ya fue importada (misma clave).
+Esta aplicação não possui baixa ativa.	This application has no active deduction.	Esta aplicación no tiene una baja activa.
+Esta entrada já foi confirmada.	This receipt has already been confirmed.	Esta entrada ya fue confirmada.
+Esta métrica já foi aplicada nesta área e ciclo. Edite os lançamentos existentes.	This schedule was already applied to this area and cycle. Edit the existing records.	Este programa ya se aplicó a este área y ciclo. Edite los registros existentes.
+Esta nota não está destinada a um CNPJ/CPF autorizado da Uruás.	This invoice is not addressed to an authorised Uruás CNPJ/CPF.	Esta factura no está destinada a un CNPJ/CPF autorizado de Uruás.
+Esta parcela está em aberto.	This instalment is still open.	Esta cuota está pendiente.
+Esta parcela já foi paga.	This instalment has already been paid.	Esta cuota ya fue pagada.
+Este perfil possui usuários vinculados. Reatribua os usuários antes de excluir.	This profile has linked users. Reassign them before deleting.	Este perfil tiene usuarios vinculados. Reasígnelos antes de eliminarlo.
+Estoque exige consulta de produtos.	Inventory requires permission to view products.	El inventario requiere permiso para consultar productos.
+Estorne a baixa de estoque antes de alterar esta aplicação.	Reverse inventory consumption before changing this application.	Revierta el consumo antes de modificar esta aplicación.
+Explique por que a mercadoria já está incluída na contagem.	Explain why the goods are already included in the count.	Explique por qué la mercancía ya está incluida en el conteo.
+Há movimentos históricos com unidades incompatíveis. Confira as conversões antes de movimentar este estoque.	Historical movements have incompatible units. Check conversions before moving this inventory.	Hay movimientos históricos con unidades incompatibles. Revise las conversiones antes de mover este inventario.
+Importe o XML completo da NF-e autorizada, com protocolo.	Import the full authorised NF-e XML, including its protocol.	Importe el XML completo de la NF-e autorizada, con protocolo.
+Importe uma NF-e modelo 55 de produção.	Import a production NF-e model 55.	Importe una NF-e modelo 55 de producción.
+Informe CNPJs ou CPFs válidos.	Enter valid CNPJ or CPF numbers.	Indique CNPJ o CPF válidos.
+Informe a data do pagamento.	Enter the payment date.	Indique la fecha de pago.
+Informe a data e o responsável.	Enter the date and responsible person.	Indique la fecha y el responsable.
+Informe a unidade de estoque.	Enter the inventory unit.	Indique la unidad de inventario.
+Informe as parcelas para pagamento.	Enter payment instalments.	Indique las cuotas de pago.
+Informe até 30 documentos.	Enter up to 30 documents.	Indique hasta 30 documentos.
+Informe de 1 a 2.000 itens.	Enter 1 to 2,000 items.	Indique de 1 a 2.000 elementos.
+Informe nome e unidade.	Enter a name and unit.	Indique nombre y unidad.
+Informe o motivo da nova contagem.	Enter a reason for the new count.	Indique el motivo del nuevo conteo.
+Informe o motivo do estorno.	Enter the reversal reason.	Indique el motivo de la reversión.
+Informe o nome da métrica.	Enter the schedule name.	Indique el nombre del programa.
+Informe o nome do produto.	Enter the product name.	Indique el nombre del producto.
+Informe o nome e a situação do perfil.	Enter the profile name and status.	Indique el nombre y estado del perfil.
+Informe o usuário e um perfil válido.	Enter the username and a valid profile.	Indique el usuario y un perfil válido.
+Informe um ciclo válido e a data de poda.	Enter a valid cycle and pruning date.	Indique un ciclo válido y la fecha de poda.
+Informe uma quantidade entre 0 e 1 bilhão.	Enter a quantity between 0 and 1 billion.	Indique una cantidad entre 0 y 1.000 millones.
+Item, quantidade ou valor unitário inválido no XML.	Invalid item, quantity or unit price in XML.	Elemento, cantidad o precio unitario inválido en el XML.
+Itens da NF-e inválidos.	Invalid NF-e items.	Elementos de la NF-e inválidos.
+Limite de 1000 registros de doses atingido.	The limit of 1,000 dose records has been reached.	Se alcanzó el límite de 1.000 registros de dosis.
+Mantenha ao menos um administrador ativo.	Keep at least one active administrator.	Mantenga al menos un administrador activo.
+Mantenha seu acesso à administração de perfis.	Keep your access to profile administration.	Mantenga su acceso a la administración de perfiles.
+Motivo muito longo.	Reason is too long.	El motivo es demasiado largo.
+Métrica inexistente.	Schedule not found.	Programa inexistente.
+Métricas e vinculação de notas exigem consulta de produtos.	Schedules and invoice mapping require permission to view products.	Los programas y vínculos de facturas requieren permiso para consultar productos.
+Necessidade semanal exige consulta do estoque e do fito.	Weekly requirements need permission to view inventory and applications.	La necesidad semanal requiere permiso para consultar inventario y aplicaciones.
+Nota inexistente.	Invoice not found.	Factura inexistente.
+Nota inválida.	Invalid invoice.	Factura inválida.
+Não altere seu próprio perfil de acesso.	Do not change your own access profile.	No modifique su propio perfil de acceso.
+Não encontrei linhas válidas com Parcela, DAP (ou DT) e Produto. Confira os cabeçalhos e salve os resultados das fórmulas no Excel.	No valid rows with Plot, DAP (or DT) and Product were found. Check headings and save formula results in Excel.	No se encontraron filas válidas con Parcela, DAP (o DT) y Producto. Revise los encabezados y guarde los resultados de las fórmulas en Excel.
+Não foi possível ler a planilha. Salve uma cópia em XLSX pelo Excel.	Could not read the workbook. Save a copy as XLSX using Excel.	No se pudo leer la planilla. Guarde una copia XLSX desde Excel.
+Não foi possível ler o XML.	Could not read the XML.	No se pudo leer el XML.
+Não é possível baixar uma aplicação com data futura.	An application with a future date cannot be deducted.	No se puede descontar una aplicación con fecha futura.
+O XML deve estar em UTF-8.	XML must use UTF-8 encoding.	El XML debe estar en UTF-8.
+O administrador inicial é configurado nas variáveis do serviço.	The initial administrator is configured in service variables.	El administrador inicial se configura en las variables del servicio.
+O consumo desta aplicação já foi baixado.	Consumption for this application has already been deducted.	El consumo de esta aplicación ya fue descontado.
+O estoque mudou. Reabra a contagem antes de salvar.	Inventory changed. Reopen the count before saving.	El inventario cambió. Vuelva a abrir el conteo antes de guardar.
+Observação inválida.	Invalid notes.	Observación inválida.
+Origem da métrica inválida.	Invalid schedule source.	Origen del programa inválido.
+Perfil inexistente.	Profile not found.	Perfil inexistente.
+Planilha XLSX inválida.	Invalid XLSX workbook.	Planilla XLSX inválida.
+Planilha acima do limite de arquivos internos.	Workbook exceeds the internal-file limit.	La planilla supera el límite de archivos internos.
+Planilha excede o limite de leitura.	Workbook exceeds the reading limit.	La planilla supera el límite de lectura.
+Planilha excede os limites de linhas ou colunas.	Workbook exceeds row or column limits.	La planilla supera el límite de filas o columnas.
+Planilha muito grande após descompactar (limite 40 MB).	Workbook is too large after decompression (40 MB limit).	La planilla es demasiado grande al descomprimir (límite de 40 MB).
+Poda inexistente.	Pruning record not found.	Registro de poda inexistente.
+Preencha o DAP de todos os itens antes de gerar o fito.	Enter DAP for every item before generating applications.	Complete el DAP de todos los elementos antes de generar aplicaciones.
+Produto alterado em outra sessão. Reabra o cadastro.	Product changed in another session. Reopen the record.	El producto cambió en otra sesión. Vuelva a abrir el registro.
+Produto alterado. Reabra o cadastro.	Product changed. Reopen the record.	Producto modificado. Vuelva a abrir el registro.
+Produto da métrica não existe mais.	A schedule product no longer exists.	Un producto del programa ya no existe.
+Produto inexistente.	Product not found.	Producto inexistente.
+Produto inválido.	Invalid product.	Producto inválido.
+Registre primeiro a contagem física dos produtos desta nota.	First record a physical count of this invoice's products.	Primero registre el conteo físico de los productos de esta factura.
+Registro atualizado em outra sessão. Reabra a aplicação.	Record updated in another session. Reopen the application.	El registro cambió en otra sesión. Vuelva a abrir la aplicación.
+Remova os itens #N/D e revise os campos da métrica.	Remove #N/D items and check schedule fields.	Elimine los elementos #N/D y revise los campos del programa.
+Revise a observação.	Check the notes.	Revise la observación.
+Revise as conversões de estoque.	Check inventory conversions.	Revise las conversiones de inventario.
+Revise as datas de poda por ciclo.	Check pruning dates by cycle.	Revise las fechas de poda por ciclo.
+Revise as permissões do perfil.	Check profile permissions.	Revise los permisos del perfil.
+Revise os dados da área.	Check area details.	Revise los datos del área.
+Revise os dias dos itens. Itens sem DAP só podem ser salvos com a métrica inativa.	Check item days. Items without DAP can only be saved with an inactive schedule.	Revise los días de los elementos. Los elementos sin DAP solo pueden guardarse con el programa inactivo.
+Revise os valores numéricos das doses e da calda.	Check numeric dose and spray-volume values.	Revise los valores numéricos de las dosis y del caldo.
+Revise os vínculos dos produtos.	Check product links.	Revise los vínculos de productos.
+Saldo insuficiente para esta baixa. Confira a contagem e as entradas.	Insufficient inventory. Check the count and receipts.	Saldo insuficiente para esta baja. Revise el conteo y las entradas.
+Selecione Realizado ou Não realizado.	Select Completed or Not completed.	Seleccione Realizado o No realizado.
+Selecione a referência das datas.	Select the date reference.	Seleccione la referencia de fechas.
+Selecione a área, ciclo e responsável.	Select the area, cycle and responsible person.	Seleccione el área, ciclo y responsable.
+Selecione o ciclo da aplicação.	Select the application cycle.	Seleccione el ciclo de la aplicación.
+Selecione o produto.	Select a product.	Seleccione el producto.
+Selecione produtos cadastrados.	Select registered products.	Seleccione productos registrados.
+Selecione um XML de até 2 MB.	Select an XML file up to 2 MB.	Seleccione un XML de hasta 2 MB.
+Selecione um item de nota pendente.	Select an item from a pending invoice.	Seleccione un elemento de una factura pendiente.
+Selecione um perfil ativo.	Select an active profile.	Seleccione un perfil activo.
+Selecione um perfil.	Select a profile.	Seleccione un perfil.
+Selecione um produto principal válido.	Select a valid parent product.	Seleccione un producto principal válido.
+Selecione um produto principal.	Select a parent product.	Seleccione un producto principal.
+Selecione um produto válido.	Select a valid product.	Seleccione un producto válido.
+Selecione uma métrica ativa.	Select an active schedule.	Seleccione un programa activo.
+Selecione uma planilha XLSX de até 5 MB.	Select an XLSX workbook up to 5 MB.	Seleccione una planilla XLSX de hasta 5 MB.
+Selecione uma planilha XLSX válida.	Select a valid XLSX workbook.	Seleccione una planilla XLSX válida.
+Selecione uma área cadastrada.	Select a registered area.	Seleccione un área registrada.
+Selecione área e produto cadastrados.	Select a registered area and product.	Seleccione área y producto registrados.
+Seu perfil não permite alterar produtos.	Your profile cannot edit products.	Su perfil no permite modificar productos.
+Seu perfil não permite aplicar métricas.	Your profile cannot apply schedules.	Su perfil no permite aplicar programas.
+Seu perfil não permite consultar o log.	Your profile cannot view the log.	Su perfil no permite consultar el registro.
+Seu perfil não permite gerenciar perfis.	Your profile cannot manage profiles.	Su perfil no permite gestionar perfiles.
+Seu perfil não permite gerenciar usuários.	Your profile cannot manage users.	Su perfil no permite gestionar usuarios.
+Seu perfil não permite traduzir notas.	Your profile cannot map invoice items.	Su perfil no permite vincular facturas.
+Seu perfil não permite visualizar o dashboard.	Your profile cannot view the dashboard.	Su perfil no permite ver el panel.
+Seu perfil não permite visualizar produtos.	Your profile cannot view products.	Su perfil no permite ver productos.
+Soma das parcelas acima do limite.	Instalment total exceeds the limit.	La suma de cuotas supera el límite.
+Somente administradores podem alterar outro administrador.	Only administrators can change another administrator.	Solo los administradores pueden modificar otro administrador.
+Somente aplicações realizadas podem ter baixa de estoque.	Only completed applications can deduct inventory.	Solo las aplicaciones realizadas pueden descontar inventario.
+Usuário inexistente.	User not found.	Usuario inexistente.
+Valor fora do limite.	Value exceeds the limit.	Valor fuera del límite.
+Valor monetário inválido.	Invalid monetary value.	Valor monetario inválido.
+Vencimento inválido no XML.	Invalid due date in XML.	Vencimiento inválido en el XML.
+Vincule todos os itens antes de confirmar.	Link all items before confirming.	Vincule todos los elementos antes de confirmar.
+Vincule todos os produtos da métrica antes de gerar.	Link all schedule products before generating.	Vincule todos los productos del programa antes de generar.
+Você só pode atribuir permissões que possui.	You can only grant permissions you hold.	Solo puede conceder permisos que posee.
+XML inválido ou incompleto.	Invalid or incomplete XML.	XML inválido o incompleto.
+Área e ciclo da poda não podem ser alterados.	The pruning area and cycle cannot be changed.	No se pueden cambiar el área y ciclo de la poda.
+Área inexistente.	Area not found.	Área inexistente.
+Produto não encontrado: {0}	Product not found: {0}	Producto no encontrado: {0}
+Este produto já usa {0} no estoque. Confira a conversão do item.	This product already uses {0} in inventory. Check the item's conversion.	Este producto ya usa {0} en inventario. Revise la conversión del elemento.
+Perfis	Profiles	Perfiles
+DAP / DT	DAP / DT	DAP / DT
+Chave: {0}	Access key: {0}	Clave: {0}
+NF {0} / {1}	Invoice {0} / {1}	Factura {0} / {1}
+Em atraso	Overdue	Vencido
+Obrigatório	Required	Obligatorio
+Contagem inicial	Initial count	Conteo inicial
+Dose a definir	Dose to be defined	Dosis por definir
+poda	pruning	poda
+colheita	harvest	cosecha
+{0} itens · Referência: {1} · Poda: {2}	{0} items · Reference: {1} · Pruning: {2}	{0} elementos · Referencia: {1} · Poda: {2}
+{0} itens · Referência: {1}	{0} items · Reference: {1}	{0} elementos · Referencia: {1}
+{0} · NF {1} · {2}	{0} · Invoice {1} · {2}	{0} · Factura {1} · {2}
+DAP item {0}	DAP item {0}	DAP elemento {0}
+Unid. item {0}	Unit item {0}	Unidad elemento {0}
+Calda (L/ha) item {0}	Spray volume (L/ha) item {0}	Caldo (L/ha) elemento {0}
+Dose/ha item {0}	Dose/ha item {0}	Dosis/ha elemento {0}
+Dose/100L item {0}	Dose/100L item {0}	Dosis/100L elemento {0}
+Dose item {0}	Dose item {0}	Dosis elemento {0}
+Forma item {0}	Method item {0}	Forma elemento {0}
+Situação item {0}	Status item {0}	Estado elemento {0}
+Total filtrado: {0}	Filtered total: {0}	Total filtrado: {0}
+Pago	Paid	Pagado
+Entrada dada	Received	Entrada confirmada
+Entrada NF-e	Invoice receipt	Entrada de factura
+Consumo fito	Application consumption	Consumo fitosanitario
+Estorno de consumo	Consumption reversal	Reversión de consumo
+Observações item {0}	Notes item {0}	Observaciones elemento {0}
