@@ -674,5 +674,7 @@
   "Inativa": "Inattiva",
   "Selecione ano, área e ciclo válidos.": "Seleziona anno, area e ciclo validi.",
   "Preencha o DAP na métrica para usar este item.": "Compila il DAP nel modello per utilizzare questa voce.",
-  "Revise o DAP dos itens: informe um número inteiro entre -730 e 1460 ou deixe em branco.": "Controlla il DAP: inserisci un intero tra -730 e 1460 oppure lascia vuoto."
+  "Revise o DAP dos itens: informe um número inteiro entre -730 e 1460 ou deixe em branco.": "Controlla il DAP: inserisci un intero tra -730 e 1460 oppure lascia vuoto.",
+  "Nome": "Nome",
+  "Informe um nome de até 150 caracteres.": "Inserisci un nome di massimo 150 caratteri."
 }

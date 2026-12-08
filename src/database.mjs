@@ -159,6 +159,11 @@ export function createDatabase(pool){
      await activateReferenceMetric(client);
      await client.query('INSERT INTO migrations VALUES(10)');
     }
+    if(!(await client.query('SELECT id FROM migrations WHERE id=11')).rowCount){
+     await client.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name text');
+     await client.query("UPDATE users SET display_name=name WHERE display_name IS NULL OR btrim(display_name)=''");
+     await client.query('INSERT INTO migrations VALUES(11)');
+    }
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }

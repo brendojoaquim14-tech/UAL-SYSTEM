@@ -66,12 +66,14 @@ export function createAccessStore(transaction){
   async saveUser(body,actorId,password){
    return transaction(async client=>{
     const actor=await actorInside(client,actorId,'users.manage');
-    const old=body.id?(await client.query('SELECT id,name,role,profile_id,version,must_change_password FROM users WHERE id=$1',[body.id])).rows[0]:null;
+    const old=body.id?(await client.query('SELECT id,name,display_name,role,profile_id,version,must_change_password FROM users WHERE id=$1',[body.id])).rows[0]:null;
     if(body.id&&!old)deny('Usuário inexistente.',404);
     if(old&&old.version!==body.version)stale();
     if(body.must_change_password!==undefined&&typeof body.must_change_password!=='boolean')deny('Confira a opção de troca de senha.');
     const mustChange=body.must_change_password??old?.must_change_password??false;
     const name=String(body.name||'').trim();
+    const displayName=body.display_name??old?.display_name??name;
+    if(typeof displayName!=='string'||!displayName.trim()||displayName.trim().length>150)deny('Informe um nome de até 150 caracteres.');
     if(!name||name.length>100||!Number.isSafeInteger(body.profile_id))deny('Informe o usuário e um perfil válido.');
     const profile=(await client.query('SELECT * FROM profiles WHERE id=$1',[body.profile_id])).rows[0];
     if(!profile?.active)deny('Selecione um perfil ativo.');
@@ -87,11 +89,11 @@ export function createAccessStore(transaction){
     }
     const role=profile.system_admin?'Administrador':'Consulta';
     const result=old?
-     await client.query('UPDATE users SET name=$1,role=$2,profile_id=$3,must_change_password=$4,version=version+1 WHERE id=$5 RETURNING id',[name,role,profile.id,mustChange,old.id]):
-     await client.query('INSERT INTO users(name,role,profile_id,salt,hash,must_change_password) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[name,role,profile.id,password.salt,password.hash,mustChange]);
+     await client.query('UPDATE users SET name=$1,role=$2,profile_id=$3,must_change_password=$4,display_name=$5,version=version+1 WHERE id=$6 RETURNING id',[name,role,profile.id,mustChange,displayName.trim(),old.id]):
+     await client.query('INSERT INTO users(name,role,profile_id,salt,hash,must_change_password,display_name) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[name,role,profile.id,password.salt,password.hash,mustChange,displayName.trim()]);
     const id=result.rows[0].id;
     if(old&&password){await client.query('UPDATE users SET salt=$1,hash=$2 WHERE id=$3',[password.salt,password.hash,id]);await client.query('DELETE FROM sessions WHERE uid=$1',[id]);}
-    await audit(client,actor,old?'Alteração':'Inclusão','Usuários',id,old,{name,profile_id:profile.id,profile:profile.name,must_change_password:mustChange,password_reset:!!password});
+    await audit(client,actor,old?'Alteração':'Inclusão','Usuários',id,old,{name,display_name:displayName.trim(),profile_id:profile.id,profile:profile.name,must_change_password:mustChange,password_reset:!!password});
     return {id};
    });
   }

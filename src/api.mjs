@@ -28,7 +28,7 @@ async function api(req,db,secure){
  if(post&&req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)fail('Origem inválida.',403);
  let b={};if(post){try{b=await req.json()}catch{fail('JSON inválido.')}if(!b||typeof b!=='object'||Array.isArray(b))fail('Requisição inválida.');}
  const token=(req.headers.get('cookie')||'').match(/(?:^|; )ual=([a-f0-9-]+)/)?.[1]||'';
- let me=await q('SELECT u.id,u.name,u.preferences,u.must_change_password,p.name AS role,u.profile_id,p.active,p.permissions,p.system_admin FROM users u JOIN sessions s ON s.uid=u.id JOIN profiles p ON p.id=u.profile_id WHERE token=? AND expires>?',token,Date.now()).first();
+ let me=await q('SELECT u.id,u.name,COALESCE(u.display_name,u.name) AS display_name,u.preferences,u.must_change_password,p.name AS role,u.profile_id,p.active,p.permissions,p.system_admin FROM users u JOIN sessions s ON s.uid=u.id JOIN profiles p ON p.id=u.profile_id WHERE token=? AND expires>?',token,Date.now()).first();
  if(me&&!me.active)me=null;
  if(me?.system_admin)me.permissions=permissionKeys;
  const out=(data,cookie)=>Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'ual='+cookie+'; Path=/; HttpOnly; SameSite=Strict'+(secure?'; Secure':'')}:{})}});
@@ -54,7 +54,7 @@ async function api(req,db,secure){
  }
  if(action==='users'){
   if(!can(me,'users.manage'))fail('Seu perfil não permite gerenciar usuários.',403);
-  if(!post)return out((await q('SELECT u.id,u.name,u.profile_id,u.version,u.must_change_password,p.name AS role,p.active FROM users u JOIN profiles p ON p.id=u.profile_id ORDER BY u.id').all()).results);
+  if(!post)return out((await q('SELECT u.id,u.name,COALESCE(u.display_name,u.name) AS display_name,u.profile_id,u.version,u.must_change_password,p.name AS role,p.active FROM users u JOIN profiles p ON p.id=u.profile_id ORDER BY u.id').all()).results);
   let password;
   if(!b.id||b.pass!==undefined&&b.pass!==''){passwordCheck(b.pass);const salt=crypto.randomUUID();password={salt,hash:await hash(b.pass,salt)};}
   return out(await db.saveUser(b,me.id,password));

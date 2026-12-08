@@ -9,3 +9,5 @@ Uma conta com must_change_password=true pode consultar a sessão, sair e trocar 
 A edição administrativa permite senha temporária opcional. Se vazia, preserva a senha existente. Redefinições exigem users.manage, validação de concessão de perfil, versão atual e revogam as sessões do usuário. Login e troca bloqueiam a linha do usuário enquanto verificam as credenciais para impedir corrida com redefinições. A API revalida a exigência em cada requisição.
 
 Validação: tests/password.integration.mjs e verify-password-browser.mjs (Playwright, CHROME_BIN opcional).
+
+O campo Nome (display_name, até 150 caracteres) é separado do Usuário de login. Aparece na listagem de usuários e no rodapé compacto do menu, com iniciais, perfil e botão de sair. A migração 11 preenche contas existentes com o login até que o administrador informe o nome desejado. Edições validam permissão e versão e registram a alteração na auditoria; não mudam o login, as credenciais ou a autoria histórica.
