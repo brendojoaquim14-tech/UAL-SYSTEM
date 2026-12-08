@@ -2,7 +2,7 @@ import {defaultProfiles} from './access.mjs';
 import {createAccessStore} from './access-store.mjs';
 import {createOperationsStore} from './operations-store.mjs';
 import {createStockStore} from './stock.mjs';
-import {initializeFamilies,createProductStore} from './product-families.mjs';
+import {initializeFamilies,initializeFamilyNumbers,createProductStore} from './product-families.mjs';
 import {seedReferenceMetric} from './metric-seed.mjs';
 import {readFileSync} from 'node:fs';
 import {hash,passwordCheck} from './api.mjs';
@@ -134,6 +134,7 @@ export function createDatabase(pool){
      await initializeFamilies(client);
      await client.query('INSERT INTO migrations VALUES(5)');
     }
+    await initializeFamilyNumbers(client);
     if(!(await client.query('SELECT id FROM migrations WHERE id=6')).rowCount){
      await seedReferenceMetric(client);
      await client.query('INSERT INTO migrations VALUES(6)');
@@ -143,4 +144,5 @@ export function createDatabase(pool){
   }
  };
 }
+
 

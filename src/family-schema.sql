@@ -12,3 +12,7 @@ CREATE OR REPLACE FUNCTION ual_stock_convert(q numeric, source text, target text
  WHEN (ual_stock_unit(source),ual_stock_unit(target)) IN (('ml','L'),('g','kg')) THEN q/1000
  WHEN (ual_stock_unit(source),ual_stock_unit(target)) IN (('L','ml'),('kg','g')) THEN q*1000 ELSE NULL END;
 $$;
+
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS family_number integer CHECK(family_number>0);
+CREATE UNIQUE INDEX IF NOT EXISTS product_family_number_unique ON products(family_number) WHERE family_id=id;

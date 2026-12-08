@@ -8,6 +8,7 @@ const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const UI_DICTIONARY=Object.fromEntries(readFileSync(new URL('../public/ui-texts.tsv',import.meta.url),'utf8').trim().split('\n').map(line=>{const [key,...values]=line.split('\t');return [key,values]}));
 const EXPERIENCE='const UI_DICTIONARY='+JSON.stringify(UI_DICTIONARY)+';\n'+readFileSync(new URL('../public/experience.js',import.meta.url),'utf8');
 const EXPERIENCE_CSS=readFileSync(new URL('../public/experience.css',import.meta.url),'utf8');
+const CALCULATIONS=readFileSync(new URL('./dose-calculations.mjs',import.meta.url),'utf8');
 const OPERATIONS=readFileSync(new URL('../public/operations.js',import.meta.url),'utf8');
 const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/100L','Unid.','Dose','Calda (L/ha)','Composição','Classe','Alvo','Grupo','R$/LT','Dose ha²','R$/ha','Fornecedor','Tipo','Situação','Observações'],areas:['Latada','Válvula','Área (ha)','Variedade','Data de poda'],apps:['Data','Área','Produto','Responsável','Observações','Ciclo','Realização'],prunings:['Área','Ciclo','Data de poda']};
 const roles=['Administrador','Operador','Consulta'];
@@ -71,7 +72,7 @@ async function api(req,db,secure){
   return out((await q('SELECT * FROM audit ORDER BY id DESC').all()).results);
  }
  if(action==='product-family'&&post)return out(await db.renameFamily(b,me.id));
- if(action==='products'&&!post){if(!can(me,'products.view'))fail('Seu perfil não permite visualizar produtos.',403);return out((await q('SELECT id,data,version,family_id,dose_number FROM products ORDER BY family_id,dose_number').all()).results.map(r=>({...r,data:JSON.parse(r.data),product_code:productCode(r)})));}
+ if(action==='products'&&!post){if(!can(me,'products.view'))fail('Seu perfil não permite visualizar produtos.',403);return out((await q('SELECT p.id,p.data,p.version,p.family_id,p.dose_number,r.family_number FROM products p JOIN products r ON r.id=p.family_id ORDER BY r.family_number,p.dose_number').all()).results.map(r=>({...r,data:JSON.parse(r.data),product_code:productCode(r)})));}
  const operation=await operationsApi({action,req,db,me,b,post,out,q});if(operation)return operation;
  const stockOperation=await stockApi({action,req,db,me,b,post,out,q});if(stockOperation)return stockOperation;
  if(!Object.hasOwn(fields,action))fail('Tela inexistente.',404);
@@ -106,11 +107,12 @@ async function api(req,db,secure){
  return out({})
 }
 export default {async fetch(req,env){
- try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/experience.js')return new Response(EXPERIENCE,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/experience.css')return new Response(EXPERIENCE_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
+ try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/experience.js')return new Response(EXPERIENCE,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/experience.css')return new Response(EXPERIENCE_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/dose-calculations.mjs')return new Response(CALCULATIONS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
  catch(e){if(e.code==='23505')e=Object.assign(new Error('Este cadastro já existe.'),{status:409});if(e.code==='23514')e=Object.assign(new Error('Revise os dados ou o limite de 1000 produtos.'),{status:409});return Response.json({error:e.status?e.message:/UNIQUE/i.test(e.message)?'Este cadastro já existe.':/CHECK/i.test(e.message)?'Limite de 1000 produtos atingido.':'Falha ao processar a operação.'},{status:e.status||(/UNIQUE|CHECK/i.test(e.message)?409:500)})}
 }};
 
 
 export {hash,passwordCheck};
+
 
 
