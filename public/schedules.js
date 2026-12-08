@@ -17,8 +17,10 @@ async function schedulesPage(){
  area.innerHTML='<option value="">Todas as parcelas</option>'+options.areas.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');area.value=schedulesArea;renderDates();}catch(e){if(period.isConnected)$('#schedules-list').innerHTML='<p class="error">'+esc(e.message)+'</p>';}
 }
 async function loadSchedules(){if(view!=='apps'||!$('#schedules-list'))return;const ticket=++scheduleRequest;try{
- const result=await api('schedules?q='+encodeURIComponent(schedulesTerm)+'&cycle='+encodeURIComponent(schedulesPeriod)+'&areaId='+encodeURIComponent(schedulesArea)+'&pruningDate='+encodeURIComponent(schedulesPruning));if(view!=='apps'||ticket!==scheduleRequest||!$('#schedules-list'))return;
- $('#schedules-list').innerHTML=miniTable(['Código','Ano de trabalho','Parcela / área','Data de poda','Métrica','Itens usados','Realizado','Não realizado','Criado por','Ação'],result.rows.map(r=>'<tr>'+cells([code(r.id),r.cycle,r.area_name,r.pruning_date?date(r.pruning_date):'',r.metric_name,r.total,r.done,r.total-r.done,r.created_by])+'<td><button data-open-schedule="'+r.id+'">Abrir programação</button></td></tr>'))+(!result.total?'<p class="empty">Nenhuma programação cadastrada.</p>':'');
+ const result=await api('schedule-applications?q='+encodeURIComponent(schedulesTerm)+'&cycle='+encodeURIComponent(schedulesPeriod)+'&areaId='+encodeURIComponent(schedulesArea)+'&pruningDate='+encodeURIComponent(schedulesPruning));if(view!=='apps'||ticket!==scheduleRequest||!$('#schedules-list'))return;
+ const headers=['Programação','Ano de trabalho',...scheduleCols,'Data de poda','Métrica','Criado por','Realização','Ação'];
+ $('#schedules-list').innerHTML=sheetTable(headers,result.rows.map(r=>{const parcel=r.area_data?'L'+r.area_data[0]+'-'+r.area_data[1]:r.area_name;return '<tr data-application-id="'+r.id+'" class="'+sheetRowClass(r.entry)+'">'+cells([code(r.schedule_id),r.cycle,...scheduleValues(r.entry,parcel),r.pruning_date?date(r.pruning_date):'',r.metric_name,r.created_by])+'<td data-ui>'+esc(r.realization)+'</td><td><button data-open-schedule="'+r.schedule_id+'">Abrir programação</button></td></tr>';}))+(!result.total?'<p class="empty">Nenhuma programação cadastrada.</p>':'');
+
  for(const b of document.querySelectorAll('[data-open-schedule]'))b.onclick=()=>scheduleDetail(Number(b.dataset.openSchedule)).catch(e=>alert(e.message));
  }catch(e){if($('#schedules-list'))$('#schedules-list').innerHTML='<p class="error">'+esc(e.message)+'</p>';}}
 async function newSchedule(){

@@ -123,3 +123,5 @@ html[data-theme] aside{padding-bottom:0}aside .account{display:flex;align-items:
 #table>.scroll tr>:last-child{border-right:0}
 #table>.scroll tbody tr:last-child>td{border-bottom:0}
 #table>.top-scroll{margin:0 12px;width:calc(100% - 24px);border-radius:7px}
+
+#schedules-list{padding:0 12px 12px}#schedules-list>.schedule-sheet{border:1px solid var(--line);border-radius:9px;max-height:calc(100dvh - 245px)}
