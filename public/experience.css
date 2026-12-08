@@ -42,3 +42,15 @@ aside .brand img.sidebar-logo{display:block;width:calc(100% - 28px);max-width:no
 aside .brand button{position:static;transform:none;flex:0 0 25px;margin:0}
 .top .system-name{flex:0 1 auto;font-size:19px;line-height:1.25;letter-spacing:.01em;min-width:0;white-space:normal}
 @media(max-width:780px){aside .brand{height:72px;min-height:72px}aside .brand img.sidebar-logo{flex:0 1 150px;max-width:150px}.top .system-name{font-size:17px}}
+
+/* Keep the sidebar aligned with the header while enlarging the clickable mark. */
+aside .brand{padding-top:0;padding-bottom:0}
+aside .brand button.brand-zoom{display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-width:0;width:auto;height:70px;padding:0;border:0;border-radius:4px;background:transparent;cursor:zoom-in}
+aside .brand button.brand-zoom:hover{background:rgba(255,255,255,.055)}
+aside .brand button.brand-zoom:focus-visible{outline:2px solid #f0a0ad;outline-offset:-2px}
+aside .brand .brand-zoom img.sidebar-logo{flex:0 1 auto;width:auto;height:70px;max-height:70px;max-width:100%;object-fit:contain}
+#brand-viewer{position:fixed;inset:0;width:min(760px,92vw);max-width:92vw;max-height:90dvh;padding:30px 18px 18px;border:1px solid #7b9588;border-radius:14px;background:#173c2d;color:#fff;box-shadow:0 20px 70px #0006}
+#brand-viewer::backdrop{background:rgba(0,0,0,.72)}
+#brand-viewer img{display:block;width:100%;height:auto;max-height:calc(90dvh - 60px);object-fit:contain}
+#brand-viewer .brand-viewer-close{position:absolute;top:5px;right:7px;width:32px;height:32px;padding:0;border:1px solid #ffffff66;border-radius:50%;background:#173c2d;color:#fff;font-size:24px;line-height:1}
+@media print{#brand-viewer{display:none!important}}
