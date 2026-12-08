@@ -19,3 +19,19 @@ aside .brand button{position:absolute;right:7px;top:50%;transform:translateY(-50
 html[data-theme] aside nav>button[data-go="home"]{border:1px solid rgba(211,96,115,.5);border-radius:6px;background:rgba(165,41,59,.24);color:#fff;transition:background .15s,border-color .15s}
 html[data-theme] aside nav>button[data-go="home"]:hover{background:rgba(165,41,59,.36);border-color:rgba(225,115,133,.75)}
 html[data-theme] aside nav>button[data-go="home"].active{background:rgba(165,41,59,.42);border-color:rgba(225,115,133,.85)}
+
+/* Quiet Italian colours, consistent icons and compact nested navigation. */
+html[data-theme] aside{background:linear-gradient(105deg,#153d2c 0%,#203b30 29%,#303c37 55%,#3e3034 100%);font-family:Arial,"Segoe UI",sans-serif}
+html[data-theme=dark] aside{background:linear-gradient(105deg,#102f23 0%,#1a2e26 29%,#28312c 55%,#35282e 100%)}
+aside .brand{background:rgba(255,255,255,.025)}
+aside nav>button,aside nav summary,aside .branch button{display:flex;align-items:center;gap:8px;text-align:left}
+aside .nav-icon{width:13px;height:13px;flex:0 0 13px;opacity:.9;pointer-events:none}
+aside .nav-label{min-width:0;flex:1;line-height:18px}
+aside nav>button,aside nav>details>summary{min-height:42px;padding:10px 8px;font-size:13px;font-weight:600;line-height:18px}
+aside nav>details{padding:6px 0;margin:0;border-bottom:1px solid rgba(219,234,226,.14)}
+aside nav summary::after{flex:0 0 auto;margin-left:auto;font-size:11px}
+aside .branch{margin:4px 0 6px 10px;padding-left:8px;border-left-color:rgba(207,226,215,.4)}
+aside .branch button,aside .branch summary{min-height:28px;padding:4px;font-size:12px;line-height:18px;font-weight:500;gap:6px;border-radius:6px}
+aside .branch .nav-icon{width:11px;height:11px;flex-basis:11px;opacity:.8}
+aside .branch>button:before,aside .branch>details:before{left:-8px;top:14px;width:6px;border-top-color:rgba(207,226,215,.4)}
+html[data-theme] aside nav button:focus-visible,html[data-theme] aside nav summary:focus-visible{outline:2px solid #f0a0ad;outline-offset:1px}
