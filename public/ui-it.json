@@ -656,5 +656,15 @@
   "Grupo item {0}": "Gruppo voce {0}",
   "Nenhuma métrica cadastrada. Use Nova métrica para começar.": "Nessun modello registrato. Usa Nuovo modello per iniziare.",
   "A referência da métrica deve ser Poda (DAP).": "Il riferimento del modello deve essere Potatura (DAP).",
-  "Salve a métrica com referência em Poda (DAP) antes de usar.": "Salva il modello con riferimento Potatura (DAP) prima di usarlo."
+  "Salve a métrica com referência em Poda (DAP) antes de usar.": "Salva il modello con riferimento Potatura (DAP) prima di usarlo.",
+  "Exigir troca de senha no próximo acesso": "Richiedi cambio password al prossimo accesso",
+  "Nova senha temporária (opcional)": "Nuova password temporanea (facoltativa)",
+  "Defina sua nova senha": "Imposta la nuova password",
+  "Troque a senha fornecida pelo administrador para continuar.": "Cambia la password fornita dall’amministratore per continuare.",
+  "Confirmar nova senha": "Conferma nuova password",
+  "Salvar nova senha": "Salva nuova password",
+  "Altere sua senha para acessar o sistema.": "Cambia la password per accedere al sistema.",
+  "A confirmação da nova senha não confere.": "La conferma della nuova password non corrisponde.",
+  "Escolha uma senha diferente da senha atual.": "Scegli una password diversa da quella attuale.",
+  "Confira a opção de troca de senha.": "Controlla l’opzione di cambio password."
 }

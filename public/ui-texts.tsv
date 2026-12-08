@@ -656,3 +656,13 @@ Grupo item {0}	Group item {0}	Grupo del elemento {0}
 Nenhuma métrica cadastrada. Use Nova métrica para começar.	No templates registered. Choose New template to start.	No hay plantillas registradas. Use Nueva plantilla para comenzar.
 A referência da métrica deve ser Poda (DAP).	The template reference must be Pruning (DAP).	La referencia de la plantilla debe ser Poda (DAP).
 Salve a métrica com referência em Poda (DAP) antes de usar.	Save the template with Pruning (DAP) as its reference before use.	Guarde la plantilla con referencia en Poda (DAP) antes de usarla.
+Exigir troca de senha no próximo acesso	Require password change at next sign-in	Exigir cambio de contraseña en el próximo acceso
+Nova senha temporária (opcional)	New temporary password (optional)	Nueva contraseña temporal (opcional)
+Defina sua nova senha	Set your new password	Defina su nueva contraseña
+Troque a senha fornecida pelo administrador para continuar.	Change the password provided by the administrator to continue.	Cambie la contraseña proporcionada por el administrador para continuar.
+Confirmar nova senha	Confirm new password	Confirmar nueva contraseña
+Salvar nova senha	Save new password	Guardar nueva contraseña
+Altere sua senha para acessar o sistema.	Change your password to access the system.	Cambie su contraseña para acceder al sistema.
+A confirmação da nova senha não confere.	The new password confirmation does not match.	La confirmación de la nueva contraseña no coincide.
+Escolha uma senha diferente da senha atual.	Choose a password different from the current one.	Elija una contraseña diferente de la actual.
+Confira a opção de troca de senha.	Check the password change option.	Revise la opción de cambio de contraseña.

@@ -1,3 +1,4 @@
+import {hash,passwordCheck} from './credentials.mjs';
 import {schedulesApi} from './schedules-api.mjs';
 import {experienceApi} from './experience.mjs';
 import {permissionGroups,permissionKeys,can,deny} from './access.mjs';
@@ -18,12 +19,6 @@ const fields={products:['Produto','Carência','DAP máximo','Dose / ha','Dose/10
 const roles=['Administrador','Operador','Consulta'];
 const labels={products:'Produtos',areas:'Áreas',apps:'Aplicações',prunings:'Podas'};
 const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
-const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
-async function hash(pass,salt){
- const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
- return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},key,256));
-}
-function passwordCheck(s){if(typeof s!=='string'||s.length<8||s.length>200)fail('Use uma senha de 8 a 200 caracteres.')}
 function dateOK(s){return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
 async function api(req,db,secure){
 
@@ -33,25 +28,19 @@ async function api(req,db,secure){
  if(post&&req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)fail('Origem inválida.',403);
  let b={};if(post){try{b=await req.json()}catch{fail('JSON inválido.')}if(!b||typeof b!=='object'||Array.isArray(b))fail('Requisição inválida.');}
  const token=(req.headers.get('cookie')||'').match(/(?:^|; )ual=([a-f0-9-]+)/)?.[1]||'';
- let me=await q('SELECT u.id,u.name,u.preferences,p.name AS role,u.profile_id,p.active,p.permissions,p.system_admin FROM users u JOIN sessions s ON s.uid=u.id JOIN profiles p ON p.id=u.profile_id WHERE token=? AND expires>?',token,Date.now()).first();
+ let me=await q('SELECT u.id,u.name,u.preferences,u.must_change_password,p.name AS role,u.profile_id,p.active,p.permissions,p.system_admin FROM users u JOIN sessions s ON s.uid=u.id JOIN profiles p ON p.id=u.profile_id WHERE token=? AND expires>?',token,Date.now()).first();
  if(me&&!me.active)me=null;
  if(me?.system_admin)me.permissions=permissionKeys;
  const out=(data,cookie)=>Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':'ual='+cookie+'; Path=/; HttpOnly; SameSite=Strict'+(secure?'; Secure':'')}:{})}});
  if(action==='session')return out({me,setup:!(await q('SELECT id FROM users LIMIT 1').first()),fields,permissionGroups});
  if(action==='setup')fail('O administrador inicial é configurado nas variáveis do serviço.',403);
- if(action==='login'&&post){
- const name=String(b.name||'').trim();if(!name||name.length>100)fail('Informe um usuário válido.');
- const user=await q('SELECT u.*,p.active FROM users u JOIN profiles p ON p.id=u.profile_id WHERE lower(u.name)=lower(?)',name).first();
- if(!user||!user.active||await hash(String(b.pass||''),user.salt)!==user.hash)fail('Usuário ou senha incorretos.',401);
- const id=crypto.randomUUID();await q('INSERT INTO sessions VALUES(?,?,?)',id,user.id,Date.now()+28800000).run();return out({ok:true},id)
- }
+ if(action==='login'&&post){const result=await db.login(b);return out({ok:true},result.token)}
  if(!me)fail('Entre para continuar.',401);
+ if(me.must_change_password&&!['password','logout'].includes(action))throw Object.assign(new Error('Altere sua senha para acessar o sistema.'),{status:403,code:'PASSWORD_CHANGE_REQUIRED'});
  const experience=await experienceApi({action,req,me,b,post,q,out});if(experience)return experience;
  if(action==='logout'&&post){await q('DELETE FROM sessions WHERE token=?',token).run();return out({},'x; Max-Age=0')}
- if(action==='password'&&post){
- const u=await q('SELECT * FROM users WHERE id=?',me.id).first();if(await hash(String(b.old||''),u.salt)!==u.hash)fail('Senha atual incorreta.');
- passwordCheck(b.pass);const salt=crypto.randomUUID();await db.batch([q('UPDATE users SET salt=?,hash=? WHERE id=?',salt,await hash(b.pass,salt),me.id),q('DELETE FROM sessions WHERE uid=? AND token<>?',me.id,token),q("INSERT INTO audit(actor,action,entity,record) VALUES(?,'Troca de senha','Usuários',?)",me.name,me.id)]);return out({})
- }
+ if(action==='password'&&post)return out(await db.changePassword(b,me.id,token));
+
 
  if(action==='dashboard'&&!post){
   if(!can(me,'home.view'))fail('Seu perfil não permite visualizar o dashboard.',403);
@@ -65,9 +54,9 @@ async function api(req,db,secure){
  }
  if(action==='users'){
   if(!can(me,'users.manage'))fail('Seu perfil não permite gerenciar usuários.',403);
-  if(!post)return out((await q('SELECT u.id,u.name,u.profile_id,u.version,p.name AS role,p.active FROM users u JOIN profiles p ON p.id=u.profile_id ORDER BY u.id').all()).results);
+  if(!post)return out((await q('SELECT u.id,u.name,u.profile_id,u.version,u.must_change_password,p.name AS role,p.active FROM users u JOIN profiles p ON p.id=u.profile_id ORDER BY u.id').all()).results);
   let password;
-  if(!b.id){passwordCheck(b.pass);const salt=crypto.randomUUID();password={salt,hash:await hash(b.pass,salt)};}
+  if(!b.id||b.pass!==undefined&&b.pass!==''){passwordCheck(b.pass);const salt=crypto.randomUUID();password={salt,hash:await hash(b.pass,salt)};}
   return out(await db.saveUser(b,me.id,password));
  }
  if(action==='audit'){
@@ -113,7 +102,7 @@ async function api(req,db,secure){
 }
 export default {async fetch(req,env){
  try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/experience.js')return new Response(EXPERIENCE,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/experience.css')return new Response(EXPERIENCE_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/dose-calculations.mjs')return new Response(CALCULATIONS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/schedules.js')return new Response(SCHEDULES,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
- catch(e){if(e.code==='23505')e=Object.assign(new Error('Este cadastro já existe.'),{status:409});if(e.code==='23514')e=Object.assign(new Error('Revise os dados ou o limite de 1000 produtos.'),{status:409});return Response.json({error:e.status?e.message:/UNIQUE/i.test(e.message)?'Este cadastro já existe.':/CHECK/i.test(e.message)?'Limite de 1000 produtos atingido.':'Falha ao processar a operação.'},{status:e.status||(/UNIQUE|CHECK/i.test(e.message)?409:500)})}
+ catch(e){if(e.code==='23505')e=Object.assign(new Error('Este cadastro já existe.'),{status:409});if(e.code==='23514')e=Object.assign(new Error('Revise os dados ou o limite de 1000 produtos.'),{status:409});return Response.json({... (e.code==='PASSWORD_CHANGE_REQUIRED'?{code:e.code}:{}),error:e.status?e.message:/UNIQUE/i.test(e.message)?'Este cadastro já existe.':/CHECK/i.test(e.message)?'Limite de 1000 produtos atingido.':'Falha ao processar a operação.'},{status:e.status||(/UNIQUE|CHECK/i.test(e.message)?409:500)})}
 }};
 
 
