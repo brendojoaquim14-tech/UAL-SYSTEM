@@ -1,0 +1,46 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {setup} from './tests/profiles-fixture.mjs';
+const f=await setup();
+const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--single-process']});
+const errors=[],context=await browser.newContext({viewport:{width:1440,height:950}});
+const api=async(path,body)=>{const r=await f.request(path,{body,cookie:f.cookies.admin});assert.equal(r.status,200,await r.clone().text());return r.json()};
+const metric=await api('metrics',{name:'Padrão de teste',reference:'poda',source:'Planilha teste',parcel:'L7-AB',active:true,entries:[-14,0,7].map((dap,i)=>({id:'r'+i,dap,productId:1,sourceProduct:'Produto',sourceCode:'0001',sourceWeek:'40',sourceDate:'2026-11-16',unit:'ml',volume:'750',doseHa:'0',dose100:'30',dose:'225',unitPrice:'47',form:i===1?'MÃOZINHA 2º OBRIGATÓRIO':'MÃOZINHA 1º OBRIGATÓRIO',situation:'Obrigatório',notes:'Conferir condição '+i}))});
+await context.route('http://ual.test/**',async route=>{
+ const req=route.request(),url=new URL(req.url());
+ if(['/logo.jpg','/ual-sidebar-brand.png'].includes(url.pathname))return route.fulfill({contentType:'image/png',body:readFileSync(new URL('./public/ual-sidebar-brand.png',import.meta.url))});
+ const r=await f.api.fetch(new Request(req.url(),{method:req.method(),headers:req.headers(),...(req.method()==='POST'?{body:req.postData()}: {})}),{DB:f.db});await route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:Buffer.from(await r.arrayBuffer())});
+});
+const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+try{
+ await page.goto('http://ual.test');await page.locator('[name=name]').fill('admin');await page.locator('[name=pass]').fill('Teste-123!');await page.locator('.login .primary').click();await page.locator('.dashboard-cards').waitFor();
+ await page.locator('.brand-zoom').click();await page.locator('#brand-viewer[open]').waitFor();
+ assert.equal(await page.locator('.brand-viewer-close').evaluate(el=>getComputedStyle(el).display),'grid');
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#brand-viewer').getAttribute('open'),null);
+ await page.evaluate(()=>navigate('metrics'));await page.locator('[name=metric-choice]').selectOption(String(metric.id));await page.locator('.metric-excel tbody tr').first().waitFor();
+ assert.equal(await page.locator('.metric-excel tbody tr').count(),3);
+ assert.deepEqual((await page.locator('.metric-excel th').allTextContents()).slice(0,7),['SEM','DAP','PARCELA','SAP','Data','Código','Produtos']);
+ assert.ok((await page.locator('.metric-excel tbody tr').first().boundingBox()).height<40);
+ await page.screenshot({path:new URL('./metrics-preview.png',import.meta.url).pathname});
+ await page.evaluate(()=>navigate('apps'));await page.getByText('Nenhuma programação cadastrada.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Nova programação',exact:true}).click();await page.locator('#schedule-form').waitFor();
+ await page.locator('[name=areaId]').selectOption('1');await page.locator('[name=cycle]').selectOption('2027.1');await page.locator('[name=metricId]').selectOption(String(metric.id));
+ assert.equal(await page.locator('#schedule-preview tbody tr').count(),3);
+ assert.ok((await page.locator('#schedule-preview tbody tr').first().innerText()).includes('16/11/2026'));
+ await page.locator('[data-use-entry="1"]').uncheck();
+ await page.screenshot({path:new URL('./schedule-draft-preview.png',import.meta.url).pathname});
+ await page.getByRole('button',{name:'Salvar programação',exact:true}).click();await page.getByText('Programação salva. Datas, produtos, doses e itens utilizados estão fixos.').waitFor();
+ assert.equal(await page.locator('[data-status]').count(),2);assert.equal(await page.getByText('Não usado',{exact:true}).count(),1);
+ assert.equal(await page.locator('#content input[data-field]').count(),0);
+ await page.locator('[data-status]').first().selectOption('Não realizado');await page.locator('[data-save-status]').first().click();await page.getByText('Realização salva.',{exact:true}).waitFor();
+ await page.screenshot({path:new URL('./schedule-saved-preview.png',import.meta.url).pathname});
+ await page.getByRole('button',{name:'Voltar para listagem',exact:true}).click();await page.getByRole('button',{name:'Abrir programação',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Abrir programação',exact:true}).click();await page.locator('[data-status]').first().waitFor();assert.equal(await page.locator('[data-status]').first().inputValue(),'Não realizado');
+ await page.locator('#ui-language').selectOption('it');await page.waitForFunction(()=>!preferenceSaving);await page.getByText('Programmazione 0001',{exact:true}).waitFor();
+ await page.locator('#ui-theme').click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+ await page.screenshot({path:new URL('./schedule-dark-preview.png',import.meta.url).pathname});
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:new URL('./schedule-mobile-preview.png',import.meta.url).pathname});
+ const title=await page.locator('.system-name').boundingBox(),controls=await page.locator('.header-controls').boundingBox();assert.ok(title.x+title.width<=controls.x+1||title.y+title.height<=controls.y+1);assert.ok(controls.x+controls.width<=391);
+ assert.deepEqual(errors,[]);console.log('PASS: compact metric, list/create/select/save/frozen detail/status persistence, Italian, dark mode, mobile header and logo close.');
+}finally{await browser.close();await f.pg.close();}

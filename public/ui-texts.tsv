@@ -195,7 +195,7 @@ Todos os ciclos	All cycles	Todos los ciclos
 Cadastre uma métrica em Campo / Cadastro / Métricas.	Create a schedule in Field / Registers / Schedules.	Registre un programa en Campo / Registros / Programas.
 Preencher fitossanitário pela métrica	Fill crop protection from schedule	Completar fitosanitario desde programa
 Selecione a métrica, a área e o ciclo para conferir o preenchimento.	Select the schedule, area and cycle to check the preview.	Seleccione el programa, área y ciclo para revisar el contenido.
-Selecione uma métrica.	Select a schedule.	Seleccione un programa.
+Selecione uma métrica.	Select a template.	Seleccione una plantilla.
 Definir na métrica	Set in the schedule	Definir en el programa
 não cadastrada	not registered	no registrada
 Realização inicial:	Initial completion status:	Estado inicial de realización:
@@ -568,8 +568,6 @@ Entrada NF-e	Invoice receipt	Entrada de factura
 Consumo fito	Application consumption	Consumo fitosanitario
 Estorno de consumo	Consumption reversal	Reversión de consumo
 Observações item {0}	Notes item {0}	Observaciones elemento {0}
-
-
 Conferir cálculos	Review calculations	Revisar cálculos
 Conferência dos cálculos	Calculation review	Revisión de cálculos
 Área para conferir (ha)	Area to review (ha)	Área a revisar (ha)
@@ -604,3 +602,40 @@ Portal de Gestão Integrada	Integrated Management Portal	Portal de Gestión Inte
 Ampliar símbolo da UAL	Enlarge UAL logo	Ampliar símbolo de UAL
 Símbolo da UAL ampliado	Enlarged UAL logo	Símbolo de UAL ampliado
 Fechar imagem	Close image	Cerrar imagen
+Planilha da programação	Schedule worksheet	Planilla de la programación
+Programações fitossanitárias	Crop protection schedules	Programaciones fitosanitarias
+Pesquisar programações	Search schedules	Buscar programaciones
+Pesquisar programação, parcela, ciclo ou métrica	Search schedule, plot, cycle or template	Buscar programación, parcela, ciclo o plantilla
+Nova programação	New schedule	Nueva programación
+Aplicações anteriores e estoque	Previous applications and inventory	Aplicaciones anteriores e inventario
+Voltar às programações	Back to schedules	Volver a programaciones
+Itens usados	Included items	Elementos utilizados
+Criado por	Created by	Creado por
+Abrir programação	Open schedule	Abrir programación
+Nenhuma programação cadastrada.	No schedules registered.	No hay programaciones registradas.
+Usar todos	Use all	Usar todos
+Não usar nenhum	Use none	No usar ninguno
+Selecione a parcela, o ciclo e a métrica.	Select the plot, cycle and template.	Seleccione la parcela, el ciclo y la plantilla.
+Ao salvar, os dados e a seleção ficam fixos. Depois será possível alterar somente Realizado ou Não realizado.	Saving freezes the data and selection. Afterwards, only Completed or Not completed can be changed.	Al guardar, los datos y la selección quedan fijos. Después solo se podrá cambiar Realizado o No realizado.
+Salvar programação	Save schedule	Guardar programación
+Cadastre a data de referência para calcular as datas.	Register the reference date to calculate dates.	Registre la fecha de referencia para calcular las fechas.
+Data de referência: {0}	Reference date: {0}	Fecha de referencia: {0}
+{0} de {1} itens selecionados	{0} of {1} items selected	{0} de {1} elementos seleccionados
+Usar	Use	Usar
+Usar item {0}	Use item {0}	Usar elemento {0}
+Programação {0}	Schedule {0}	Programación {0}
+Data de referência	Reference date	Fecha de referencia
+Programação salva. Datas, produtos, doses e itens utilizados estão fixos.	Schedule saved. Dates, products, doses and included items are fixed.	Programación guardada. Las fechas, productos, dosis y elementos utilizados quedan fijos.
+Uso	Use	Uso
+Usado	Included	Utilizado
+Não usado	Excluded	No utilizado
+Realização item {0}	Completion item {0}	Realización elemento {0}
+Realização salva.	Completion saved.	Realización guardada.
+SEM	WK	SEM
+PARCELA	PLOT	PARCELA
+SAP	WAP	SDP
+Dose final/ha	Final dose/ha	Dosis final/ha
+Vol. (L/ha)	Vol. (L/ha)	Vol. (L/ha)
+Remover item {0}	Remove item {0}	Eliminar elemento {0}
+{0} itens	{0} items	{0} elementos
+Métrica inativa: confira e ative no cadastro antes de salvar. {0}	Inactive template: review and activate it before saving. {0}	Plantilla inactiva: revise y actívela antes de guardar. {0}

@@ -28,6 +28,7 @@ export async function operationsApi({action,req,db,me,b,post,out,q}){
   const rows=(await q("SELECT p.id,p.invoice_id,p.installment,p.due::text,p.amount_cents::text,p.paid_on::text,p.paid_by,p.notes,p.version,i.document->>'number' AS number,i.document->>'supplierName' AS supplier"+where+' ORDER BY p.due,p.id LIMIT 50 OFFSET ?',pattern,pattern,page*50).all()).results;return out({...summary,rows,page});
  }
  if(action==='metric-import'&&post){if(!can(me,'products.view'))deny('A importação exige consulta de produtos.',403);const products=(await q('SELECT id,data FROM products ORDER BY id').all()).results.map(r=>({...r,data:JSON.parse(r.data)}));return out(await readMetricWorkbook(b.file,products));}
- if(action==='metric-generate'&&post)return out(await db.generateMetric(b,me.id));
+ if(action==='metric-generate'&&post)return out(await db.createSchedule(b,me.id));
  deny('Método não permitido.',405);
 }
+
