@@ -64,7 +64,7 @@ function metricEditor(){
 }
 function metricRows(){
  const m=metricDraft;
- const inputCell=(e,idx,key,label,extra='')=>'<td><input aria-label="'+label+' item '+(idx+1)+'" data-entry="'+idx+'" data-field="'+key+'" '+extra+' value="'+esc(e[key]??'')+'"></td>';
+ const inputCell=(e,idx,key,label,extra='')=>'<td><input aria-label="'+label+' item '+(idx+1)+'" data-entry="'+idx+'" data-field="'+key+'" '+extra+' value="'+esc(key==='sourceDate'&&/^\d{4}-\d\d-\d\d$/.test(e[key]||'')?date(e[key]):e[key]??'')+'"></td>';
  const rows=m.entries.map((e,idx)=>{
   Object.assign(e,doseCalculations.normalizeMetricDose(e));const product=productIndex.get(e.productId)||db.products.find(p=>p.id===e.productId),d=product?.data||[];
   const plain=v=>'<td data-record>'+esc(v??'')+'</td>';
