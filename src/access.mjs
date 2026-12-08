@@ -1,13 +1,18 @@
 export const permissionGroups=[
- {label:'Dashboard',items:[['home.view','Visualizar totais']]},
- {label:'Campo / Cadastro',items:[['products.view','Visualizar produtos'],['products.write','Cadastrar e editar produtos'],['areas.view','Visualizar áreas e podas'],['areas.write','Cadastrar e editar áreas e podas']]},
- {label:'Métricas',items:[['metrics.view','Visualizar métricas'],['metrics.write','Cadastrar e editar métricas']]},
- {label:'Campo / Produção',items:[['apps.view','Visualizar aplicações'],['apps.write','Cadastrar e editar aplicações']]},
- {label:'Estoque e planejamento',items:[['stock.view','Visualizar estoque e movimentos'],['stock.write','Contagens e baixas de estoque'],['planning.view','Analisar necessidade semanal']]},
- {label:'Notas de entrada',items:[['invoices.view','Visualizar notas e contas a pagar'],['invoices.write','Importar e confirmar notas'],['invoices.pay','Registrar e estornar baixas manuais'],['invoices.configure','Configurar destinatários aceitos']]},
- {label:'Usuários e permissões',items:[['users.manage','Gerenciar usuários'],['profiles.manage','Gerenciar perfis'],['audit.view','Consultar log de alterações']]}
+ {label:'Dashboard',path:['Dashboard'],items:[['home.view','Visualizar totais']]},
+ {label:'Produtos',path:['Campo','Cadastro','Produtos'],items:[['products.view','Visualizar produtos'],['products.write','Cadastrar e editar produtos']]},
+ {label:'Áreas',path:['Campo','Cadastro','Áreas'],items:[['areas.view','Visualizar áreas e podas'],['areas.write','Cadastrar e editar áreas e podas']]},
+ {label:'Métricas',path:['Campo','Cadastro','Métricas'],items:[['metrics.view','Visualizar métricas'],['metrics.write','Cadastrar e editar métricas']]},
+ {label:'Fitossanitário',path:['Campo','Produção','Fitossanitário'],items:[['apps.view','Visualizar aplicações'],['apps.write','Cadastrar e editar aplicações']]},
+ {label:'Pulverização mecânica',path:['Campo','Produção','Pulverização mecânica'],items:[['apps.view','Visualizar ordens (compartilhado com Fitossanitário)'],['apps.write','Configurar preparo (compartilhado com Fitossanitário)']]},
+ {label:'Necessidade × Estoque',path:['Estoque','Necessidade × Estoque'],items:[['stock.view','Visualizar estoque e movimentos'],['stock.write','Contagens e baixas de estoque'],['planning.view','Comparar necessidade e estoque']]},
+ {label:'Notas de entrada',path:['Financeiro','Notas de entrada'],items:[['invoices.view','Visualizar notas'],['invoices.write','Importar e confirmar notas'],['invoices.configure','Configurar destinatários aceitos']]},
+ {label:'Contas a pagar',path:['Financeiro','Contas a pagar'],items:[['invoices.view','Visualizar contas (compartilhado com Notas de entrada)'],['invoices.pay','Registrar e estornar baixas manuais']]},
+ {label:'Usuários',path:['Usuários e permissões','Usuários'],items:[['users.manage','Gerenciar usuários']]},
+ {label:'Perfis de acesso',path:['Usuários e permissões','Perfis de acesso'],items:[['profiles.manage','Gerenciar perfis']]},
+ {label:'Log de alterações',path:['Usuários e permissões','Log de alterações'],items:[['audit.view','Consultar log de alterações']]}
 ];
-export const permissionKeys=permissionGroups.flatMap(g=>g.items.map(([key])=>key));
+export const permissionKeys=[...new Set(permissionGroups.flatMap(g=>g.items.map(([key])=>key)))];
 export const defaultProfiles=[
  {name:'Administrador',system_admin:true,permissions:permissionKeys},
  {name:'Operador',system_admin:false,permissions:permissionKeys.filter(k=>!k.startsWith('users.')&&!k.startsWith('profiles.')&&!k.startsWith('audit.')&&!k.startsWith('invoices.'))},
@@ -31,4 +36,5 @@ export function assertGrant(actor,profile){
  if(actor.system_admin)return;
  if(profile.system_admin||profile.permissions.some(k=>!actor.permissions.includes(k)))deny('Você só pode atribuir permissões que possui.',403);
 }
+
 

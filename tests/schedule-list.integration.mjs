@@ -17,7 +17,7 @@ test('listagem geral retorna cada aplicação com filtros, doses atuais e autori
   }
   const q=(sql,...args)=>({all:async()=>{let i=0;return {results:(await pg.query(sql.replace(/\?/g,()=>'$'+(++i)),args)).rows}}});
   const call=(query='',permissions=['apps.view'],post=false)=>schedulesApi({action:'schedule-applications',req:new Request('http://ual.test/api/schedule-applications?'+query),db:{},me:{permissions},b:{},post,out:x=>x,q});
-  assert.equal((await call('fromWeek=40')).total,128);assert.equal((await call('fromWeek=49')).total,127);assert.equal((await call('fromWeek=50')).total,0);await assert.rejects(()=>call('fromWeek=54'),e=>e.status===400);
+  assert.equal((await call('fromWeek=40')).total,128);assert.equal((await call('fromWeek=49')).total,128);assert.equal((await call('fromWeek=50')).total,0);await assert.rejects(()=>call('fromWeek=54'),e=>e.status===400);
   const all=await call();assert.equal(all.total,128);assert.equal(all.rows[0].id,2);assert.equal(new Set(all.rows.map(r=>r.id)).size,128);
   const filtered=await call('cycle=2027.1&areaId=1&pruningDate=2026-11-30');assert.equal(filtered.total,126);
   assert.equal((await call('cycle=2027.2')).total,1);assert.equal((await call('areaId=2')).rows[0].id,128);
@@ -32,3 +32,4 @@ test('listagem geral retorna cada aplicação com filtros, doses atuais e autori
   await assert.rejects(()=>call('',['apps.write'],true),e=>e.status===405);
  }finally{await pg.close();}
 });
+

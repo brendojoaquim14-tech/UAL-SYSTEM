@@ -1,3 +1,4 @@
+import {createMechanicalStore} from './mechanical-store.mjs';
 import {createScheduleStore,migrateSchedules} from './schedules.mjs';
 import {defaultProfiles} from './access.mjs';
 import {createAccessStore} from './access-store.mjs';
@@ -35,6 +36,7 @@ export function createDatabase(pool){
   ...createOperationsStore(transaction),
   ...createScheduleStore(transaction),
   ...createStockStore(transaction),
+  ...createMechanicalStore(transaction),
   ...createProductStore(transaction),
   prepare,
   async batch(statements){
@@ -164,11 +166,16 @@ export function createDatabase(pool){
      await client.query("UPDATE users SET display_name=name WHERE display_name IS NULL OR btrim(display_name)=''");
      await client.query('INSERT INTO migrations VALUES(11)');
     }
+    if(!(await client.query('SELECT id FROM migrations WHERE id=12')).rowCount){
+     await client.query("CREATE TABLE IF NOT EXISTS mechanical_details(app_id integer PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,settings jsonb NOT NULL,version integer NOT NULL DEFAULT 1,actor text NOT NULL,updated_at timestamptz NOT NULL DEFAULT now())");
+     await client.query('INSERT INTO migrations VALUES(12)');
+    }
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }
  };
 }
+
 
 
 

@@ -1,0 +1,261 @@
+{
+  "source": "NATAN JUNTO ENTENDIMENTO.xlsx",
+  "sha256": "653a31fce44711dd81b951d4aa42f0cf494d86498b67845e6da5c258e362247a",
+  "rows": [
+    {
+      "cell": "M7",
+      "entry": {
+        "productName": "Pro Gibb 40% 3ppm",
+        "form": "PRO GIBB_2",
+        "dose": "3000",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 3059.9999999999995,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M8",
+      "entry": {
+        "productName": "Basfoliar Top",
+        "form": "PRO GIBB_2",
+        "dose": "700",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 713.9999999999999,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M9",
+      "entry": {
+        "productName": "Carboxymax",
+        "form": "PRO GIBB_2",
+        "dose": "500",
+        "areaHa": 2.0399999999999996,
+        "unit": "g",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 509.9999999999999,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M10",
+      "entry": {
+        "productName": "Ubyfol N32",
+        "form": "PRO GIBB_2",
+        "dose": "2000",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 2039.9999999999995,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M11",
+      "entry": {
+        "productName": "Redusor",
+        "form": "PRO GIBB_2",
+        "dose": "40",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 40.79999999999999,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M12",
+      "entry": {
+        "productName": "Pro Gibb 40% 3ppm",
+        "form": "PRO GIBB_0",
+        "dose": "3000",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 3059.9999999999995,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M13",
+      "entry": {
+        "productName": "CitoBloom",
+        "form": "PRO GIBB_0",
+        "dose": "250",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 254.99999999999994,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M14",
+      "entry": {
+        "productName": "Carboxymax",
+        "form": "PRO GIBB_0",
+        "dose": "500",
+        "areaHa": 2.0399999999999996,
+        "unit": "g",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 509.9999999999999,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M15",
+      "entry": {
+        "productName": "Ubyfol N32",
+        "form": "PRO GIBB_0",
+        "dose": "2000",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 2039.9999999999995,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M16",
+      "entry": {
+        "productName": "Redusor",
+        "form": "PRO GIBB_0",
+        "dose": "40",
+        "areaHa": 2.0399999999999996,
+        "unit": "ml",
+        "volume": "1000"
+      },
+      "settings": {
+        "operations": 2,
+        "nozzles": 20
+      },
+      "expectedQuantity": 40.79999999999999,
+      "expectedWater": 1019.9999999999998
+    },
+    {
+      "cell": "M17",
+      "entry": {
+        "productName": "Expert Grow",
+        "form": "MÃOZINHA-3ª OBRIGATORIA",
+        "dose": "1000",
+        "areaHa": 2,
+        "unit": "ml",
+        "volume": "400"
+      },
+      "settings": {
+        "operations": 1,
+        "nozzles": 10
+      },
+      "expectedQuantity": 1000,
+      "expectedWater": 800
+    },
+    {
+      "cell": "M18",
+      "entry": {
+        "productName": "Amino Arginine",
+        "form": "MÃOZINHA-3ª OBRIGATORIA",
+        "dose": "1000",
+        "areaHa": 2,
+        "unit": "ml",
+        "volume": "400"
+      },
+      "settings": {
+        "operations": 1,
+        "nozzles": 10
+      },
+      "expectedQuantity": 1000,
+      "expectedWater": 800
+    },
+    {
+      "cell": "M19",
+      "entry": {
+        "productName": "Score",
+        "form": "MÃOZINHA-3ª OBRIGATORIA",
+        "dose": "250",
+        "areaHa": 2,
+        "unit": "ml",
+        "volume": "400"
+      },
+      "settings": {
+        "operations": 1,
+        "nozzles": 10
+      },
+      "expectedQuantity": 250,
+      "expectedWater": 800
+    },
+    {
+      "cell": "M20",
+      "entry": {
+        "productName": "Sivanto",
+        "form": "MÃOZINHA-3ª OBRIGATORIA",
+        "dose": "750",
+        "areaHa": 2,
+        "unit": "ml",
+        "volume": "400"
+      },
+      "settings": {
+        "operations": 1,
+        "nozzles": 10
+      },
+      "expectedQuantity": 750,
+      "expectedWater": 800
+    },
+    {
+      "cell": "M21",
+      "entry": {
+        "productName": "Redusor",
+        "form": "MÃOZINHA-3ª OBRIGATORIA",
+        "dose": "16",
+        "areaHa": 2,
+        "unit": "ml",
+        "volume": "400"
+      },
+      "settings": {
+        "operations": 1,
+        "nozzles": 10
+      },
+      "expectedQuantity": 16,
+      "expectedWater": 800
+    }
+  ]
+}

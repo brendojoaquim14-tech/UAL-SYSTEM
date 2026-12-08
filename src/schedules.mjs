@@ -1,5 +1,5 @@
 import {can,deny} from './access.mjs';
-import {normalizeMetricDose,number,calculateDose} from './dose-calculations.mjs';
+import {normalizeMetricDose,number,calculateDose,cataloguePrice} from './dose-calculations.mjs';
 import {dateOK} from './nfe.mjs';
 import {productCode} from './product-families.mjs';
 
@@ -37,6 +37,7 @@ export function createScheduleStore(transaction){return {
   const chosen=new Set(selection),products=(await c.query('SELECT p.id,p.data,p.family_id,p.dose_number,r.family_number FROM products p LEFT JOIN products r ON r.id=COALESCE(p.family_id,p.id) FOR SHARE OF p')).rows;
   const entries=metric.entries.map(original=>{
    const adjustment=changes.get(original.id)||{},e=normalizeMetricDose({...original,...adjustment}),p=products.find(p=>p.id===e.productId),d=p?JSON.parse(p.data):[];
+   if(e.unitPrice===undefined&&cataloguePrice(d)!=='')e.unitPrice=cataloguePrice(d);
    if(chosen.has(e.id)){
     if(!['volume','doseHa','dose100'].some(k=>Object.hasOwn(adjustment,k))&&number(e.dose)!==number(original.dose))deny('As doses da métrica precisam ser recalculadas. Confira e salve a métrica.');
     if(!Number.isInteger(e.dap))deny('Preencha o DAP dos itens selecionados.');
@@ -123,3 +124,4 @@ export async function migrateSchedules(c){
   for(const r of rows)await c.query('UPDATE apps SET schedule_id=$1 WHERE id=$2',[saved.id,r.id]);
  }
 }
+
