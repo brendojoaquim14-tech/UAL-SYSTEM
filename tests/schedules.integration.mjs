@@ -78,3 +78,21 @@ test('existing generated applications migrate without changing their history',as
   await f.db.initialize();assert.equal((await f.query('SELECT * FROM schedules')).rows.length,1);
  }finally{await f.pg.close();}
 });
+
+test('draft DAP and dose adjustments are validated, calculated and saved independently from the template',async()=>{
+ const f=await setup(),call=(p,b)=>f.request(p,{cookie:f.cookies.admin,body:b}),ok=async(p,b)=>{const res=await call(p,b);assert.equal(res.status,200,await res.clone().text());return res.json()};
+ try{
+  const source={name:'DAP pendente',reference:'poda',source:'Teste',parcel:'L7-AB',active:true,entries:[{id:'pending',dap:null,productId:1,unit:'ml',doseHa:'0',dose100:'30',volume:'750',dose:'225',unitPrice:'47'}]};
+  const m=await ok('metrics',source),body={metricId:m.id,version:1,areaId:1,cycle:'2027.1',workYear:2027,baseDate:'2026-11-30',selectedIds:['pending']};
+  assert.equal((await call('schedules',body)).status,400);
+  for(const overrides of [[{id:'pending',dap:1.5}],[{id:'pending',dap:1461}],[{id:'pending',dap:-731}],[{id:'missing',dap:0}],[{id:'pending',dap:0},{id:'pending',dap:1}],[{id:'pending',dap:0,doseHa:'-1'}],[{id:'pending',dap:0,volume:'abc'}],[{id:'pending',dap:0,productId:999}],[{id:'pending',dap:0,dose:'9999'}],[{id:'pending',dap:0,date:'2020-01-01'}]])assert.equal((await call('schedules',{...body,overrides})).status,400,JSON.stringify(overrides));
+  const overrides=[{id:'pending',dap:-14,doseHa:'0',dose100:'50',volume:'500',unitPrice:'47'}];
+  assert.equal((await call('schedules',{...body,version:2,overrides})).status,409);
+  const saved=await ok('schedules',{...body,overrides}),detail=await ok('schedule?id='+saved.id),entry=detail.snapshot.entries[0];
+  assert.equal(entry.dap,-14);assert.equal(entry.date,'2026-11-16');assert.equal(entry.dose,'250');assert.equal(entry.costHa,11.75);assert.equal(detail.apps[0].schedule.dose,'250');assert.equal(detail.snapshot.metricEntries[0].dap,null);assert.equal(detail.snapshot.metricEntries[0].dose,'225');
+  const unchanged=(await ok('metrics')).find(x=>x.id===m.id);assert.equal(unchanged.version,1);assert.deepEqual(unchanged.entries,source.entries);
+  await ok('stock',{productId:1,version:0,unit:'L',quantity:5,notes:'Contagem'});assert.equal((await ok('stock-use',{appId:detail.apps[0].id,version:1,notes:'Dose ajustada'})).quantity,0.25);
+  await f.query("INSERT INTO prunings(id,data,actor) SELECT COALESCE(MAX(id),0)+1,$1,'Teste' FROM prunings",[JSON.stringify(['1','2027.2','2027-05-01'])]);
+  const next=await ok('schedules',{...body,cycle:'2027.2',baseDate:'2027-05-01',overrides:[{id:'pending',dap:0,doseHa:'100',dose100:'50',volume:'500'}]});assert.equal((await ok('schedule?id='+next.id)).snapshot.entries[0].dose,'100');assert.equal((await ok('schedule?id='+saved.id)).snapshot.entries[0].dose,'250');
+ }finally{await f.pg.close()}
+});

@@ -579,10 +579,10 @@
   "Dose registrada / origem": "Dose registrata / origine",
   "Dose calculada / ha": "Dose calcolata / ha",
   "Diferença da dose": "Differenza della dose",
-  "Quantidade na área": "Quantità nell'area",
+  "Quantidade na área": "Quantità nell’area",
   "Quantidade para estoque": "Quantità per il magazzino",
   "Custo calculado / ha": "Costo calcolato / ha",
-  "Custo na área": "Costo nell'area",
+  "Custo na área": "Costo nell’area",
   "Custo de origem / ha": "Costo originale / ha",
   "Diferença do custo": "Differenza del costo",
   "Conferência": "Verifica",
@@ -676,5 +676,8 @@
   "Preencha o DAP na métrica para usar este item.": "Compila il DAP nel modello per utilizzare questa voce.",
   "Revise o DAP dos itens: informe um número inteiro entre -730 e 1460 ou deixe em branco.": "Controlla il DAP: inserisci un intero tra -730 e 1460 oppure lascia vuoto.",
   "Nome": "Nome",
-  "Informe um nome de até 150 caracteres.": "Inserisci un nome di massimo 150 caratteri."
+  "Informe um nome de até 150 caracteres.": "Inserisci un nome di massimo 150 caratteri.",
+  "Revise os ajustes da programação.": "Controlla le modifiche della programmazione.",
+  "Informe um DAP inteiro entre -730 e 1460.": "Inserisci un DAP intero tra -730 e 1460.",
+  "Preencha o DAP nesta linha para usar este item.": "Compila il DAP in questa riga per usare la voce."
 }
