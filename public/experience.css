@@ -10,8 +10,10 @@ html[data-theme=dark] :is(input,textarea)::placeholder{color:var(--muted);opacit
 @media print{html[data-theme] :is(input,textarea)::placeholder{color:#555!important}}
 
 dialog.calculation-dialog{width:min(1400px,94vw);max-height:92dvh} .calculation-dialog .operation-form{padding:4px} #audit-table .scroll{max-height:50dvh;overflow:auto} #audit-table th{position:sticky;top:0;z-index:1} #audit-area{max-width:220px} .calculation-dialog .foot{position:sticky;bottom:0;background:var(--surface,#fff);gap:12px;flex-wrap:wrap} @media(max-width:600px){dialog.calculation-dialog{padding:16px}#audit-table .scroll{max-height:40dvh}.calculation-dialog p{font-size:13px}}
-/* Dashboard shortcut and centered sidebar identity. */
-aside .brand{position:relative;justify-content:center;padding:0 36px}
+/* Dashboard shortcut and compact sidebar identity. */
+@media(min-width:781px){.frame:not(.collapsed){grid-template-columns:188px minmax(0,1fr)}}
+aside nav>button,aside nav>details>summary{font-size:13px}
+aside .brand{position:relative;justify-content:flex-start;padding:0 36px 0 18px}
 aside .brand img{margin:0;max-width:100%;max-height:62px}
 aside .brand button{position:absolute;right:7px;top:50%;transform:translateY(-50%)}
 html[data-theme] aside nav>button[data-go="home"]{border:1px solid rgba(211,96,115,.5);border-radius:6px;background:rgba(165,41,59,.24);color:#fff;transition:background .15s,border-color .15s}
