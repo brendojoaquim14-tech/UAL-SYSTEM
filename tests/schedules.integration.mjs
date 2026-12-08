@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup} from './profiles-fixture.mjs';
 
-test('saved schedules freeze choices and data, with audited realization only',async()=>{
+test('saved schedules freeze choices and data, with independent audited actual doses and realization',async()=>{
  const f=await setup();const call=(p,b,who='admin')=>f.request(p,{cookie:f.cookies[who],body:b});const ok=async(p,b,who)=>{const r=await call(p,b,who);assert.equal(r.status,200,await r.clone().text());return r.json()};
  try{
   const metric={name:'Padrão',reference:'poda',active:true,source:'Planilha',parcel:'L7-AB',entries:[-14,0,7].map((dap,i)=>({id:'row'+i,dap,productId:1,sourceProduct:'Produto',sourceCode:'001',unit:'ml',doseHa:'0',dose100:'30',volume:'750',dose:'225',unitPrice:'47',notes:'Condição '+i}))};
@@ -36,9 +36,32 @@ test('saved schedules freeze choices and data, with audited realization only',as
   assert.equal((await ok('schedules')).rows[0].done,1);
   assert.ok((await f.query("SELECT id FROM audit WHERE entity='Programações fitossanitárias' AND action='Realização'")).rows.length);
   await f.db.initialize();assert.deepEqual((await ok('schedule?id='+saved.id)).snapshot,before.snapshot);
+  const dose={scheduleId:saved.id,appId:tracked.apps[0].id,version:2,doseHa:'0',dose100:'50',volume:'500',unitPrice:'47'};
+  assert.equal((await call('schedule-dose',dose,'consulta')).status,403);
+  assert.equal((await call('schedule-dose',{...dose,scheduleId:999})).status,404);
+  assert.equal((await call('schedule-dose',{...dose,volume:'-2'})).status,400);
+  const changed=await ok('schedule-dose',{...dose,dose:'999999',areaHa:100});
+  assert.equal(changed.calculation.dose,250);assert.equal(changed.calculation.stockQuantity,0.25);assert.equal(changed.calculation.costHa,11.75);
+  assert.equal((await call('schedule-dose',dose)).status,409);
+  const actual=await ok('schedule?id='+saved.id);assert.deepEqual(actual.snapshot,before.snapshot);assert.equal(actual.apps[0].schedule.dose,'250');assert.equal(actual.apps[1].schedule.dose,'225');
+  assert.equal((await ok('metrics')).find(x=>x.id===m.id).entries[0].volume,'500');
+  assert.ok((await f.query("SELECT id FROM audit WHERE action='Ajuste de dose'")).rows.length);
+  await ok('stock',{productId:1,version:0,unit:'L',quantity:5,notes:'Contagem'});
+  await ok('schedule-status',{scheduleId:saved.id,appId:actual.apps[0].id,version:3,realization:'Realizado'});
+  const consumption=await ok('stock-use',{appId:actual.apps[0].id,version:4,notes:'Conferido'});assert.equal(consumption.quantity,0.25);
+  assert.equal((await call('schedule-dose',{...dose,version:4})).status,400);
+  await ok('stock-use',{appId:actual.apps[0].id,version:4,reverse:true,notes:'Rever dose'});
+  await ok('schedule-dose',{...dose,version:4,doseHa:'100',dose100:'30'});
+  assert.equal((await ok('schedule?id='+saved.id)).apps[0].schedule.dose,'100');
+  const filters=await ok('schedule-filters');assert.ok(filters.prunings.some(p=>p.date==='2026-11-30'));assert.ok(filters.prunings.some(p=>p.date==='2027-02-01'));
+  assert.equal((await ok('schedules?cycle=2027.1&areaId=1&pruningDate=2026-11-30')).total,1);
+  for(const query of ['cycle=2027.2','areaId=2','pruningDate=2027-02-01'])assert.equal((await ok('schedules?'+query)).total,0);
+  // Every matching row is returned, independent of the old page parameter.
+  for(let i=0;i<55;i++)await f.query("INSERT INTO schedules(work_year,area_id,cycle,snapshot,created_by) VALUES(2027,1,'2027.1',$1,'Teste')",[JSON.stringify(before.snapshot)]);
+  assert.equal((await ok('schedules?cycle=2027.1&page=10')).rows.length,56);
   // Revocation is enforced on reads, search and detail too.
   await f.query("UPDATE profiles SET permissions='[]'::jsonb WHERE id=(SELECT profile_id FROM users WHERE name='consulta')");
-  for(const path of ['schedules','schedule?id='+saved.id,'schedule-options'])assert.equal((await call(path,undefined,'consulta')).status,403);
+  for(const path of ['schedules','schedule?id='+saved.id,'schedule-options','schedule-filters'])assert.equal((await call(path,undefined,'consulta')).status,403);
  }finally{await f.pg.close();}
 });
 

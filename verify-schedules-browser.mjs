@@ -24,15 +24,21 @@ try{
  assert.ok((await page.locator('.metric-excel tbody tr').first().boundingBox()).height<40);
  await page.screenshot({path:new URL('./metrics-preview.png',import.meta.url).pathname});
  await page.evaluate(()=>navigate('apps'));await page.getByText('Nenhuma programação cadastrada.',{exact:true}).waitFor();
+ assert.equal(await page.locator('#schedules-period').inputValue(),'2027.1');assert.ok(await page.locator('#schedules-pruning').isDisabled());
+ assert.equal(await page.locator('#schedules-prev,#legacy-apps,#content .heading').count(),0);
+ await page.locator('#schedules-area option[value="1"]').waitFor({state:'attached'});await page.locator('#schedules-area').selectOption('1');assert.ok(await page.locator('#schedules-pruning').isEnabled());await page.locator('#schedules-pruning').selectOption('2026-11-30');
+ const fields=await page.locator('.schedule-filters input,.schedule-filters select,.schedule-filters button').evaluateAll(els=>els.map(el=>({height:el.getBoundingClientRect().height,bottom:el.getBoundingClientRect().bottom})));assert.ok(fields.every(x=>Math.abs(x.height-42)<1));assert.ok(fields.every(x=>Math.abs(x.bottom-fields[0].bottom)<1));
+ await page.screenshot({path:new URL('./schedule-list-preview.png',import.meta.url).pathname});
  await page.getByRole('button',{name:'Nova programação',exact:true}).click();await page.locator('#schedule-form').waitFor();
  await page.locator('[name=areaId]').selectOption('1');await page.locator('[name=cycle]').selectOption('2027.1');await page.locator('[name=metricId]').selectOption(String(metric.id));
  assert.equal(await page.locator('#schedule-preview tbody tr').count(),3);
  assert.ok((await page.locator('#schedule-preview tbody tr').first().innerText()).includes('16/11/2026'));
  await page.locator('[data-use-entry="1"]').uncheck();
  await page.screenshot({path:new URL('./schedule-draft-preview.png',import.meta.url).pathname});
- await page.getByRole('button',{name:'Salvar programação',exact:true}).click();await page.getByText('Programação salva. Datas, produtos, doses e itens utilizados estão fixos.').waitFor();
+ await page.getByRole('button',{name:'Salvar programação',exact:true}).click();await page.getByText('Ajuste as doses e acompanhe a realização. As alterações não modificam a métrica original.').waitFor();
  assert.equal(await page.locator('[data-status]').count(),2);assert.equal(await page.getByText('Não usado',{exact:true}).count(),1);
  assert.equal(await page.locator('#content input[data-field]').count(),0);
+ await page.locator('[data-edit-dose]').first().click();await page.locator('dialog [name=dose100]').fill('50');await page.locator('dialog [name=volume]').fill('500');await page.getByRole('button',{name:'Salvar dose',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});assert.ok((await page.locator('.schedule-sheet tbody tr').first().innerText()).includes('250'));assert.equal((await api('metrics')).find(m=>m.id===metric.id).entries[0].dose,'225');
  await page.locator('[data-status]').first().selectOption('Não realizado');await page.locator('[data-save-status]').first().click();await page.getByText('Realização salva.',{exact:true}).waitFor();
  await page.screenshot({path:new URL('./schedule-saved-preview.png',import.meta.url).pathname});
  await page.getByRole('button',{name:'Voltar para listagem',exact:true}).click();await page.getByRole('button',{name:'Abrir programação',exact:true}).waitFor();
@@ -42,5 +48,5 @@ try{
  await page.screenshot({path:new URL('./schedule-dark-preview.png',import.meta.url).pathname});
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:new URL('./schedule-mobile-preview.png',import.meta.url).pathname});
  const title=await page.locator('.system-name').boundingBox(),controls=await page.locator('.header-controls').boundingBox();assert.ok(title.x+title.width<=controls.x+1||title.y+title.height<=controls.y+1);assert.ok(controls.x+controls.width<=391);
- assert.deepEqual(errors,[]);console.log('PASS: compact metric, list/create/select/save/frozen detail/status persistence, Italian, dark mode, mobile header and logo close.');
+ assert.deepEqual(errors,[]);console.log('PASS: compact metric, list/create/select/save/actual dose recalculation/status persistence, Italian, dark mode, mobile header and logo close.');
 }finally{await browser.close();await f.pg.close();}

@@ -639,3 +639,14 @@ Vol. (L/ha)	Vol. (L/ha)	Vol. (L/ha)
 Remover item {0}	Remove item {0}	Eliminar elemento {0}
 {0} itens	{0} items	{0} elementos
 Métrica inativa: confira e ative no cadastro antes de salvar. {0}	Inactive template: review and activate it before saving. {0}	Plantilla inactiva: revise y actívela antes de guardar. {0}
+Selecione a área	Select an area	Seleccione el área
+Todas as datas	All dates	Todas las fechas
+A métrica será copiada para esta programação. Depois, ajuste as doses e a realização sem alterar o modelo.	The template will be copied into this schedule. Then adjust doses and completion without changing the template.	La plantilla se copiará a esta programación. Después ajuste las dosis y la realización sin cambiar la plantilla.
+Ajuste as doses e acompanhe a realização. As alterações não modificam a métrica original.	Adjust doses and track completion. Changes do not modify the original template.	Ajuste las dosis y siga la realización. Los cambios no modifican la plantilla original.
+Editar dose	Edit dose	Editar dosis
+Salvar dose	Save dose	Guardar dosis
+Dose/ha preenchida tem prioridade sobre Dose/100L.	A filled Dose/ha takes priority over Dose/100L.	La dosis/ha indicada tiene prioridad sobre dosis/100L.
+Dose final/ha: {0} · Quantidade na área: {1} · R$/ha: {2} · Custo total: {3}	Final dose/ha: {0} · Area quantity: {1} · R$/ha: {2} · Total cost: {3}	Dosis final/ha: {0} · Cantidad del área: {1} · R$/ha: {2} · Costo total: {3}
+Estorne a baixa de estoque antes de alterar a dose.	Reverse inventory consumption before changing the dose.	Revierta el consumo de inventario antes de cambiar la dosis.
+Informe valores válidos para as doses, a calda e o preço.	Enter valid doses, spray volume and price.	Introduzca dosis, volumen y precio válidos.
+Confira a dose, a unidade e a área da aplicação.	Check the dose, unit and application area.	Revise la dosis, unidad y área de aplicación.
