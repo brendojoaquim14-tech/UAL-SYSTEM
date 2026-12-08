@@ -683,5 +683,8 @@
   "Alterações salvas.": "Modifiche salvate.",
   "Revise os campos da aplicação.": "Controlla i campi dell’applicazione.",
   "Informe uma observação de até 2000 caracteres.": "Inserisci una nota di massimo 2000 caratteri.",
-  "Estorne a baixa de estoque antes de alterar a aplicação.": "Annulla lo scarico di magazzino prima di modificare l’applicazione."
+  "Estorne a baixa de estoque antes de alterar a aplicação.": "Annulla lo scarico di magazzino prima di modificare l’applicazione.",
+  "A partir da semana": "Dalla settimana",
+  "Incluir novo +": "Aggiungi nuovo +",
+  "Semana inválida.": "Settimana non valida."
 }
