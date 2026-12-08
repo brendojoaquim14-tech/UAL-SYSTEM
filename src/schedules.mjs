@@ -25,21 +25,31 @@ export function createScheduleStore(transaction){return {
   if(metric.reference==='poda'&&b.baseDate!==undefined&&b.baseDate!==baseDate)deny('A data de poda mudou. Reabra a prévia antes de salvar.',409);
   const selection=b.selectedIds??metric.entries.map(e=>e.id);
   if(!Array.isArray(selection)||!selection.length||selection.length>2000||selection.some(x=>typeof x!=='string')||new Set(selection).size!==selection.length||selection.some(id=>!metric.entries.some(e=>e.id===id)))deny('Selecione os itens que deseja usar na programação.');
+  const overrides=b.overrides??[];
+  if(!Array.isArray(overrides)||overrides.length>2000)deny('Revise os ajustes da programação.');
+  const changes=new Map(),allowedKeys=['id','dap','volume','doseHa','dose100','unitPrice'];
+  for(const row of overrides){
+   if(!row||typeof row!=='object'||Array.isArray(row)||typeof row.id!=='string'||changes.has(row.id)||!metric.entries.some(e=>e.id===row.id)||Object.keys(row).some(k=>!allowedKeys.includes(k)))deny('Revise os ajustes da programação.');
+   if(Object.hasOwn(row,'dap')&&row.dap!==null&&(!Number.isInteger(row.dap)||row.dap< -730||row.dap>1460))deny('Informe um DAP inteiro entre -730 e 1460.');
+   for(const key of ['volume','doseHa','dose100','unitPrice'])if(Object.hasOwn(row,key)&&(typeof row[key]!=='string'||row[key].length>30||row[key].trim()!==''&&number(row[key])===null))deny('Informe valores válidos para as doses, a calda e o preço.');
+   changes.set(row.id,row);
+  }
   const chosen=new Set(selection),products=(await c.query('SELECT p.id,p.data,p.family_id,p.dose_number,r.family_number FROM products p LEFT JOIN products r ON r.id=COALESCE(p.family_id,p.id) FOR SHARE OF p')).rows;
   const entries=metric.entries.map(original=>{
-   const e=normalizeMetricDose(original),p=products.find(p=>p.id===e.productId),d=p?JSON.parse(p.data):[];
+   const adjustment=changes.get(original.id)||{},e=normalizeMetricDose({...original,...adjustment}),p=products.find(p=>p.id===e.productId),d=p?JSON.parse(p.data):[];
    if(chosen.has(e.id)){
-    if(number(e.dose)!==number(original.dose))deny('As doses da métrica precisam ser recalculadas. Confira e salve a métrica.');
+    if(!['volume','doseHa','dose100'].some(k=>Object.hasOwn(adjustment,k))&&number(e.dose)!==number(original.dose))deny('As doses da métrica precisam ser recalculadas. Confira e salve a métrica.');
     if(!Number.isInteger(e.dap))deny('Preencha o DAP dos itens selecionados.');
     if(!p)deny('Vincule os produtos dos itens selecionados.');
     if(e.dose===''||e.dose==null||!e.unit)deny('Confira a dose e a unidade dos itens selecionados.');
+    const calc=calculateDose(e,areaHa);if(calc.quantity===null||calc.stockQuantity===null)deny('Confira a dose e a unidade dos itens selecionados.');
    }
    let date='';if(Number.isInteger(e.dap)){const dt=new Date(baseDate+'T00:00:00Z');dt.setUTCDate(dt.getUTCDate()+e.dap);date=dt.toISOString().slice(0,10);if(chosen.has(e.id)&&!dateOK(date))deny('Data calculada fora do intervalo permitido.');}
    return {...e,selected:chosen.has(e.id),date,productName:d[0]||e.sourceProduct||'',productCode:p?productCode(p):e.sourceCode||'',group:e.group??d[11]??'',class:d[9]||'',target:d[10]||'',costHa:calculateDose(e).costHa,areaHa,metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate};
   });
   await c.query('LOCK TABLE apps IN EXCLUSIVE MODE');
   if((await c.query('SELECT id FROM schedules WHERE metric_id=$1 AND area_id=$2 AND cycle=$3',[metric.id,b.areaId,b.cycle])).rows.length||(await c.query('SELECT id FROM apps WHERE metric_id=$1 AND data::jsonb->>1=$2 AND data::jsonb->>5=$3 LIMIT 1',[metric.id,String(b.areaId),b.cycle])).rows.length)deny('Esta métrica já possui uma programação nesta área e ciclo.',409);
-  const snapshot={metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate,areaData,areaName:areaLabel(areaData),areaHa,responsible:user.name,createdById:user.id,entries};
+  const snapshot={metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate,areaData,areaName:areaLabel(areaData),areaHa,responsible:user.name,createdById:user.id,metricEntries:metric.entries,entries};
   const schedule=(await c.query('INSERT INTO schedules(work_year,area_id,cycle,metric_id,snapshot,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[year,b.areaId,b.cycle,metric.id,JSON.stringify(snapshot),user.name])).rows[0];
   let id=(await c.query('SELECT COALESCE(MAX(id),0) AS id FROM apps')).rows[0].id;
   for(const e of entries.filter(e=>e.selected)){

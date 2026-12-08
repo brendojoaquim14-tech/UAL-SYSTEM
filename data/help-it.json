@@ -53,7 +53,7 @@
     ],
     "generate-applications": [
       "Creare una programmazione e seguire l’esecuzione",
-      "Crea una programmazione scegliendo area e ciclo, poi carica un modello attivo. Area, ciclo e anno restano bloccati dopo il caricamento. L’utente connesso viene registrato automaticamente come autore. Le voci senza DAP restano escluse finché il modello non viene completato. Le modifiche successive al modello non cambiano le programmazioni salvate. Puoi modificare le dosi e seguire la realizzazione."
+      "Crea una programmazione scegliendo area e ciclo, poi carica un modello attivo. Area, ciclo e anno restano bloccati. L’utente connesso viene registrato come autore. Nell’anteprima puoi compilare DAP e modificare volume, dose/ha, dose/100L e prezzo: date, settimane, dosi, quantità e costi vengono ricalcolati. Compilare DAP abilita Usa; selezionalo per includere la voce. Le modifiche rimangono solo in questa programmazione e non cambiano il modello originale. Dose/ha positiva ha priorità su dose/100L."
     ],
     "stock-balances": [
       "Giacenze e storico di magazzino",
