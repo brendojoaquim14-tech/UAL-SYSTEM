@@ -116,3 +116,10 @@ html[data-theme=dark] .schedule-sheet td{color:#eef5f0}
 aside .account{padding:4px 3px;gap:6px;min-height:38px;flex-shrink:0}aside .account .avatar{width:24px;height:24px;font-size:10px}aside .account .identity{padding:0;line-height:1.15}aside .account .identity strong{font-size:11px;line-height:1.15}aside .account .identity small{font-size:9px;line-height:1.15;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}aside .account .exit{width:28px;height:28px;padding:2px;font-size:22px;display:grid;place-items:center;flex-shrink:0}
 
 #schedule-preview input[data-preview-field]{width:78px;min-width:60px;background:var(--surface);color:var(--text);border:1px solid var(--line)}#schedule-preview input[data-preview-field=dap]{width:62px}#schedule-preview input[data-preview-field]:focus{border-color:var(--brand);outline:2px solid var(--focus);outline-offset:-1px}
+/* Alinha as tabelas dos cadastros à pesquisa e suaviza suas bordas. */
+#table>.scroll{margin:0 12px 12px;width:fit-content;max-width:calc(100% - 24px);border:1px solid var(--line);border-radius:9px;overflow:auto}
+#table>.scroll>table{border-collapse:separate;border-spacing:0}
+#table>.scroll th,#table>.scroll td{border-width:0 1px 1px 0}
+#table>.scroll tr>:last-child{border-right:0}
+#table>.scroll tbody tr:last-child>td{border-bottom:0}
+#table>.top-scroll{margin:0 12px;width:calc(100% - 24px);border-radius:7px}
