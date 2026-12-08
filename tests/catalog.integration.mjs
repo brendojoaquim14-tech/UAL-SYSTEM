@@ -21,7 +21,7 @@ test('product families preserve identities, stock ledger and dosage links',async
  await query('INSERT INTO stock_usage(app_id,movement_id,active) VALUES(1,$1,true)',[consumed.id]);
  await query('DELETE FROM migrations WHERE id=5');await db.initialize();
  await t.test('migration groups same product and keeps a different name separate',async()=>{
-  const rows=await json('products');assert.deepEqual(rows.map(p=>p.id),[1,2,3,4,5]);assert.deepEqual(rows.slice(0,4).map(p=>p.product_code),['0001.1','0001.2','0001.3','0001.4']);assert.equal(rows[4].family_id,5);assert.deepEqual(rows.map(p=>p.data),seed.products.slice(0,5));assert.equal((await json('apps'))[0].data[2],'2');
+  const rows=await json('products');assert.deepEqual(rows.map(p=>p.id),[1,2,3,4,5]);assert.deepEqual(rows.slice(0,4).map(p=>p.product_code),['1.1','1.2','1.3','1.4']);assert.equal(rows[4].family_id,5);assert.deepEqual(rows.map(p=>p.data),seed.products.slice(0,5));assert.equal((await json('apps'))[0].data[2],'2');
   const stock=await json('stock');assert.equal(stock.length,2);assert.equal(Number(stock[0].balance),6.5);assert.equal(stock[0].counted_at,null);assert.equal((await json('stock-moves?product=1')).total,3);
  });
  await t.test('historical consumption reversal uses root unit and leaves original ledger intact',async()=>{
@@ -30,7 +30,7 @@ test('product families preserve identities, stock ledger and dosage links',async
  });
  await t.test('new dose joins base and metrics keep distinct exact doses',async()=>{
   const data=[...seed.products[0]];data[4]=75;data[13]=750;data[18]='';
-  const p=await json('products',{data,familyId:1});assert.equal(p.product_code,'0001.5');assert.equal((await json('stock')).length,2);
+  const p=await json('products',{data,familyId:1});assert.equal(p.product_code,'1.5');assert.equal((await json('stock')).length,2);
   const products=await json('products');assert.equal(matchMetricProduct({sourceProduct:'Disperse',sourceCode:'102348.3',dose100:'350',unit:'ml'},products),4);assert.equal(matchMetricProduct({sourceProduct:'Disperse',sourceCode:'102348.3',dose100:'75',unit:'ml'},products),6);
   assert.equal((await call('products',{data,familyId:1},'consulta')).status,403);
   const root=products[0];await json('product-family',{id:1,version:root.version,name:'Disperse UAL'});assert.ok((await json('products')).filter(p=>p.family_id===1).every(p=>p.data[0]==='Disperse UAL'));
@@ -52,7 +52,7 @@ test('reference metric populates L7-AB, preserves source dose and blocks missing
  try{
  await f.query('DELETE FROM products');
  for(const [i,data]of seed.products.entries())await f.query('INSERT INTO products(id,data) VALUES($1,$2)',[i+1,JSON.stringify(data)]);
- await initializeFamilies({query:f.query});await f.query('DELETE FROM migrations WHERE id=6');await f.db.initialize();await f.db.initialize();
+ await f.query('BEGIN');await initializeFamilies({query:f.query});await f.query('COMMIT');await f.query('DELETE FROM migrations WHERE id=6');await f.db.initialize();await f.db.initialize();
  const rows=(await f.query('SELECT * FROM metrics')).rows;assert.equal(rows.length,1);const m=rows[0];assert.equal(m.entries.length,170);assert.equal(m.entries.filter(e=>e.dap===null).length,44);assert.equal(m.active,false);assert.equal(m.reference,'poda');assert.equal(m.parcel,'L7-AB');assert.ok(!JSON.stringify(m.entries).includes('#N/D'));
  const e=m.entries.find(e=>e.sourceProduct==='Disperse'&&e.dap===-14);assert.equal(e.productId,4);assert.equal(e.volume,'750');assert.equal(e.dose100,'350');assert.equal(e.dose,'2625');
  assert.doesNotThrow(()=>validateMetric(m));assert.throws(()=>validateMetric({...m,active:true}),/DAP/);
@@ -60,3 +60,4 @@ test('reference metric populates L7-AB, preserves source dose and blocks missing
  console.log('Reference pending links:',m.entries.filter(e=>!e.productId).map(e=>e.sourceProduct+' '+e.doseHa+'/'+e.dose100));
  }finally{await f.pg.close()}
 });
+

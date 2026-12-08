@@ -1,3 +1,4 @@
+import {normalizeMetricDose,number,calculateDose} from './dose-calculations.mjs';
 import {can,deny} from './access.mjs';
 import {parseNfe,validDocument,dateOK} from './nfe.mjs';
 import {validateMetric} from './metrics.mjs';
@@ -81,7 +82,8 @@ export function createOperationsStore(transaction){
    if(metric.reference==='poda')baseDate=JSON.parse((await c.query('SELECT data FROM prunings WHERE data::jsonb->>0=$1 AND data::jsonb->>1=$2 FOR SHARE',[String(b.areaId),b.cycle])).rows[0]?.data||'[]')[2];
    if(!dateOK(baseDate))deny(metric.reference==='poda'?'Cadastre a poda desta área e ciclo.':'Informe a data de colheita de referência.');
    if(metric.reference==='poda'&&b.baseDate!==undefined&&b.baseDate!==baseDate)deny('A data de poda mudou. Reabra a prévia antes de gerar.',409);
-   const entries=metric.entries;
+   const entries=metric.entries.map(normalizeMetricDose);
+   if(entries.some((e,i)=>number(e.dose)!==number(metric.entries[i].dose)))deny('As doses da métrica precisam ser recalculadas. Abra a métrica, confira os cálculos e salve antes de gerar.');
     if(entries.some(e=>!Number.isInteger(e.dap)))deny('Preencha o DAP de todos os itens antes de gerar o fito.');
    if(!entries.length||entries.some(e=>!e.productId))deny('Vincule todos os produtos da métrica antes de gerar.');
    if(entries.some(e=>e.dose===''||e.dose==null||!e.unit))deny('Confira a dose e a unidade de todos os itens da métrica.');
@@ -92,9 +94,10 @@ export function createOperationsStore(transaction){
     if(!(await c.query('SELECT id FROM products WHERE id=$1',[e.productId])).rows.length)deny('Produto da métrica não existe mais.');
     const date=new Date(baseDate+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+e.dap);const scheduled=date.toISOString().slice(0,10);
     const data=[scheduled,String(b.areaId),String(e.productId),b.responsible.trim(),e.notes||'',b.cycle,'Realizado'];
-    await c.query('INSERT INTO apps(id,data,actor,schedule,metric_id,metric_line) VALUES($1,$2,$3,$4,$5,$6)',[++id,JSON.stringify(data),user.name,JSON.stringify({...e,metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate,areaHa}),metric.id,e.id]);
+    await c.query('INSERT INTO apps(id,data,actor,schedule,metric_id,metric_line) VALUES($1,$2,$3,$4,$5,$6)',[++id,JSON.stringify(data),user.name,JSON.stringify({...e,costHa:calculateDose(e).costHa,metricName:metric.name,metricVersion:metric.version,reference:metric.reference,baseDate,areaHa}),metric.id,e.id]);
    }
    await audit(c,user,'Geração','Métricas',metric.id,null,{areaId:b.areaId,cycle:b.cycle,baseDate,quantity:entries.length});return {count:entries.length};
   })}
  };
 }
+

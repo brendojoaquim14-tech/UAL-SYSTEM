@@ -568,3 +568,35 @@ Entrada NF-e	Invoice receipt	Entrada de factura
 Consumo fito	Application consumption	Consumo fitosanitario
 Estorno de consumo	Consumption reversal	Reversión de consumo
 Observações item {0}	Notes item {0}	Observaciones elemento {0}
+
+
+Conferir cálculos	Review calculations	Revisar cálculos
+Conferência dos cálculos	Calculation review	Revisión de cálculos
+Área para conferir (ha)	Area to review (ha)	Área a revisar (ha)
+Exportar conferência	Export review	Exportar revisión
+Dose final / ha	Final dose / ha	Dosis final / ha
+Preço / L, kg ou un	Price / L, kg or unit	Precio / L, kg o unidad
+Preço por L, kg ou unidade	Price per L, kg or unit	Precio por L, kg o unidad
+Dose registrada / origem	Recorded / source dose	Dosis registrada / origen
+Dose calculada / ha	Calculated dose / ha	Dosis calculada / ha
+Diferença da dose	Dose difference	Diferencia de dosis
+Quantidade na área	Quantity for the area	Cantidad para el área
+Quantidade para estoque	Inventory quantity	Cantidad para inventario
+Custo calculado / ha	Calculated cost / ha	Costo calculado / ha
+Custo na área	Cost for the area	Costo para el área
+Custo de origem / ha	Source cost / ha	Costo original / ha
+Diferença do custo	Cost difference	Diferencia de costo
+Conferência	Review	Revisión
+Dados incompletos	Incomplete data	Datos incompletos
+Divergência	Difference	Diferencia
+Duas bases preenchidas: usando /ha	Both bases filled: using /ha	Ambas bases completas: usando /ha
+Sem dose de origem	No source dose	Sin dosis original
+Dose conferida	Dose checked	Dosis verificada
+Custo parcial:	Partial cost:	Costo parcial:
+Custo total:	Total cost:	Costo total:
+Comparação com os valores registrados ou importados. A dose por hectare prevalece quando informada; caso contrário, dose por 100 L × calda ÷ 100. O preço deve corresponder a L, kg ou unidade.	Comparison with recorded or imported values. The per-hectare dose takes precedence; otherwise, dose per 100 L × spray volume ÷ 100. The price must be per L, kg or unit.	Comparación con valores registrados o importados. Prevalece la dosis por hectárea; de lo contrario, dosis por 100 L × volumen de caldo ÷ 100. El precio debe corresponder a L, kg o unidad.
+As doses da métrica precisam ser recalculadas. Abra a métrica, confira os cálculos e salve antes de gerar.	The schedule doses need recalculation. Open the schedule, review the calculations and save before generating applications.	Las dosis del programa deben recalcularse. Abra el programa, revise los cálculos y guarde antes de generar aplicaciones.
+Dose final / ha item {0}	Final dose / ha item {0}	Dosis final / ha ítem {0}
+Preço / L, kg ou un item {0}	Price / L, kg or unit item {0}	Precio / L, kg o unidad ítem {0}
+{0} itens · {1} divergências · {2} itens incompletos · Custo parcial: {3}	{0} items · {1} differences · {2} incomplete items · Partial cost: {3}	{0} ítems · {1} diferencias · {2} ítems incompletos · Costo parcial: {3}
+{0} itens · {1} divergências · {2} itens incompletos · Custo total: {3}	{0} items · {1} differences · {2} incomplete items · Total cost: {3}	{0} ítems · {1} diferencias · {2} ítems incompletos · Costo total: {3}
