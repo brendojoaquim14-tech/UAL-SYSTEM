@@ -20,7 +20,7 @@ test('123 supplied spreadsheet values: final dose; 102 comparable costs',()=>{
 test('dose bases, unit conversion and area preserve precision',()=>{
  const row={doseHa:'0',dose100:'350',volume:'750',unit:'ml',unitPrice:'65,79'};
  assert.deepEqual(calculateDose(row,'0.98'),{dose:2625,quantity:2572.5,stockQuantity:2.5725,stockUnit:'L',costHa:172.69875,costTotal:169.244775,basis:'100L',conflictingBases:false});
- assert.equal(calculateDose({...row,doseHa:'3500'}).dose,3500);
+ assert.equal(calculateDose({...row,doseHa:'3500'}).dose,6125);
  assert.equal(calculateDose({...row,dose100:'30'}).dose,225);
  assert.equal(calculateDose({...row,volume:'500'}).dose,1750);
  assert.equal(calculateDose({...row,volume:''}).dose,null);
@@ -41,3 +41,4 @@ test('catalogue computed fields follow the base and ignore stale derived values'
  for(const data of seed){const calc=calculateProduct(data);if(calc[13]===''){pending++;continue;}if(data[13]===null||data[13]===''){missingOriginal++;continue;}assert.ok(Math.abs(calc[13]-Number(data[13]))<0.000001,data[0]);matched++;}
  assert.equal(matched,483);assert.equal(pending,20);assert.equal(missingOriginal,13);
 });
+

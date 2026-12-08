@@ -1,6 +1,6 @@
 import {can,deny} from './access.mjs';
 import {applicationQuantity} from './stock.mjs';
-const stockQuery=`SELECT p.id,p.data,p.family_id,p.dose_number,p.family_number,s.unit,s.counted_at,COALESCE(s.version,0) AS version,(SELECT COALESCE(sum(ual_stock_convert(m.quantity,m.unit,s.unit)),0)::text FROM stock_moves m JOIN products v ON v.id=m.product_id WHERE COALESCE(v.family_id,v.id)=p.id) AS balance,(SELECT count(*)::integer FROM stock_moves m JOIN products v ON v.id=m.product_id WHERE COALESCE(v.family_id,v.id)=p.id AND ual_stock_convert(m.quantity,m.unit,s.unit) IS NULL) AS unit_conflicts FROM products p LEFT JOIN stock_products s ON s.product_id=p.id WHERE p.family_id=p.id ORDER BY p.id`;
+export const stockQuery=`SELECT p.id,p.data,p.family_id,p.dose_number,p.family_number,s.unit,s.counted_at,COALESCE(s.version,0) AS version,(SELECT COALESCE(sum(ual_stock_convert(m.quantity,m.unit,s.unit)),0)::text FROM stock_moves m JOIN products v ON v.id=m.product_id WHERE COALESCE(v.family_id,v.id)=p.id) AS balance,(SELECT count(*)::integer FROM stock_moves m JOIN products v ON v.id=m.product_id WHERE COALESCE(v.family_id,v.id)=p.id AND ual_stock_convert(m.quantity,m.unit,s.unit) IS NULL) AS unit_conflicts FROM products p LEFT JOIN stock_products s ON s.product_id=p.id WHERE p.family_id=p.id ORDER BY p.id`;
 export async function stockApi({action,req,db,me,b,post,out,q}){
  if(!['stock','stock-moves','stock-use','invoice-product','planning'].includes(action))return null;
  const permission=action==='invoice-product'?'invoices.write':action==='planning'?'planning.view':'stock.'+(post?'write':'view');if(!can(me,permission))deny('Seu perfil não permite esta operação.',403);
@@ -16,7 +16,7 @@ export async function stockApi({action,req,db,me,b,post,out,q}){
   const weeks=Math.max(1,Math.min(52,Math.floor(Number(params.get('weeks'))||12))),today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()),first=new Date(today+'T00:00:00Z');first.setUTCDate(first.getUTCDate()-((first.getUTCDay()+6)%7));
   const dates=Array.from({length:weeks},(_,i)=>new Date(first.getTime()+i*7*86400000).toISOString().slice(0,10)),end=new Date(first.getTime()+weeks*7*86400000).toISOString().slice(0,10);
   const products=(await q(stockQuery).all()).results.map(p=>({...p,data:JSON.parse(p.data)})),areas=(await q('SELECT id,data FROM areas').all()).results.map(a=>({...a,data:JSON.parse(a.data)}));
-  const apps=(await q("SELECT a.* FROM apps a WHERE data::jsonb->>0>=? AND data::jsonb->>0<? AND COALESCE(data::jsonb->>6,'')<>'Não realizado' AND NOT EXISTS(SELECT 1 FROM stock_usage u WHERE u.app_id=a.id AND u.active=true)",dates[0],end).all()).results;
+  const apps=(await q("SELECT a.* FROM apps a WHERE data::jsonb->>0>=? AND data::jsonb->>0<? AND NOT EXISTS(SELECT 1 FROM stock_usage u WHERE u.app_id=a.id AND u.active=true)",dates[0],end).all()).results;
   const variants=(await q('SELECT id,family_id FROM products').all()).results,byId=new Map(variants.map(p=>[p.id,p.family_id]));const required=new Map(),warnings=[];
   for(const app of apps){const d=JSON.parse(app.data),p=products.find(p=>p.id===(byId.get(Number(d[2]))||Number(d[2]))),area=areas.find(a=>a.id===Number(d[1]));if(!p){warnings.push({appId:app.id,date:d[0],reason:'Produto não encontrado'});continue}
    const result=p.unit_conflicts?{error:'Unidades históricas de estoque a conferir'}:applicationQuantity(app,area?.data,p.unit);if(result.error){warnings.push({appId:app.id,date:d[0],product:p.data[0],reason:result.error});continue}
@@ -27,4 +27,5 @@ export async function stockApi({action,req,db,me,b,post,out,q}){
  }
  deny('Método não permitido.',405);
 }
+
 

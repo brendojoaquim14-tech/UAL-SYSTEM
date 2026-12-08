@@ -18,7 +18,7 @@ function blankMetric(){return {name:'',reference:'poda',source:'',parcel:'',acti
 function metricCalculationAudit(){
  modal.classList.remove('product-dialog');
  modal.classList.add('calculation-dialog');modal.addEventListener('close',()=>modal.classList.remove('calculation-dialog'),{once:true});
- modal.innerHTML='<div class="operation-form"><h2>Conferência dos cálculos</h2><p>Comparação com os valores registrados ou importados. A dose por hectare prevalece quando informada; caso contrário, dose por 100 L × calda ÷ 100. O preço deve corresponder a L, kg ou unidade.</p><label>Área para conferir (ha)<input id="audit-area" type="number" min="0.000001" step="any" value="1"></label><p id="audit-summary" role="status"></p><div id="audit-table"></div><div class="foot"><button type="button" id="audit-export">Exportar conferência</button><button type="button" data-act="close">Fechar</button></div></div>';
+ modal.innerHTML='<div class="operation-form"><h2>Conferência dos cálculos</h2><p>Comparação com os valores registrados ou importados. Dose final = dose por hectare + dose por 100 L × calda ÷ 100. O preço deve corresponder a L, kg ou unidade.</p><label>Área para conferir (ha)<input id="audit-area" type="number" min="0.000001" step="any" value="1"></label><p id="audit-summary" role="status"></p><div id="audit-table"></div><div class="foot"><button type="button" id="audit-export">Exportar conferência</button><button type="button" data-act="close">Fechar</button></div></div>';
  modal.showModal();let exported=[];
  const headers=['Produto / dose','DAP','Dose/ha','Dose/100L','Calda (L/ha)','Dose registrada / origem','Dose calculada / ha','Diferença da dose','Unid.','Área (ha)','Quantidade na área','Quantidade para estoque','Unidade de estoque','Preço / L, kg ou un','Custo calculado / ha','Custo na área','Custo de origem / ha','Diferença do custo','Conferência'];
  const money=value=>value===null?'Pendente':currency(Math.round(value*100));
@@ -27,7 +27,7 @@ function metricCalculationAudit(){
   const area=$('#audit-area').value;let pending=0,differences=0,total=0;
   const rows=metricDraft.entries.map(e=>{
    const c=doseCalculations.calculateDose(e,area),source=doseCalculations.number(e.sourceDose),sourceCost=sourceMoney(e.sourceCost),delta=source!==null&&c.dose!==null?doseCalculations.round(c.dose-source):null,costDelta=sourceCost!==null&&c.costHa!==null?Math.round((c.costHa-sourceCost)*100)/100:null;
-   let status=[];if(c.dose===null||c.stockQuantity===null||c.costTotal===null){pending++;status.push('Dados incompletos');}if(delta!==null&&Math.abs(delta)>0.000001||costDelta!==null&&Math.abs(costDelta)>=0.01){differences++;status.push('Divergência');}if(c.conflictingBases)status.push('Duas bases preenchidas: usando /ha');if(source===null)status.push('Sem dose de origem');if(!status.length)status.push('Dose conferida');
+   let status=[];if(c.dose===null||c.stockQuantity===null||c.costTotal===null){pending++;status.push('Dados incompletos');}if(delta!==null&&Math.abs(delta)>0.000001||costDelta!==null&&Math.abs(costDelta)>=0.01){differences++;status.push('Divergência');}if(c.conflictingBases)status.push('Duas bases preenchidas: valores somados');if(source===null)status.push('Sem dose de origem');if(!status.length)status.push('Dose conferida');
    if(c.costTotal!==null)total+=c.costTotal;
    const product=db.products.find(p=>p.id===e.productId),label=product?product.product_code+' · '+product.data[0]:e.sourceProduct;
    return [label,e.dap??'',e.doseHa||'',e.dose100||'',e.volume||'',e.sourceDose??'',c.dose??'',delta??'',e.unit||'',area,c.quantity??'',c.stockQuantity??'',c.stockUnit,e.unitPrice??'',c.costHa??'',c.costTotal??'',e.sourceCost??'',costDelta??'',status.map(tr).join(' · ')];
@@ -54,7 +54,7 @@ function openMetric(id){
 }
 function metricEditor(){
  const m=metricDraft,edit=allowed('metrics.write');m.reference='poda';
- for(const e of m.entries){const p=productIndex.get(e.productId)||db.products.find(p=>p.id===e.productId);if(e.sourceDose===undefined)e.sourceDose=String(e.dose??'');if(e.unitPrice===undefined)e.unitPrice=String(p?.data[12]??'');if(e.group===undefined)e.group=String(p?.data[11]||'');Object.assign(e,doseCalculations.normalizeMetricDose(e));}
+ for(const e of m.entries){const p=productIndex.get(e.productId)||db.products.find(p=>p.id===e.productId);if(e.sourceDose===undefined)e.sourceDose=String(e.dose??'');if(e.unitPrice===undefined)e.unitPrice=doseCalculations.cataloguePrice(p?.data);if(e.group===undefined)e.group=String(p?.data[11]||'');Object.assign(e,doseCalculations.normalizeMetricDose(e));}
  $('#metric-editor').innerHTML='<form id="metric-form" class="operation-form"><fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="metric-controls">'+input('name','Nome da métrica',m.name,'required maxlength="150"')+'<label class="check"><input name="active" type="checkbox" '+(m.active?'checked':'')+'>Métrica ativa</label></div><div id="metric-rows"></div><div class="operation-actions">'+(edit?'<button type="button" id="add-metric-row">Adicionar item</button>':'')+'</div></fieldset><div class="error" role="alert"></div><div class="foot"><button type="button" id="audit-metric">Conferir cálculos</button><small>Alterar a métrica não modifica aplicações já geradas.</small>'+(edit?'<button type="submit" class="primary">Salvar métrica</button>':'')+'</div></form>';
  metricRows();$('#audit-metric').onclick=metricCalculationAudit;if(!edit)return;
  $('#add-metric-row').onclick=()=>{m.entries.push({...newMetricRow(),group:''});metricRows(m.entries.length-1)};
@@ -81,7 +81,7 @@ function metricRows(focusIndex){
    const p=productIndex.get(e.productId),d=p?.data||[];
    Object.assign(e,{group:String(d[11]||'')});$('[data-entry="'+idx+'"][data-field="group"]').value=e.group;
    $('[data-code-entry="'+idx+'"]').textContent=p?.product_code||'';$('[data-class-entry="'+idx+'"]').textContent=d[9]||'';$('[data-target-entry="'+idx+'"]').textContent=d[10]||'';
-   if(p){Object.assign(e,{unit:String(d[5]||''),volume:e.volume!==''&&e.volume!=null?e.volume:String(d[7]??''),unitPrice:String(d[12]??''),doseHa:String(d[3]??''),dose100:String(d[4]??''),dose:String(d[13]??'')});for(const k of ['unit','volume','doseHa','dose100','dose','unitPrice'])$('[data-entry="'+idx+'"][data-field="'+k+'"]').value=e[k];}
+   if(p){Object.assign(e,{unit:String(d[5]||''),volume:e.volume!==''&&e.volume!=null?e.volume:String(d[7]??''),unitPrice:doseCalculations.cataloguePrice(d),doseHa:String(d[3]??''),dose100:String(d[4]??''),dose:String(d[13]??'')});for(const k of ['unit','volume','doseHa','dose100','dose','unitPrice'])$('[data-entry="'+idx+'"][data-field="'+k+'"]').value=e[k];}
   }
   if(key==='dap')$('[data-sap-entry="'+idx+'"]').textContent=Number.isInteger(e.dap)?Math.floor(e.dap/7):'';
   if(['productId','unit','volume','doseHa','dose100','unitPrice'].includes(key)){Object.assign(e,doseCalculations.normalizeMetricDose(e));$('[data-entry="'+idx+'"][data-field="dose"]').value=e.dose;const c=doseCalculations.calculateDose(e);$('[data-cost-entry="'+idx+'"]').textContent=c.costHa==null?'':currency(Math.round(c.costHa*100));}
@@ -176,6 +176,7 @@ const planningHeaders=['Semana a partir de','Produto','Unid.','Saldo projetado i
 const planningRows=()=>planningData.rows.filter(r=>r.need>0&&(!planningTerm||fold(r.product).includes(fold(planningTerm))));
 const planningValues=r=>[date(r.week),r.product,r.unit,Math.round(r.opening*1e6)/1e6,Math.round(r.need*1e6)/1e6,Math.round(r.shortage*1e6)/1e6,Math.round(r.projected*1e6)/1e6,r.counted?'Conferida':'Não conferida'];
 function planningTable(){if(!planningData)return;const rows=planningRows();$('#planning-table').innerHTML=(planningData.warnings.length?'<div class="operation-note"><strong>'+planningData.warnings.length+' aplicação(ões) fora do cálculo por falta de dados:</strong>'+miniTable(['Aplicação','Data','Produto','Pendência'],planningData.warnings.map(w=>'<tr>'+cells([code(w.appId),date(w.date),w.product||'',w.reason],[3])+'</tr>'))+'</div>':'')+miniTable(planningHeaders,rows.map(r=>'<tr class="'+(!r.counted||r.shortage>0?'metric-missing':'')+'">'+cells(planningValues(r).map(fmt),[7])+'</tr>'))+(!rows.length?'<p class="empty">Nenhuma necessidade calculada neste período. Confira os filtros, a métrica e as aplicações.</p>':'');}
+
 
 
 

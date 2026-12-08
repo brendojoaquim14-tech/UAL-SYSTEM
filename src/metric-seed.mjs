@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {cataloguePrice} from './dose-calculations.mjs';
 import {fold,originCode,matchMetricProduct} from './metrics.mjs';
 import {insertDose} from './product-families.mjs';
 export async function seedReferenceMetric(c){
@@ -16,6 +17,7 @@ export async function seedReferenceMetric(c){
    if(unit){const d=base?[...base.data]:Array(19).fill('');d[0]=sourceProduct;d[3]=doseHa;d[4]=dose100;d[5]=unit;d[7]=volume;d[13]=doseHa||Math.round(dose100*volume/100*1000000)/1000000;d[14]='';d[17]='Em análise';d[18]='Dose transcrita do anexo 05, parcela L7-AB. Conferir dados do produto. Código na imagem: '+(sourceCode||'não informado');const added=await insertDose(c,d,'Referência do anexo UAL',base?.family_id);products.push(added);row.productId=added.id;}
   }
   const p=products.find(p=>p.id===row.productId);
+  if(p&&cataloguePrice(p.data)!=='')row.unitPrice=cataloguePrice(p.data);
   const unitSource=p||products.find(v=>fold(v.data[0])===fold(sourceProduct));
   row.unit=String(unitSource?.data[5]||'');row.dose=String(doseHa||Math.round(dose100*volume/100*1000000)/1000000);
   row.review=dap===null||!p;
@@ -35,3 +37,4 @@ export async function activateReferenceMetric(c){
   await c.query('INSERT INTO audit(actor,action,entity,record,previous,current) VALUES($1,$2,$3,$4,$5,$6)',['Atualização da métrica base','Alteração','Métricas',old.id,JSON.stringify({name:old.name,active:old.active}),JSON.stringify({name:'2027.1 base L7-AB',active:true})]);
  }
 }
+

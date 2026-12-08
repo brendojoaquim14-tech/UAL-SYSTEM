@@ -54,7 +54,7 @@ test('saved schedules freeze choices and data, with independent audited actual d
   assert.equal((await call('schedule-dose',{...dose,version:4})).status,400);
   await ok('stock-use',{appId:actual.apps[0].id,version:4,reverse:true,notes:'Rever dose'});
   await ok('schedule-dose',{...dose,version:4,doseHa:'100',dose100:'30'});
-  assert.equal((await ok('schedule?id='+saved.id)).apps[0].schedule.dose,'100');
+  assert.equal((await ok('schedule?id='+saved.id)).apps[0].schedule.dose,'250'); // 100 + 30 × 500 / 100
   const filters=await ok('schedule-filters');assert.ok(filters.prunings.some(p=>p.date==='2026-11-30'));assert.ok(filters.prunings.some(p=>p.date==='2027-02-01'));
   assert.equal((await ok('schedules?cycle=2027.1&areaId=1&pruningDate=2026-11-30')).total,1);
   for(const query of ['cycle=2027.2','areaId=2','pruningDate=2027-02-01'])assert.equal((await ok('schedules?'+query)).total,0);
@@ -93,7 +93,7 @@ test('draft DAP and dose adjustments are validated, calculated and saved indepen
   const unchanged=(await ok('metrics')).find(x=>x.id===m.id);assert.equal(unchanged.version,1);assert.deepEqual(unchanged.entries,source.entries);
   await ok('stock',{productId:1,version:0,unit:'L',quantity:5,notes:'Contagem'});assert.equal((await ok('stock-use',{appId:detail.apps[0].id,version:1,notes:'Dose ajustada'})).quantity,0.25);
   await f.query("INSERT INTO prunings(id,data,actor) SELECT COALESCE(MAX(id),0)+1,$1,'Teste' FROM prunings",[JSON.stringify(['1','2027.2','2027-05-01'])]);
-  const next=await ok('schedules',{...body,cycle:'2027.2',baseDate:'2027-05-01',overrides:[{id:'pending',dap:0,doseHa:'100',dose100:'50',volume:'500'}]});assert.equal((await ok('schedule?id='+next.id)).snapshot.entries[0].dose,'100');assert.equal((await ok('schedule?id='+saved.id)).snapshot.entries[0].dose,'250');
+  const next=await ok('schedules',{...body,cycle:'2027.2',baseDate:'2027-05-01',overrides:[{id:'pending',dap:0,doseHa:'100',dose100:'50',volume:'500'}]});assert.equal((await ok('schedule?id='+next.id)).snapshot.entries[0].dose,'350');assert.equal((await ok('schedule?id='+saved.id)).snapshot.entries[0].dose,'250');
  }finally{await f.pg.close()}
 });
 
@@ -117,10 +117,11 @@ test('inline application save is atomic, recalculates doses and protects history
   assert.equal((await ok('schedule-applications')).rows[0].entry.dose,'250');
   await ok('schedule-application',{...body,version:2,doseHa:'100',realization:'Realizado'});
   await ok('stock',{productId:1,version:0,unit:'L',quantity:5,notes:'Contagem'});
-  const usage=await ok('stock-use',{appId:app.id,version:3,notes:'Conferido'});assert.equal(usage.quantity,0.1);
+  const usage=await ok('stock-use',{appId:app.id,version:3,notes:'Conferido'});assert.equal(usage.quantity,0.35);
   assert.equal((await call('schedule-application',{...body,version:3})).status,400);
   assert.equal((await ok('schedule?id='+plan.id)).apps[0].data[6],'Realizado');
   const notes=await ok('schedule-application',{...body,version:3,doseHa:'100',realization:'Realizado',notes:'Só observação'});assert.equal(notes.version,4);
   assert.ok((await f.query("SELECT id FROM audit WHERE action='Alteração de aplicação'")).rows.length);
  }finally{await f.pg.close();}
 });
+

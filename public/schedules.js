@@ -1,11 +1,11 @@
 let schedulesWeek='',schedulesTerm='',schedulesPeriod='2027.1',schedulesArea='',schedulesPruning='',scheduleRequest=0;
 const scheduleCols=['SEM','DAP','PARCELA','SAP','Data','Código','Produtos','Grupo','Classe','Alvo','Unid.','Vol. (L/ha)','Dose/ha','Dose/100L','Forma','Dose final/ha','R$/ha','Situação','Observações'];
-function isoWeek(value){if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return '';const d=new Date(value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));return Math.ceil((((d-new Date(Date.UTC(d.getUTCFullYear(),0,1)))/86400000)+1)/7);}
+function isoWeek(value){return Number(fieldCalculations.excelWeek(value).split('/')[0])||'';}
 function sheetRowClass(e){if(e.dap===null)return 'sheet-pending';if(/extra/i.test(e.situation||''))return 'sheet-extra';if(/2[°º]|2ª/.test(e.form||''))return 'sheet-second';if(/herbicida/i.test(e.form||''))return 'sheet-herbicide';return 'sheet-standard';}
 function scheduleValues(e,parcel){return [isoWeek(e.date),e.dap??'',parcel,Number.isInteger(e.dap)?Math.floor(e.dap/7):'',e.date?date(e.date):'',String(e.productCode||'').replace(/^\d+/,n=>n.padStart(4,'0')),e.productName||e.sourceProduct||'',e.group||'',e.class||'',e.target||'',e.unit||'',e.volume??'',e.doseHa??'',e.dose100??'',e.form||'',e.dose??'',e.costHa==null?'':currency(Math.round(e.costHa*100)),e.situation||'',e.notes||''];}
 function sheetTable(headers,rows){return '<div class="schedule-sheet scroll" tabindex="0" aria-label="Planilha da programação"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
 async function schedulesPage(){
- $('#content').innerHTML='<section class="panel"><div class="schedule-filters"><label class="schedule-search">Pesquisar programações<input id="schedules-search" type="search" placeholder="Pesquisar programação, parcela, ciclo ou métrica" value="'+esc(schedulesTerm)+'"></label><label>Ano de trabalho<select id="schedules-period"></select></label><label>Parcela / área<select id="schedules-area"><option value="">Todas as parcelas</option></select></label><label>Data de poda<select id="schedules-pruning" disabled><option value="">Selecione a área</option></select></label>'+(allowed('apps.write')?'<button class="primary" id="new-schedule">Incluir novo +</button>':'')+'</div><div id="schedules-list"></div></section>';
+ $('#content').innerHTML='<section class="panel"><div class="schedule-filters"><label class="schedule-search">Pesquisar programações<input id="schedules-search" type="search" placeholder="Pesquisar programação, parcela, ciclo ou métrica" value="'+esc(schedulesTerm)+'"></label><label>Período da prog.<select id="schedules-period"></select></label><label>Parcela / área<select id="schedules-area"><option value="">Todas as parcelas</option></select></label><label>Data de poda<select id="schedules-pruning" disabled><option value="">Selecione a área</option></select></label>'+(allowed('apps.write')?'<button class="primary" id="new-schedule">Incluir novo +</button>':'')+'</div><div id="schedules-list"></div></section>';
  const periods=new Set(['2027.1','2027.2','2028.1','2028.2',schedulesPeriod]);
  const period=$('#schedules-period'),area=$('#schedules-area'),pruning=$('#schedules-pruning');let prunings=[];
  function renderPeriods(){period.innerHTML='<option value="">Todos</option>'+[...periods].filter(Boolean).sort().map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');period.value=schedulesPeriod;}
@@ -22,14 +22,25 @@ async function loadSchedules(){if(view!=='apps'||!$('#schedules-list'))return;co
 
  const writable=allowed('apps.write'),drafts=new Map(),rows=new Map(result.rows.map(r=>[r.id,r]));
  const numericFields={13:'volume',14:'doseHa',15:'dose100',21:'unitPrice'};
- const headers=['Programação','Ano de trabalho',...scheduleCols,'Preço / L, kg ou un','Quantidade na área','Custo na área','Data de poda','Métrica','Criado por','Realizado',...(writable?['Ação']:[])];
- const values=(r,e)=>{const parcel=r.area_data?'L'+r.area_data[0]+'-'+r.area_data[1]:r.area_name,c=doseCalculations.calculateDose(e,e.areaHa);return [code(r.schedule_id),r.cycle,...scheduleValues(e,parcel),e.unitPrice??'',c.quantity??'',c.costTotal==null?'':currency(Math.round(c.costTotal*100)),r.pruning_date?date(r.pruning_date):'',r.metric_name,r.created_by]};
+ const headers=['Selecionar','Período da prog.',...scheduleCols,'Preço / L, kg ou un','Quantidade na área','Custo na área','Data de poda','Métrica','Criado por','Realização',...(writable?['Ação']:[])];
+ const values=(r,e)=>{const parcel=r.area_data?'L'+r.area_data[0]+'-'+r.area_data[1]:r.area_name,c=doseCalculations.calculateDose({...e,doseHa:e.dose,dose100:0},e.areaHa);return [code(r.schedule_id),r.cycle,...scheduleValues(e,parcel),e.unitPrice??'',c.quantity??'',c.costTotal==null?'':currency(Math.round(c.costTotal*100)),r.pruning_date?date(r.pruning_date):'',r.metric_name,r.created_by]};
  const input=(r,key,value,label)=>'<input data-application-field="'+key+'" aria-label="'+esc(label)+' '+r.id+'" value="'+esc(value??'')+'" '+(key==='notes'?'maxlength="2000"':'inputmode="decimal" maxlength="30"')+'>';
  $('#schedules-list').innerHTML=sheetTable(headers,result.rows.map(r=>'<tr data-application-id="'+r.id+'" class="'+sheetRowClass(r.entry)+'">'+values(r,r.entry).map((v,i)=>'<td data-application-col="'+i+'" '+(i===20?'class="sheet-notes"':'')+'>'+(writable&&(numericFields[i]||i===20)?input(r,numericFields[i]||'notes',v,headers[i]):'<span data-record>'+esc(v)+'</span>')+'</td>').join('')+'<td data-ui>'+(writable?'<input type="checkbox" data-realized="'+r.id+'" aria-label="Realizado '+r.id+'" '+(r.realization==='Realizado'?'checked':'')+'>':esc(r.realization))+'</td>'+(writable?'<td><button type="button" data-save-application="'+r.id+'" disabled>Salvar</button><span class="application-message" role="status"></span></td>':'')+'</tr>'))+(!result.total?'<p class="empty">Nenhuma programação cadastrada.</p>':'');
 
- // Keep stable field indexes while placing realization first and notes last.
+ // Stable field indexes allow display-only column ordering and independent row selection.
  const table=$('#schedules-list table');
- if(table)for(const tr of table.rows){const cells=[...tr.children],notes=cells[20],realization=cells[27];tr.prepend(realization);tr.append(notes);}
+ if(table)for(const tr of table.rows){const cells=[...tr.children],notes=cells[20],realization=cells[27];tr.prepend(realization);tr.append(cells[1]);tr.append(notes);
+ if(tr.parentElement.tagName==='THEAD')cells[0].innerHTML='<input type="checkbox" id="application-select-all" aria-label="Selecionar aplicações visíveis">';
+ else cells[0].innerHTML='<input type="checkbox" data-application-select="'+tr.dataset.applicationId+'" aria-label="Selecionar aplicação '+tr.dataset.applicationId+'">';
+ }
+ $('#schedules-list').insertAdjacentHTML('beforeend','<div class="foot" id="application-subtotal" aria-live="polite"></div>');
+ function subtotal(){const selected=[...document.querySelectorAll('[data-application-select]:checked')],totals=new Map();let cost=0,missing=0;
+  for(const box of selected){const r=rows.get(Number(box.dataset.applicationSelect)),e={...r.entry,...drafts.get(r.id)},doseEdited=['volume','doseHa','dose100','unitPrice'].some(k=>Object.hasOwn(drafts.get(r.id)||{},k)),c=doseCalculations.calculateDose(doseEdited?e:{...e,doseHa:e.dose,dose100:0},e.areaHa),unit=c.stockUnit||e.unit||'Sem unidade';if(c.stockQuantity!==null)totals.set(unit,(totals.get(unit)||0)+c.stockQuantity);if(c.costTotal===null)missing++;else cost+=c.costTotal;}
+  $('#application-subtotal').textContent=selected.length+' aplicação(ões) selecionada(s)'+[...totals].map(([u,n])=>' · '+fieldNum(n)+' '+u).join('')+' · '+(missing?'Custo parcial':'Custo total')+': '+currency(Math.round(cost*100))+(missing?' ('+missing+' item(ns) sem preço/dados)':'')+(selected.some(b=>drafts.has(Number(b.dataset.applicationSelect)))?' · Inclui alterações ainda não salvas':'');
+  const all=$('#application-select-all');all.checked=result.rows.length>0&&selected.length===result.rows.length;all.indeterminate=selected.length>0&&selected.length<result.rows.length;
+ }
+ $('#application-select-all').onchange=e=>{for(const box of document.querySelectorAll('[data-application-select]'))box.checked=e.target.checked;subtotal()};
+ for(const box of document.querySelectorAll('[data-application-select]'))box.onchange=subtotal;subtotal();
  $('#schedules-list').addEventListener('change',async event=>{
   const box=event.target;if(!box.matches('[data-realized]'))return;
   const id=Number(box.dataset.realized),r=rows.get(id),row=box.closest('tr'),controls=row.querySelectorAll('input,select,button'),message=row.querySelector('.application-message'),previous=r.realization;
@@ -43,9 +54,9 @@ async function loadSchedules(){if(view!=='apps'||!$('#schedules-list'))return;co
   const row=event.target.closest('[data-application-id]'),id=Number(row.dataset.applicationId),r=rows.get(id),draft={...(drafts.get(id)||{}),[field]:event.target.value};
   for(const key of Object.keys(draft))if(String(draft[key])===String(key==='realization'?r.realization:r.entry[key]??''))delete draft[key];
   if(Object.keys(draft).length)drafts.set(id,draft);else drafts.delete(id);
-  const entry=doseCalculations.normalizeMetricDose({...r.entry,...draft}),v=values(r,{...entry,costHa:doseCalculations.calculateDose(entry).costHa});
+  const doseEdited=['volume','doseHa','dose100','unitPrice'].some(k=>Object.hasOwn(draft,k)),entry=doseEdited?doseCalculations.normalizeMetricDose({...r.entry,...draft}):{...r.entry,...draft},v=values(r,{...entry,costHa:doseEdited?doseCalculations.calculateDose(entry).costHa:entry.costHa});
   for(const col of [17,18,22,23])row.querySelector('[data-application-col="'+col+'"] span').textContent=v[col];
-  row.querySelector('[data-save-application]').disabled=!drafts.has(id);row.querySelector('.application-message').textContent='';
+  row.querySelector('[data-save-application]').disabled=!drafts.has(id);row.querySelector('.application-message').textContent='';subtotal();
  }
  $('#schedules-list').oninput=update;$('#schedules-list').onchange=update;
  $('#schedules-list').onclick=async event=>{
@@ -58,13 +69,14 @@ async function loadSchedules(){if(view!=='apps'||!$('#schedules-list'))return;co
    r.entry={...r.entry,...saved.entry,productCode:r.entry.productCode};r.realization=saved.realization;r.version=saved.version;drafts.delete(id);
    const v=values(r,r.entry);for(const col of [17,18,22,23])row.querySelector('[data-application-col="'+col+'"] span').textContent=v[col];
    for(const el of row.querySelectorAll('[data-application-field]'))el.value=el.dataset.applicationField==='realization'?r.realization:r.entry[el.dataset.applicationField]??'';
-   message.textContent='Alterações salvas.';
+   message.textContent='Alterações salvas.';subtotal();
   }catch(e){message.textContent=e.message;}finally{controls.forEach(el=>el.disabled=false);button.disabled=!drafts.has(id);}
  };
 
  }catch(e){if($('#schedules-list'))$('#schedules-list').innerHTML='<p class="error">'+esc(e.message)+'</p>';}}
 async function newSchedule(){
  const options=await api('schedule-options');if(view!=='apps')return;
+ for(const m of options.metrics)for(const e of m.entries){if(e.unitPrice===undefined){const price=doseCalculations.cataloguePrice(options.products.find(p=>p.id===e.productId)?.data);if(price!=='')e.unitPrice=price;}}
  const choices=options.metrics.filter(m=>m.active);let selected=new Set(),metric=null,baseDate='',previewEntries=[],draftChanges=new Map();
  $('#content').innerHTML=sectionTitle('Campo / Produção / Fitossanitário','Nova programação')+'<section class="panel"><form id="schedule-form" class="operation-form"><div class="schedule-controls">'+input('workYear','Ano de trabalho',workYear,'type="number" min="1900" max="9998" required')+select('areaId','Parcela / área',options.areas.map(a=>[a.id,areaLabelForSchedule(a.data)]),'')+select('cycle','Ciclo',cycles().map(c=>[c,c]),'')+select('metricId','Métrica',choices.map(m=>[m.id,m.name+(m.active?'':' (inativa)')]),'')+'</div><p id="schedule-base" class="muted"></p><div class="bar"><span id="schedule-selection"></span></div><div id="schedule-preview"><p class="empty">Selecione a parcela, o ciclo e a métrica.</p></div><div class="error" role="alert"></div><div class="foot"><button type="button" id="schedule-cancel">Voltar para listagem</button><button type="submit" class="primary">Salvar programação</button></div></form></section>';
  const form=$('#schedule-form');
@@ -120,3 +132,4 @@ function editScheduleDose(schedule,app){
  const form=modal.querySelector('form');function preview(){const values=Object.fromEntries(new FormData(form)),c=doseCalculations.calculateDose({...e,...values},e.areaHa);$('#dose-preview').textContent='Dose final/ha: '+(c.dose??'—')+' '+e.unit+' · Quantidade na área: '+(c.quantity??'—')+' '+e.unit+' · R$/ha: '+(c.costHa==null?'—':currency(Math.round(c.costHa*100)))+' · Custo total: '+(c.costTotal==null?'—':currency(Math.round(c.costTotal*100)));}
  form.oninput=preview;preview();bindForm(form,async values=>{await api('schedule-dose',{...values,scheduleId:schedule.id,appId:app.id,version:app.version});modal.close();await scheduleDetail(schedule.id)});modal.showModal();
 }
+
