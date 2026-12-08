@@ -1,5 +1,11 @@
 // Confirmed against NATAN JUNTO ENTENDIMENTO.xlsx, OPD M:N and NECCOMPRXESTOQUE G:I.
 import {number,round,baseUnit} from './dose-calculations.mjs';
+export function isMechanicalForm(value){
+ const form=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+ // The application method is defined by Forma, never by product or situation.
+ if(/FERTIRRIG|GARRAFA/.test(form)||/\bPET\b/.test(form))return false;
+ return /MAOZINHA|\bETHREL\b|\bETHERL\b|PRO\s*GIBB|\bEXTRAS?\b/.test(form);
+}
 export function excelWeek(date){
  const d=new Date(date+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!Number.isFinite(+d))return '';
  const year=d.getUTCFullYear(),start=new Date(Date.UTC(year,0,1));

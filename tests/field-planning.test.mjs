@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {excelWeek,mechanicalQuantity,purchaseSummary} from '../src/field-calculations.mjs';
+import {excelWeek,mechanicalQuantity,purchaseSummary,isMechanicalForm} from '../src/field-calculations.mjs';
 import {setup} from './profiles-fixture.mjs';
+test('tractor rule uses confirmed forms, tolerates accents and excludes PET and fertigation',()=>{
+ for(const f of ['MÃOZINHA ETHREL','mãozinha-1ª OBRIGATÓRIA','ETHREL','etherl','PRO GIBB_0','progibb 2','EXTRA PEGAMENTO','Extras'])assert.equal(isMechanicalForm(f),true,f);
+ for(const f of ['',null,'HERBICIDA','BANDEJÃO-DORMEX','GARrafa PET','Fertirrigações','EXTRA FERTIRRIGAÇÃO','EXTRA GARRAFAS','PRO GIBB PET','Obrigatório'])assert.equal(isMechanicalForm(f),false,f);
+});
 test('15 actual Excel daily-order quantities and water volumes reconcile',()=>{
  const fixture=JSON.parse(readFileSync(new URL('./fixtures/mechanical-excel.json',import.meta.url)));
  assert.equal(fixture.rows.length,15);for(const r of fixture.rows){const c=mechanicalQuantity(r.entry,r.settings);assert.equal(c.error,null,r.cell);assert.ok(Math.abs(c.quantity-r.expectedQuantity)<.000001,r.cell+' quantity');assert.ok(Math.abs(c.water-r.expectedWater)<.000001,r.cell+' water');}
@@ -31,6 +35,8 @@ test('daily orders and purchases preserve snapshots, permissions, pending demand
   const m=await ok('metrics',{name:'Trator',active:true,reference:'poda',source:'Teste',parcel:'L1-A',entries:[{id:'a',dap:0,productId:1,unit:'ml',volume:'500',doseHa:'1000',dose100:'0',form:'MÃOZINHA',productName:'Produto'}]});
   const plan=await ok('schedules',{metricId:m.id,version:1,areaId:1,cycle:'2027.1'}),before=await ok('schedule?id='+plan.id),app=before.apps[0];
   const url='mechanical?from=2026-11-30&to=2026-12-06&cycle=2027.1';let row=(await ok(url)).rows[0];assert.equal(row.code,'0001.1');assert.equal(row.calculation.quantity,null);
+  await f.query("UPDATE apps SET schedule=jsonb_set(schedule,'{form}','\"Fertirrigação\"'::jsonb) WHERE id=$1",[app.id]);assert.equal((await ok(url)).rows.length,0);
+  await f.query("UPDATE apps SET schedule=jsonb_set(schedule,'{form}','\"MÃOZINHA\"'::jsonb) WHERE id=$1",[app.id]);assert.deepEqual((await ok(url)).forms,['MÃOZINHA']);
   const settings={operations:2,nozzles:10,tractor:'Trator 1',implement:'Arbus',pressure:'8',nozzleType:'Amarelo',operator:'Operador',gear:'4',bar:''};
   const body={appId:app.id,appVersion:app.version,version:0,settings};assert.equal((await call('mechanical-settings',body,'consulta')).status,403);
   let saved=await ok('mechanical-settings',body);assert.equal(saved.calculation.quantity,250);assert.equal(saved.calculation.water,250);

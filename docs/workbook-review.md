@@ -32,7 +32,7 @@ Conferência independente: 443 doses calculáveis da matriz L7-AB coincidem com 
 - O estoque do sistema mantém movimentos auditáveis e baixa explícita, enquanto o Excel soma o Histórico. Aplicação não realizada continua sendo necessidade; aplicação já baixada sai da necessidade para evitar desconto duplicado.
 - O plano de compras soma semanas selecionadas e desconta o saldo uma vez por família de produto. Não utiliza pedidos de compra em aberto nem inventa saldo para estoque sem unidade definida.
 - O arquivo tem matrizes mais extensas do que a métrica anteriormente transcrita das imagens. Esta alteração não importa todas essas linhas nem substitui cadastros, contagens ou históricos com dados do arquivo.
-- Identificação permanente das aplicações de trator: decisão adiada pelo usuário. A tela permite selecionar explicitamente as formas para aquela consulta; não migra classificações. Lembrete solicitado para a manhã de 09/12/2026.
+- Regra de trator confirmada pelo usuário em 08/12/2026: coluna Forma com Mãozinha, Ethrel, Pro Gibb e Extras. Garrafa PET e fertirrigação são excluídas. A consulta identifica automaticamente essas formas em programações existentes e futuras, sem alterar os registros. O lembrete foi cancelado.
 
 ## Interfaces
 
