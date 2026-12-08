@@ -5,7 +5,8 @@ import {setup} from './profiles-fixture.mjs';
 test('Italian covers every UI key and preserves placeholders',()=>{
  const dictionary=JSON.parse(readFileSync(new URL('../public/ui-it.json',import.meta.url)));
  const keys=readFileSync(new URL('../public/ui-texts.tsv',import.meta.url),'utf8').trim().split('\n').filter(x=>x.trim()).map(x=>x.split('\t')[0]);
- assert.equal(keys.length,600);
+ assert.ok(keys.length>=600);
+ assert.equal(new Set(keys).size,keys.length);
  for(const key of keys){assert.ok(dictionary[key],key);assert.deepEqual((dictionary[key].match(/\{\d+\}/g)||[]).sort(),(key.match(/\{\d+\}/g)||[]).sort(),key);}
 });
 test('existing preference constraint migrates, Italian persists and help remains permission-filtered',async()=>{
@@ -27,3 +28,4 @@ test('existing preference constraint migrates, Italian persists and help remains
   assert.equal((await json('preferences',undefined,f.cookies.consulta)).language,'pt-BR');
  }finally{await f.pg.close()}
 });
+

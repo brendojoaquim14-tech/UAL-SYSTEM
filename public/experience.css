@@ -54,3 +54,46 @@ aside .brand .brand-zoom img.sidebar-logo{flex:0 1 auto;width:auto;height:70px;m
 #brand-viewer img{display:block;width:100%;height:auto;max-height:calc(90dvh - 60px);object-fit:contain}
 #brand-viewer .brand-viewer-close{position:absolute;top:5px;right:7px;width:32px;height:32px;padding:0;border:1px solid #ffffff66;border-radius:50%;background:#173c2d;color:#fff;font-size:24px;line-height:1}
 @media print{#brand-viewer{display:none!important}}
+
+
+#brand-viewer .brand-viewer-close{display:grid;place-items:center;line-height:1;padding:0;font-family:Arial,sans-serif}
+#brand-viewer .brand-viewer-close{font-size:0}
+#brand-viewer .brand-viewer-close::before{content:"";width:12px;height:12px;background:linear-gradient(45deg,transparent 43%,currentColor 44% 56%,transparent 57%),linear-gradient(-45deg,transparent 43%,currentColor 44% 56%,transparent 57%)}
+.schedule-controls{display:grid;grid-template-columns:120px minmax(220px,2fr) 130px minmax(200px,2fr);gap:16px;align-items:end}
+.schedule-controls [hidden]{display:none}
+.schedule-summary{padding:0 18px}
+.schedule-sheet{max-height:65vh;overflow:auto;border:1px solid var(--line)}
+.schedule-sheet table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font:12px Arial,sans-serif}
+.schedule-sheet th{position:sticky;top:0;z-index:2;background:var(--table-head);padding:5px 7px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.schedule-sheet td{height:27px;padding:2px 5px;white-space:nowrap;border-right:1px solid #829d8155;border-bottom:1px solid #829d8155;color:#202a24}
+.schedule-sheet tr.sheet-standard{background:#d9ebbe}
+.schedule-sheet tr.sheet-second{background:#fff5a5}
+.schedule-sheet tr.sheet-herbicide{background:#dfd5eb}
+.schedule-sheet tr.sheet-extra{background:#f5d4e8}
+.schedule-sheet tr.sheet-pending{background:#ffe0b3}
+.schedule-sheet tr.sheet-unused{background:#eceeec;color:#69756b}
+.schedule-sheet tr.sheet-unused td{color:#69756b}
+.schedule-sheet td input,.schedule-sheet td select,.schedule-sheet td button{min-height:24px;height:24px;padding:2px 4px;font:12px Arial,sans-serif;line-height:18px;margin:0;border-radius:2px}
+.schedule-sheet td input:not([type=checkbox]){width:85px;min-width:60px;background:transparent;color:inherit;border:1px solid transparent}
+.schedule-sheet td input:hover,.schedule-sheet td input:focus{border-color:var(--brand);background:var(--surface);color:var(--text)}
+.schedule-sheet td input[readonly]{cursor:default}
+.schedule-sheet td input[type=checkbox]{height:16px;width:16px;vertical-align:middle}
+.schedule-sheet td select{max-width:240px;min-width:145px;background:transparent;color:inherit;border:1px solid transparent}
+.schedule-sheet td select:focus{background:var(--surface);color:var(--text)}
+.schedule-sheet td.sheet-notes input{width:360px}
+.schedule-sheet td input[data-field=form]{width:200px}
+.schedule-sheet td input[data-field=situation]{width:110px}
+.schedule-sheet td:last-child,.schedule-sheet th:last-child{position:sticky;right:0;background:var(--surface);color:var(--text);border-left:1px solid var(--line)}
+.schedule-sheet th:last-child{z-index:3}
+.metric-excel .product-cell{min-width:220px;max-width:240px}
+.metric-excel .schedule-sheet{max-height:70vh}
+html[data-theme=dark] .schedule-sheet tr.sheet-standard{background:#314c2b}
+html[data-theme=dark] .schedule-sheet tr.sheet-second{background:#514b23}
+html[data-theme=dark] .schedule-sheet tr.sheet-herbicide{background:#48374e}
+html[data-theme=dark] .schedule-sheet tr.sheet-extra{background:#55334a}
+html[data-theme=dark] .schedule-sheet tr.sheet-pending{background:#594324}
+html[data-theme=dark] .schedule-sheet tr.sheet-unused{background:#2d3430}
+html[data-theme=dark] .schedule-sheet td{color:#eef5f0}
+@media(max-width:900px){.schedule-controls{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.schedule-controls{grid-template-columns:1fr}}
+@media print{.schedule-sheet{max-height:none;overflow:visible}.schedule-sheet td,.schedule-sheet th{color:#000!important;background:#fff!important}.schedule-sheet tr{background:#fff!important}}

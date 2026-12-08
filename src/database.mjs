@@ -1,3 +1,4 @@
+import {createScheduleStore,migrateSchedules} from './schedules.mjs';
 import {defaultProfiles} from './access.mjs';
 import {createAccessStore} from './access-store.mjs';
 import {createOperationsStore} from './operations-store.mjs';
@@ -32,6 +33,7 @@ export function createDatabase(pool){
  return {
   ...createAccessStore(transaction),
   ...createOperationsStore(transaction),
+  ...createScheduleStore(transaction),
   ...createStockStore(transaction),
   ...createProductStore(transaction),
   prepare,
@@ -144,10 +146,16 @@ export function createDatabase(pool){
      await client.query(`ALTER TABLE users ADD CONSTRAINT users_preferences_check CHECK(jsonb_typeof(preferences)='object' AND preferences->>'language' IN ('pt-BR','en','es','it') AND preferences->>'theme' IN ('light','dark'))`);
      await client.query('INSERT INTO migrations VALUES(7)');
     }
+    await client.query(readFileSync(new URL('./schedules-schema.sql',import.meta.url),'utf8'));
+    if(!(await client.query('SELECT id FROM migrations WHERE id=8')).rowCount){
+     await migrateSchedules(client);
+     await client.query('INSERT INTO migrations VALUES(8)');
+    }
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }
  };
 }
+
 
 
