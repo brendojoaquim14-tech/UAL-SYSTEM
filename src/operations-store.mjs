@@ -29,6 +29,7 @@ export function createOperationsStore(transaction){
   async saveInvoice(b,uid){return transaction(async c=>{
    const user=await actor(c,uid,'invoices.write'),old=(await c.query('SELECT * FROM incoming_invoices WHERE id=$1 FOR UPDATE',[b.id])).rows[0];
    if(!old)deny('Nota inexistente.',404);if(old.version!==b.version)conflict();if(old.status!=='Pendente')deny('Esta entrada já foi confirmada.',409);
+   if(b.confirm&&(await c.query("SELECT id FROM fiscal_documents WHERE access_key=$1 AND (document->>'cancelled'='true' OR document->>'sefazStatus'='2')",[old.access_key])).rows.length)deny('Nota cancelada na central fiscal. A entrada não pode ser confirmada.');
    if(!b.mappings||typeof b.mappings!=='object'||Array.isArray(b.mappings))deny('Revise os vínculos dos produtos.');
    const mappings={};for(const item of old.document.items){const id=b.mappings[item.line];if(id!=null&&(!Number.isSafeInteger(id)||!(await c.query('SELECT id FROM products WHERE id=$1',[id])).rows.length))deny('Selecione produtos cadastrados.');if(b.confirm&&!id)deny('Vincule todos os itens antes de confirmar.');mappings[item.line]=id||null;}
    const plan=b.paymentPlan;
