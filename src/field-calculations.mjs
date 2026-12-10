@@ -29,3 +29,21 @@ export function purchaseSummary(requirements,products,selectedWeeks){
  }
  return [...groups.values()].map(g=>({...g,need:round(g.need),projected:g.balance===null||g.incomplete?null:round(g.balance-g.need),buy:g.balance===null||g.incomplete?null:round(Math.max(0,g.need-g.balance)),status:g.balance===null||g.incomplete?'Conferir dados':g.need>g.balance?'Insuficiente':'OK',periods:[...g.periods].sort(),matrices:[...g.matrices].sort(),weeks:[...g.weeks]})).sort((a,b)=>a.product.localeCompare(b.product,'pt-BR'));
 }
+
+// VISUALIZ.LATADA TRATOR: one area per occupied sector/day, not one per product.
+// H30 = 8 ha/day; J30:P30 exclude Sucess and Ceratrap before summing hectares.
+export function mechanicalCalendar(rows,days,capacity=8,today=days[0]){
+ const groups=new Map(),seen=new Set(),normalized=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+ for(const r of rows){if(seen.has(r.id)||!days.includes(r.entry.date))continue;seen.add(r.id);const key=[r.areaId,r.cycle,r.pruningDate||''].join('|');if(!groups.has(key))groups.set(key,{key,areaId:r.areaId,cycle:r.cycle,pruningDate:r.pruningDate,areaData:r.areaData||[],days:Object.fromEntries(days.map(d=>[d,[]]))});groups.get(key).days[r.entry.date].push(r);}
+ const sectors=[...groups.values()].sort((a,b)=>String(a.areaData[0]).localeCompare(String(b.areaData[0]),'pt-BR',{numeric:true})||String(a.areaData[1]).localeCompare(String(b.areaData[1]),'pt-BR')||a.cycle.localeCompare(b.cycle));
+ for(const s of sectors){s.ddp=s.pruningDate&&today?Math.floor((Date.parse(today+'T00:00:00Z')-Date.parse(s.pruningDate+'T00:00:00Z'))/86400000):null;}
+ const production=number(capacity),daily=days.map(date=>{let applications=0,hectares=0,missing=0;const tractors=new Set();
+  for(const sector of sectors){const entries=sector.days[date];if(!entries.length)continue;applications++;
+   const eligible=entries.filter(r=>!/(SUCESS|CERATRAP)/.test(normalized(r.entry.productName||r.entry.sourceProduct)));if(!eligible.length)continue;
+   const areas=[...new Set(eligible.map(r=>number(r.entry.areaHa??r.areaData?.[2])))];if(areas.length!==1||!(areas[0]>0)){missing++;continue;}hectares+=areas[0];
+   for(const r of eligible){const name=normalized(r.settings?.tractor);if(name)tractors.add(name);}
+  }
+  hectares=round(hectares);const ratio=production>0&&!missing?hectares/production:null,equivalent=ratio===null?null:round(ratio);
+  return {date,applications,hectares,missing,equivalent,required:ratio===null?null:Math.max(0,Math.ceil(ratio-1e-12)),assigned:tractors.size};
+ });return {sectors,daily,capacity:production};
+}

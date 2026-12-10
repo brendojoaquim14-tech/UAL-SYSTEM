@@ -173,6 +173,7 @@ export function createDatabase(pool){
      await client.query("CREATE TABLE IF NOT EXISTS mechanical_details(app_id integer PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,settings jsonb NOT NULL,version integer NOT NULL DEFAULT 1,actor text NOT NULL,updated_at timestamptz NOT NULL DEFAULT now())");
      await client.query('INSERT INTO migrations VALUES(12)');
     }
+    await client.query(readFileSync(new URL('./mechanical-planning-schema.sql',import.meta.url),'utf8'));
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
   }

@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS mechanical_planning_settings(id integer PRIMARY KEY CHECK(id=1),capacity numeric(12,4) NOT NULL CHECK(capacity>0),version integer NOT NULL DEFAULT 1,actor text,updated_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO mechanical_planning_settings(id,capacity) VALUES(1,8) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS mechanical_week_notes(area_id integer NOT NULL REFERENCES areas(id),cycle text NOT NULL,week_date date NOT NULL,rootstock text NOT NULL DEFAULT '',monitoring text NOT NULL DEFAULT '',notes text NOT NULL DEFAULT '',version integer NOT NULL DEFAULT 1,actor text NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(area_id,cycle,week_date));

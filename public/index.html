@@ -178,6 +178,7 @@ function addPasswordToggles(form){
 function bindForm(form,handler){addPasswordToggles(form);form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit],button.primary');btn.disabled=true;try{await handler(Object.fromEntries(new FormData(form)))}catch(err){form.querySelector('.error').textContent=err.message}finally{btn.disabled=false}}}
 
 async function navigate(next){
+ window.applicationCellSelection?.destroy();
  if(me?.must_change_password){forcedPasswordPage();return;}
  const ticket=++navigationTicket,previous=view;
  if(previous!=='products'||next!=='products')productFamily=null;
@@ -394,7 +395,7 @@ function updateDoseLabel(){const unit=modal.querySelector('[name="5"]').value;mo
 
 
 
-</script><script src="/operations.js"></script><script src="/schedules.js"></script><script src="/experience.js"></script><script src="/field-views.js"></script><script src="/fiscal.js"></script><link rel="stylesheet" href="/field-views.css"><script type="module">import * as doseCalculations from "/dose-calculations.mjs";window.doseCalculations=doseCalculations;import * as fieldCalculations from "/field-calculations.mjs";window.fieldCalculations=fieldCalculations;boot().catch(e=>root.textContent=e.message);</script></html>
+</script><script src="/operations.js"></script><script src="/sheet-selection.js"></script><script src="/schedules.js"></script><script src="/experience.js"></script><script src="/field-views.js"></script><script src="/fiscal.js"></script><link rel="stylesheet" href="/field-views.css"><script type="module">import * as doseCalculations from "/dose-calculations.mjs";window.doseCalculations=doseCalculations;import * as fieldCalculations from "/field-calculations.mjs";window.fieldCalculations=fieldCalculations;boot().catch(e=>root.textContent=e.message);</script></html>
 
 
 
