@@ -2,7 +2,7 @@
 
 Atualização de 10/12/2026 com o manual original fornecido pelo usuário.
 
-- Verde digital do menu: #009739, conforme especificação da página 3.
+- Verde do menu: #008530, escurecido a pedido do usuário após conferência em tela. A especificação original da página 3 é #009739.
 - Marca UAL grapes branca extraída dos vetores da página 5, sem redesenho. Aplicada no menu e na ampliação da marca.
 - Fundo da marca igual ao menu; destaque selecionado permanece verde escuro.
 - O arquivo original ual-sidebar-brand.png foi preservado.

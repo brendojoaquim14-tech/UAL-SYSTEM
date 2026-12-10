@@ -138,9 +138,9 @@ html[data-theme] aside{padding-bottom:0}aside .account{display:flex;align-items:
 @media(max-width:600px){.schedule-filters{grid-template-columns:1fr}.schedule-filters .schedule-search{grid-column:auto}}
 
 /* UAL visual identity: solid green sidebar and white lettering (2026-12-10).
-   Official digital green #009739 from the supplied identity manual, page 3. */
+   Darker green #008530 requested by the user; original manual green is #009739. */
 @media screen {
- html[data-theme] aside,html[data-theme=dark] aside{background:#009739;color:#fff}
+ html[data-theme] aside,html[data-theme=dark] aside{background:#008530;color:#fff}
  html[data-theme] aside :is(button,summary,small,.identity strong,.identity small){color:#fff}
  html[data-theme] aside .brand{background:transparent}
  html[data-theme] aside :is(button,summary):hover{background:#006e28}
