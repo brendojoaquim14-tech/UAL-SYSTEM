@@ -136,3 +136,24 @@ html[data-theme] aside{padding-bottom:0}aside .account{display:flex;align-items:
 .schedule-filters{grid-template-columns:minmax(220px,2fr) 135px minmax(180px,1fr) 155px 130px auto}
 @media(max-width:1400px){.schedule-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.schedule-filters .schedule-search{grid-column:span 2}}
 @media(max-width:600px){.schedule-filters{grid-template-columns:1fr}.schedule-filters .schedule-search{grid-column:auto}}
+
+/* UAL visual identity: solid green sidebar and white lettering (2026-12-10).
+   Green approximated from the supplied manual image, darkened for text contrast. */
+@media screen {
+ html[data-theme] aside,html[data-theme=dark] aside{background:#008530;color:#fff}
+ html[data-theme] aside :is(button,summary,small,.identity strong,.identity small){color:#fff}
+ html[data-theme] aside .brand{background:transparent}
+ html[data-theme] aside :is(button,summary):hover{background:#006e28}
+ html[data-theme] aside nav>button[data-go="home"]{background:transparent;border-color:#ffffff70;color:#fff}
+ html[data-theme] aside nav>button[data-go="home"]:hover{background:#006e28;border-color:#fff}
+ html[data-theme] aside nav>button[data-go="home"].active,
+ html[data-theme] aside nav>button.active,
+ html[data-theme] aside nav>details[open]>summary,
+ html[data-theme] aside .branch button.active,
+ html[data-theme] aside .branch details[open]>summary{background:#00551f;color:#fff;border-color:#ffffff80}
+ html[data-theme] aside .account .avatar{background:#00551f;color:#fff}
+ html[data-theme] aside :is(.brand,.account,nav>details){border-color:#ffffff40}
+ html[data-theme] aside .branch{border-left-color:#ffffff70}
+ html[data-theme] aside .branch>button:before,html[data-theme] aside .branch>details:before{border-top-color:#ffffff70}
+ html[data-theme] aside :is(button,summary):focus-visible{outline:2px solid #fff;outline-offset:-2px}
+}
