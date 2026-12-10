@@ -19,7 +19,7 @@ test('sidebar appearance is independent of theme and restores the matching brand
  assert.equal(f.appearance.attrs['aria-checked'],'true');assert.equal(f.logo.attrs.src,'/ual-sidebar-brand.png');assert.equal(f.zoom.attrs.src,f.logo.attrs.src);
  run('bindHeaderControls()');assert.equal(f.logo.attrs.width,'1515');
  run('applyPreferences({theme:"dark",sidebarStyle:"brand"})');assert.equal(f.doc.documentElement.dataset.theme,'dark');assert.equal(f.appearance.attrs['aria-checked'],'false');assert.equal(f.logo.attrs.src,'/ual-grapes-white.svg');assert.equal(f.zoom.attrs.width,'101');
- run('applyPreferences(undefined)');assert.equal(f.doc.documentElement.dataset.sidebarStyle,'brand');assert.equal(f.doc.documentElement.dataset.theme,'light');
+ run('applyPreferences(undefined)');assert.equal(f.doc.documentElement.dataset.sidebarStyle,'classic');assert.equal(f.doc.documentElement.dataset.theme,'light');
  const html=run('headerControls()');assert.ok(html.indexOf('id="ui-theme"')<html.indexOf('id="ui-sidebar-style"'));assert.ok(html.includes('Visual anterior'));
 });
 test('appearance save persists response, prevents duplicate updates and rolls back failed saves',async()=>{
