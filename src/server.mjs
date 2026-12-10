@@ -1,3 +1,4 @@
+import {startFiscalSyncWorker} from './fiscal-sync.mjs';
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
 import pg from 'pg';
@@ -9,6 +10,7 @@ const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10,connect
 pool.on('error',()=>console.error('Conexão com PostgreSQL interrompida.'));
 const DB=createDatabase(pool);
 await DB.initialize({adminUser:process.env.ADMIN_USER,adminPassword:process.env.ADMIN_PASSWORD});
+const stopFiscalWorker=startFiscalSyncWorker(DB);
 const production=process.env.NODE_ENV==='production';
 const logo=readFileSync(new URL('../public/logo.jpg',import.meta.url));
 const sidebarBrand=readFileSync(new URL('../public/ual-sidebar-brand.png',import.meta.url));
@@ -49,7 +51,7 @@ const server=http.createServer(async(req,res)=>{
  }
 });
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Portal UAL iniciado.'));
-function shutdown(){server.close(async()=>{await pool.end();process.exit(0)})}
+function shutdown(){server.close(async()=>{await stopFiscalWorker();await pool.end();process.exit(0)})}
 process.on('SIGTERM',shutdown);
 process.on('SIGINT',shutdown);
 
