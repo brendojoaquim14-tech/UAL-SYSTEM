@@ -49,7 +49,10 @@ test('automatic capture protects the A1, runs without browser passwords, persist
   assert.equal((await runAutomaticFiscalSync(f.db,{fetcher})).waiting,true);assert.equal(calls,2);
   assert.equal((await json('fiscal-list')).total,1);assert.equal((await json('fiscal-sync',{})).waiting,true);
   const sync=(await f.query('SELECT * FROM fiscal_sync')).rows[0];assert.equal(sync.nsu,'000000000000002');assert.ok(sync.next_at&&sync.last_success_at);
-  await f.query('UPDATE fiscal_sync SET next_at=NULL');const failed=await runAutomaticFiscalSync(f.db,{fetcher:async()=>{throw Error('synthetic connection failure')}});assert.equal(failed.error,true);assert.equal((await f.query('SELECT nsu FROM fiscal_sync')).rows[0].nsu,'000000000000002');
+  await f.query('UPDATE fiscal_sync SET next_at=NULL');const failed=await runAutomaticFiscalSync(f.db,{fetcher:async()=>{throw Error('synthetic connection failure')}});assert.equal(failed.error,true);assert.match(failed.message,/comunicação/);
+  await f.query('UPDATE fiscal_sync SET next_at=NULL');
+  const invalid=await runAutomaticFiscalSync(f.db,{fetcher:async()=>({status:'138',nsu:'000000000000003',maxNsu:'000000000000003',documents:[{nsu:'000000000000003',schema:'procNFe_v4.00.xsd',xml:'<invalid/>'}]})});
+  assert.equal(invalid.error,true);assert.match(invalid.message,/importar um documento/);assert.doesNotMatch(invalid.message,/certificado/);assert.equal((await f.query('SELECT nsu FROM fiscal_sync')).rows[0].nsu,'000000000000002');assert.equal((await f.query('SELECT nsu FROM fiscal_sync')).rows[0].nsu,'000000000000002');
   assert.equal((await call('fiscal-certificate',{password:'incorrect',automatic:true})).status,400);assert.equal((await json('fiscal-certificate')).automatic.enabled,true);
   await json('fiscal-automation',{enabled:false});assert.equal((await runAutomaticFiscalSync(f.db,{fetcher})).enabled,false);assert.equal((await f.query('SELECT encrypted_password FROM fiscal_automation')).rows[0].encrypted_password,null);
   await json('fiscal-certificate',{password,automatic:true});assert.equal((await json('fiscal-certificate')).automatic.enabled,true);
