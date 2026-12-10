@@ -1,3 +1,6 @@
+import https from 'node:https';
+import {EventEmitter} from 'node:events';
+import {fetchDistribution} from '../src/fiscal-distribution.mjs';
 import forge from 'node-forge';
 import {lineTotalCents,validateDraft} from '../src/fiscal.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {gzipSync} from 'node:zlib';import {setup} from './profiles-fixture.mjs';import {parseDistribution} from '../src/fiscal-distribution.mjs';import {readCertificate,sealCertificate,openCertificate} from '../src/fiscal-certificate.mjs';
@@ -44,4 +47,8 @@ test('A1 validation checks password, company and expiry without exposing private
  const encode=()=>Buffer.from(forge.asn1.toDer(forge.pkcs12.toPkcs12Asn1(pair.privateKey,cert,'test-pass',{algorithm:'3des'})).getBytes(),'binary');const valid=encode();const result=readCertificate(valid,'test-pass');assert.equal(result.metadata.document,'32565444000160');assert.equal(result.key,undefined);assert.throws(()=>readCertificate(valid,'wrong'),/inválidos/);
  cert.setSubject([{name:'commonName',value:'TEST OTHER:11222333000181'}]);cert.sign(pair.privateKey,forge.md.sha256.create());assert.throws(()=>readCertificate(encode(),'test-pass'),/CNPJ/);
  cert.setSubject([{name:'commonName',value:'TEST UAL:32565444000160'}]);cert.validity.notAfter=new Date(Date.now()-1000);cert.sign(pair.privateKey,forge.md.sha256.create());assert.throws(()=>readCertificate(encode(),'test-pass'),/vencido/);
+});
+
+test('interrupted SEFAZ response fails safely instead of throwing an unhandled stream error',async t=>{
+ t.mock.method(https,'request',(url,options,callback)=>{const req=new EventEmitter();req.end=()=>queueMicrotask(()=>{const res=new EventEmitter();res.statusCode=200;callback(res);res.emit('error',new Error('socket closed'))});req.destroy=error=>req.emit('error',error);return req;});await assert.rejects(fetchDistribution(Buffer.from('synthetic'),'test','000000000000000'),e=>e.status===502&&e.message.includes('SEFAZ'));
 });
