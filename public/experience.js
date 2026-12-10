@@ -1,4 +1,4 @@
-let userPreferences={language:'pt-BR',theme:'light'},preferenceSaving=false,helpMode='current',helpModule='',helpTicket=0,helpTimer;
+let userPreferences={language:'pt-BR',theme:'light',sidebarStyle:'brand'},preferenceSaving=false,helpMode='current',helpModule='',helpTicket=0,helpTimer;
 const originalUi=new WeakMap(),originalAttributes=new WeakMap();
 const patternTranslations=Object.entries(UI_DICTIONARY).filter(([key])=>key.includes('{0}')).map(([key,value])=>({pattern:new RegExp('^'+key.split(/(\{\d+\})/).map(s=>/^\{\d+\}$/.test(s)?'(.*?)':s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$'),value}));
 function tr(value){
@@ -31,26 +31,39 @@ new MutationObserver(()=>{if(translationQueued)return;translationQueued=true;que
 const nativeAlert=window.alert.bind(window),nativeConfirm=window.confirm.bind(window);
 window.alert=message=>nativeAlert(tr(message));window.confirm=message=>nativeConfirm(tr(message));
 function applyPreferences(preferences){
- userPreferences={language:['pt-BR','en','es','it'].includes(preferences?.language)?preferences.language:'pt-BR',theme:preferences?.theme==='dark'?'dark':'light'};
+ userPreferences={language:['pt-BR','en','es','it'].includes(preferences?.language)?preferences.language:'pt-BR',theme:preferences?.theme==='dark'?'dark':'light',sidebarStyle:preferences?.sidebarStyle==='classic'?'classic':'brand'};
  document.documentElement.dataset.theme=userPreferences.theme;
+ document.documentElement.dataset.sidebarStyle=userPreferences.sidebarStyle;
+ syncSidebarBrand();
  const language=document.querySelector('#ui-language'),theme=document.querySelector('#ui-theme');
  if(language)language.value=userPreferences.language;if(theme)theme.setAttribute('aria-checked',String(userPreferences.theme==='dark'));
+ const appearance=document.querySelector('#ui-sidebar-style');if(appearance)appearance.setAttribute('aria-checked',String(userPreferences.sidebarStyle==='classic'));
  translateUi();
 }
-function headerControls(){return '<div class="header-controls" role="group" aria-label="Preferências e ajuda"><button type="button" id="ui-help" class="help-control" aria-label="Ajuda / FAQ" title="Ajuda desta tela" aria-haspopup="dialog">?</button><label class="language-control"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg><select id="ui-language" aria-label="Idioma"><option value="pt-BR">PT-BR</option><option value="en">EN</option><option value="es">ES</option><option value="it">IT</option></select><svg class="select-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor"/></svg></label><label class="theme-control"><button type="button" id="ui-theme" role="switch" aria-checked="'+(userPreferences.theme==='dark')+'" aria-labelledby="ui-theme-label"><span></span></button><span id="ui-theme-label">Modo escuro</span></label><span id="preference-feedback" class="sr-only" role="status" aria-live="polite"></span></div>';}
+function syncSidebarBrand(){
+ const classic=userPreferences.sidebarStyle==='classic';
+ for(const img of document.querySelectorAll('aside .sidebar-logo,#brand-viewer>img')){
+  img.setAttribute('src',classic?'/ual-sidebar-brand.png':'/ual-grapes-white.svg');
+  img.setAttribute('alt',classic?'UAL — Uruás Agrícola Ltda.':'UAL grapes');
+  img.setAttribute('width',classic?'1515':'101');img.setAttribute('height',classic?'1038':'74');
+ }
+}
+function headerControls(){return '<div class="header-controls" role="group" aria-label="Preferências e ajuda"><button type="button" id="ui-help" class="help-control" aria-label="Ajuda / FAQ" title="Ajuda desta tela" aria-haspopup="dialog">?</button><label class="language-control"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg><select id="ui-language" aria-label="Idioma"><option value="pt-BR">PT-BR</option><option value="en">EN</option><option value="es">ES</option><option value="it">IT</option></select><svg class="select-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor"/></svg></label><label class="theme-control"><button type="button" id="ui-theme" role="switch" aria-checked="'+(userPreferences.theme==='dark')+'" aria-labelledby="ui-theme-label"><span></span></button><span id="ui-theme-label">Modo escuro</span></label><label class="theme-control"><button type="button" id="ui-sidebar-style" role="switch" aria-checked="'+(userPreferences.sidebarStyle==='classic')+'" aria-labelledby="ui-sidebar-style-label"><span></span></button><span id="ui-sidebar-style-label">Visual anterior</span></label><span id="preference-feedback" class="sr-only" role="status" aria-live="polite"></span></div>';}
 function bindHeaderControls(){
  document.querySelector('#ui-help').onclick=()=>openHelp();
  const language=document.querySelector('#ui-language');language.value=userPreferences.language;language.onchange=()=>savePreference({language:language.value});
  document.querySelector('#ui-theme').onclick=()=>savePreference({theme:userPreferences.theme==='dark'?'light':'dark'});
+ document.querySelector('#ui-sidebar-style').onclick=()=>savePreference({sidebarStyle:userPreferences.sidebarStyle==='classic'?'brand':'classic'});
+ syncSidebarBrand();
  translateUi();
 }
 async function savePreference(change){
  if(preferenceSaving)return;preferenceSaving=true;const previous={...userPreferences};applyPreferences({...previous,...change});
- for(const control of document.querySelectorAll('#ui-language,#ui-theme'))control.disabled=true;
+ for(const control of document.querySelectorAll('#ui-language,#ui-theme,#ui-sidebar-style'))control.disabled=true;
  const report=message=>{const el=document.querySelector('#preference-feedback');if(el)el.textContent=tr(message)};report('Salvando preferências...');
  try{const saved=await api('preferences',change);me.preferences=saved;applyPreferences(saved);report('Preferências salvas.');if(document.querySelector('#help-modal')?.open)await loadHelp();}
  catch(error){applyPreferences(previous);report(error.message||'Não foi possível salvar suas preferências.');window.alert(error.message||'Não foi possível salvar suas preferências.');}
- finally{preferenceSaving=false;for(const control of document.querySelectorAll('#ui-language,#ui-theme'))control.disabled=false;}
+ finally{preferenceSaving=false;for(const control of document.querySelectorAll('#ui-language,#ui-theme,#ui-sidebar-style'))control.disabled=false;}
 }
 function helpCurrentModule(){return view==='prunings'?'areas':view==='none'?'portal':view;}
 function openHelp(){
