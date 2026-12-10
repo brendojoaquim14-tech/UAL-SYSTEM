@@ -6,6 +6,11 @@ export const permissionGroups=[
  {label:'Fitossanitário',path:['Campo','Produção','Fitossanitário'],items:[['apps.view','Visualizar aplicações'],['apps.write','Cadastrar e editar aplicações']]},
  {label:'Pulverização mecânica',path:['Campo','Produção','Pulverização mecânica'],items:[['apps.view','Visualizar ordens (compartilhado com Fitossanitário)'],['apps.write','Configurar preparo (compartilhado com Fitossanitário)']]},
  {label:'Necessidade × Estoque',path:['Estoque','Necessidade × Estoque'],items:[['stock.view','Visualizar estoque e movimentos'],['stock.write','Contagens e baixas de estoque'],['planning.view','Comparar necessidade e estoque']]},
+ {label:'Clientes',path:['Cadastro fiscal','Clientes'],items:[['fiscal.view','Consultar cadastros fiscais'],['fiscal.write','Cadastrar e editar']]},
+ {label:'Fornecedores',path:['Cadastro fiscal','Fornecedores'],items:[['fiscal.view','Consultar cadastros fiscais'],['fiscal.write','Cadastrar e editar']]},
+ {label:'Produtos fiscais',path:['Cadastro fiscal','Produtos fiscais'],items:[['fiscal.view','Consultar cadastros fiscais'],['fiscal.write','Cadastrar e traduzir produtos']]},
+ {label:'Central fiscal',path:['Fiscal','Central de notas'],items:[['fiscal.view','Consultar documentos'],['fiscal.write','Importar e buscar documentos'],['fiscal.emit','Preparar emissão']]},
+ {label:'Configurações fiscais',path:['Fiscal','Configurações'],items:[['fiscal.configure','Configurar certificado A1 e numeração']]},
  {label:'Notas de entrada',path:['Financeiro','Notas de entrada'],items:[['invoices.view','Visualizar notas'],['invoices.write','Importar e confirmar notas'],['invoices.configure','Configurar destinatários aceitos']]},
  {label:'Contas a pagar',path:['Financeiro','Contas a pagar'],items:[['invoices.view','Visualizar contas (compartilhado com Notas de entrada)'],['invoices.pay','Registrar e estornar baixas manuais']]},
  {label:'Usuários',path:['Usuários e permissões','Usuários'],items:[['users.manage','Gerenciar usuários']]},
@@ -15,7 +20,7 @@ export const permissionGroups=[
 export const permissionKeys=[...new Set(permissionGroups.flatMap(g=>g.items.map(([key])=>key)))];
 export const defaultProfiles=[
  {name:'Administrador',system_admin:true,permissions:permissionKeys},
- {name:'Operador',system_admin:false,permissions:permissionKeys.filter(k=>!k.startsWith('users.')&&!k.startsWith('profiles.')&&!k.startsWith('audit.')&&!k.startsWith('invoices.'))},
+ {name:'Operador',system_admin:false,permissions:permissionKeys.filter(k=>!k.startsWith('users.')&&!k.startsWith('profiles.')&&!k.startsWith('audit.')&&!k.startsWith('invoices.')&&!k.startsWith('fiscal.'))},
  {name:'Consulta',system_admin:false,permissions:['home.view','products.view','areas.view','apps.view']}
 ];
 export const deny=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
@@ -27,6 +32,7 @@ export function validatePermissions(value){
  if((keys.includes('metrics.view')||keys.includes('invoices.write'))&&!keys.includes('products.view'))deny('Métricas e vinculação de notas exigem consulta de produtos.');
  if(keys.includes('invoices.configure')&&!keys.includes('invoices.view'))deny('Configuração de destinatários exige consulta de notas.');
  if(keys.includes('invoices.pay')&&!keys.includes('invoices.view'))deny('Baixa de pagamentos exige consulta de notas.');
+ if(keys.some(k=>['fiscal.write','fiscal.emit','fiscal.configure'].includes(k))&&!keys.includes('fiscal.view'))deny('Operações fiscais exigem consulta da central.');
  if(keys.includes('stock.view')&&!keys.includes('products.view'))deny('Estoque exige consulta de produtos.');
  if(keys.includes('planning.view')&&(!keys.includes('stock.view')||!keys.includes('apps.view')))deny('Necessidade semanal exige consulta do estoque e do fito.');
  return keys;

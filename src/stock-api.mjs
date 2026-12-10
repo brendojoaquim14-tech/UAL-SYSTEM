@@ -2,9 +2,10 @@ import {can,deny} from './access.mjs';
 import {applicationQuantity} from './stock.mjs';
 export const stockQuery=`SELECT p.id,p.data,p.family_id,p.dose_number,p.family_number,s.unit,s.counted_at,COALESCE(s.version,0) AS version,(SELECT COALESCE(sum(ual_stock_convert(m.quantity,m.unit,s.unit)),0)::text FROM stock_moves m JOIN products v ON v.id=m.product_id WHERE COALESCE(v.family_id,v.id)=p.id) AS balance,(SELECT count(*)::integer FROM stock_moves m JOIN products v ON v.id=m.product_id WHERE COALESCE(v.family_id,v.id)=p.id AND ual_stock_convert(m.quantity,m.unit,s.unit) IS NULL) AS unit_conflicts FROM products p LEFT JOIN stock_products s ON s.product_id=p.id WHERE p.family_id=p.id ORDER BY p.id`;
 export async function stockApi({action,req,db,me,b,post,out,q}){
- if(!['stock','stock-moves','stock-use','invoice-product','planning'].includes(action))return null;
+ if(!['stock','stock-entry','stock-moves','stock-use','invoice-product','planning'].includes(action))return null;
  const permission=action==='invoice-product'?'invoices.write':action==='planning'?'planning.view':'stock.'+(post?'write':'view');if(!can(me,permission))deny('Seu perfil não permite esta operação.',403);
  if(action==='invoice-product'&&post)return out(await db.productFromInvoice(b,me.id));
+ if(action==='stock-entry'&&post)return out(await db.manualStockEntry(b,me.id));
  if(action==='stock-use'&&post)return out(await db.consumeStock(b,me.id));
  if(action==='stock'){
   if(post)return out(await db.countStock(b,me.id));

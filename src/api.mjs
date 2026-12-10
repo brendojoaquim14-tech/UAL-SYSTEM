@@ -1,3 +1,4 @@
+import {fiscalApi} from './fiscal-api.mjs';
 import {fieldPlanningApi} from './field-planning-api.mjs';
 import {hash,passwordCheck} from './credentials.mjs';
 import {schedulesApi} from './schedules-api.mjs';
@@ -7,6 +8,7 @@ import {operationsApi} from './operations-api.mjs';
 import {stockApi} from './stock-api.mjs';
 import {productCode} from './product-families.mjs';
 import {readFileSync} from 'node:fs';
+const FISCAL_UI=readFileSync(new URL('../public/fiscal.js',import.meta.url),'utf8');
 const PAGE=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const UI_DICTIONARY=Object.fromEntries(readFileSync(new URL('../public/ui-texts.tsv',import.meta.url),'utf8').trim().split('\n').map(line=>{const [key,...values]=line.split('\t');return [key,values]}));
 const ITALIAN=JSON.parse(readFileSync(new URL('../public/ui-it.json',import.meta.url),'utf8'));
@@ -72,6 +74,7 @@ async function api(req,db,secure){
  if(action==='product-family'&&post)return out(await db.renameFamily(b,me.id));
  if(action==='products'&&!post){if(!can(me,'products.view'))fail('Seu perfil não permite visualizar produtos.',403);return out((await q('SELECT p.id,p.data,p.version,p.family_id,p.dose_number,r.family_number FROM products p JOIN products r ON r.id=p.family_id ORDER BY r.family_number,p.dose_number').all()).results.map(r=>({...r,data:JSON.parse(r.data),product_code:productCode(r)})));}
  const schedules=await schedulesApi({action,req,db,me,b,post,out,q});if(schedules)return schedules;
+ const fiscal=await fiscalApi({action,req,db,me,b,post,out,q});if(fiscal)return fiscal;
  const operation=await operationsApi({action,req,db,me,b,post,out,q});if(operation)return operation;
  const fieldOperation=await fieldPlanningApi({action,req,db,me,b,post,out,q});if(fieldOperation)return fieldOperation;
  const stockOperation=await stockApi({action,req,db,me,b,post,out,q});if(stockOperation)return stockOperation;
@@ -107,7 +110,7 @@ async function api(req,db,secure){
  return out({})
 }
 export default {async fetch(req,env){
- try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/field-views.js')return new Response(FIELD_VIEWS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/field-calculations.mjs')return new Response(FIELD_CALCULATIONS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/field-views.css')return new Response(FIELD_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/experience.js')return new Response(EXPERIENCE,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/ual-grapes-white.svg')return new Response(WHITE_BRAND,{headers:{'Content-Type':'image/svg+xml','Cache-Control':'no-cache'}});if(path==='/experience.css')return new Response(EXPERIENCE_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/dose-calculations.mjs')return new Response(CALCULATIONS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/schedules.js')return new Response(SCHEDULES,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
+ try{const path=new URL(req.url).pathname;if(path.startsWith('/api/'))return await api(req,env.DB,new URL(req.url).protocol==='https:');if(path==='/fiscal.js')return new Response(FISCAL_UI,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/field-views.js')return new Response(FIELD_VIEWS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/field-calculations.mjs')return new Response(FIELD_CALCULATIONS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/field-views.css')return new Response(FIELD_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/experience.js')return new Response(EXPERIENCE,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/ual-grapes-white.svg')return new Response(WHITE_BRAND,{headers:{'Content-Type':'image/svg+xml','Cache-Control':'no-cache'}});if(path==='/experience.css')return new Response(EXPERIENCE_CSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-store'}});if(path==='/dose-calculations.mjs')return new Response(CALCULATIONS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/schedules.js')return new Response(SCHEDULES,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/operations.js')return new Response(OPERATIONS,{headers:{'content-type':'text/javascript; charset=utf-8','Cache-Control':'no-store'}});if(path==='/')return new Response(PAGE,{headers:{'content-type':'text/html; charset=utf-8','Cache-Control':'no-store'}});return new Response('',{status:404})}
  catch(e){if(e.code==='23505')e=Object.assign(new Error('Este cadastro já existe.'),{status:409});if(e.code==='23514')e=Object.assign(new Error('Revise os dados ou o limite de 1000 produtos.'),{status:409});return Response.json({... (e.code==='PASSWORD_CHANGE_REQUIRED'?{code:e.code}:{}),error:e.status?e.message:/UNIQUE/i.test(e.message)?'Este cadastro já existe.':/CHECK/i.test(e.message)?'Limite de 1000 produtos atingido.':'Falha ao processar a operação.'},{status:e.status||(/UNIQUE|CHECK/i.test(e.message)?409:500)})}
 }};
 

@@ -18,3 +18,6 @@ ALTER TABLE incoming_invoices ADD COLUMN IF NOT EXISTS stock_reason text NOT NUL
 ALTER TABLE supplier_product_links ADD COLUMN IF NOT EXISTS stock_unit text;
 ALTER TABLE supplier_product_links ADD COLUMN IF NOT EXISTS stock_factor numeric(20,6);
 ALTER TABLE supplier_product_links ADD COLUMN IF NOT EXISTS source_unit text;
+
+ALTER TABLE stock_moves ADD COLUMN IF NOT EXISTS request_key text;
+CREATE UNIQUE INDEX IF NOT EXISTS stock_manual_request_unique ON stock_moves(request_key) WHERE request_key IS NOT NULL;
