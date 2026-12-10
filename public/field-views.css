@@ -14,6 +14,8 @@ html[data-theme=dark] .mechanical-calendar .sector-meta{background:#25342a;color
 
 html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 
-.fiscal-list-footer{justify-content:space-between;gap:12px;flex-wrap:wrap}.fiscal-pagination{display:flex;align-items:center;gap:16px}.fiscal-list-footer .excel-export{height:40px;flex-shrink:0}.fiscal-consult-panel .fiscal-sync-status{background:transparent;margin:0;padding:8px 16px 12px;font-size:12px;color:var(--muted,#52675e)}
+.fiscal-list-footer{justify-content:space-between;gap:12px;flex-wrap:wrap}.fiscal-pagination{display:flex;align-items:center;gap:16px}.fiscal-list-footer .excel-export{height:40px;flex-shrink:0;margin-left:auto}.fiscal-consult-panel .fiscal-sync-status{background:transparent;margin:0;padding:8px 16px 12px;font-size:12px;color:var(--muted,#52675e)}
 
 .fiscal-consult-panel #fiscal-result table{width:100%}
+
+.fiscal-consult-panel .fiscal-toolbar{padding:12px;gap:10px!important}.fiscal-consult-panel .fiscal-list-footer{padding:10px 12px}.fiscal-consult-panel .empty{padding:24px 16px}
