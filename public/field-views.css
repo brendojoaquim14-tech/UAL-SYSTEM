@@ -13,3 +13,7 @@ html[data-theme=dark] .mechanical-calendar .sector-meta{background:#25342a;color
 .fiscal-toolbar{align-items:flex-end!important;gap:10px!important;justify-content:flex-start!important}.fiscal-toolbar>input{flex:1;min-width:230px}.fiscal-toolbar label{display:flex;flex-direction:column;margin:0;gap:6px;min-width:180px}.fiscal-toolbar input,.fiscal-toolbar button{height:42px;margin:0!important;box-sizing:border-box}.fiscal-toolbar label input{width:180px}.fiscal-toolbar>button{flex-shrink:0}.fiscal-sync-status{padding:10px 16px;background:var(--field,#f0f7f2)}
 
 html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
+
+.fiscal-list-footer{justify-content:space-between;gap:12px;flex-wrap:wrap}.fiscal-pagination{display:flex;align-items:center;gap:16px}.fiscal-list-footer .excel-export{height:40px;flex-shrink:0}.fiscal-consult-panel .fiscal-sync-status{background:transparent;margin:0;padding:8px 16px 12px;font-size:12px;color:var(--muted,#52675e)}
+
+.fiscal-consult-panel #fiscal-result table{width:100%}
