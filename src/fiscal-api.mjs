@@ -1,3 +1,4 @@
+import {catalogWorkbook} from './fiscal-catalog.mjs';
 import {can,deny} from './access.mjs';
 import {readCertificate,sealCertificate,openCertificate,sealAutomationPassword,fiscalVaultReady} from './fiscal-certificate.mjs';
 import {automaticFiscalStatus,runAutomaticFiscalSync} from './fiscal-sync.mjs';
@@ -6,6 +7,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
  if(!action.startsWith('fiscal-'))return null;
  const permission=['fiscal-certificate','fiscal-numbering','fiscal-automation'].includes(action)?'fiscal.configure':action==='fiscal-drafts'?'fiscal.emit':post?'fiscal.write':'fiscal.view';if(!can(me,permission))deny('Seu perfil não permite esta operação.',403);
  const p=new URL(req.url).searchParams;
+ if(action==='fiscal-catalog-export'&&!post){const type=p.get('type')==='products'?'products':'parties',rows=(await q(type==='products'?'SELECT * FROM fiscal_products ORDER BY id':'SELECT * FROM fiscal_parties ORDER BY id').all()).results,file=await catalogWorkbook(rows,{type,q:(p.get('q')||'').slice(0,150),sort:p.get('sort')});return new Response(new Uint8Array(file),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="UAL-Cadastro-'+type+'.xlsx"','Cache-Control':'no-store'}});}
  if(action==='fiscal-numbering')return post?out(await db.saveFiscalNumbering(b,me.id)):out(await q('SELECT series,next_number,version FROM fiscal_issuance_settings WHERE id=1').first());
  if(action==='fiscal-parties')return post?out(await db.saveFiscalParty(b,me.id)):out((await q('SELECT * FROM fiscal_parties ORDER BY name').all()).results);
  if(action==='fiscal-products')return post?out(await db.saveFiscalProduct(b,me.id)):out((await q('SELECT * FROM fiscal_products ORDER BY name,id').all()).results);
