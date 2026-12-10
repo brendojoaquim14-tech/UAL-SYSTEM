@@ -8,14 +8,14 @@ test('account preferences and permission-filtered help',async t=>{
  try{
   await t.test('authentication, own-account scope and validated partial updates',async()=>{
    for(const path of ['preferences','help','help?q=XML'])assert.equal((await request(path)).status,401);
-   assert.deepEqual(await json('preferences'),{language:'pt-BR',theme:'light'});
-   await json('preferences',{language:'en'});assert.deepEqual(await json('preferences',{theme:'dark'}),{language:'en',theme:'dark'});
+   assert.deepEqual(await json('preferences'),{language:'pt-BR',theme:'light',sidebarStyle:'classic'});
+   await json('preferences',{language:'en'});assert.deepEqual(await json('preferences',{theme:'dark'}),{language:'en',theme:'dark',sidebarStyle:'classic'});
    assert.deepEqual(await json('preferences',{sidebarStyle:'classic'}),{language:'en',theme:'dark',sidebarStyle:'classic'});
    assert.deepEqual(await json('preferences',{theme:'light'}),{language:'en',theme:'light',sidebarStyle:'classic'});
    await json('preferences',{sidebarStyle:'brand'});await json('preferences',{theme:'dark'});await json('preferences',{sidebarStyle:'classic'});
-   assert.deepEqual(await json('preferences',undefined,'consulta'),{language:'pt-BR',theme:'light'});
+   assert.deepEqual(await json('preferences',undefined,'consulta'),{language:'pt-BR',theme:'light',sidebarStyle:'classic'});
    for(const body of [{userId:1,theme:'dark'},{id:1,language:'es'},{language:'fr'},{theme:'auto'},{theme:null},{sidebarStyle:'invalid'},{sidebarStyle:null},{}])assert.equal((await call('preferences',body,'consulta')).status,400);
-   assert.deepEqual(await json('preferences',undefined,'consulta'),{language:'pt-BR',theme:'light'});
+   assert.deepEqual(await json('preferences',undefined,'consulta'),{language:'pt-BR',theme:'light',sidebarStyle:'classic'});
   });
   await t.test('preferences persist after restart and next sign-in',async()=>{
    await db.initialize();await json('logout',{});

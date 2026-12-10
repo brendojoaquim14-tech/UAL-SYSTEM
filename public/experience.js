@@ -1,4 +1,4 @@
-let userPreferences={language:'pt-BR',theme:'light',sidebarStyle:'brand'},preferenceSaving=false,helpMode='current',helpModule='',helpTicket=0,helpTimer;
+let userPreferences={language:'pt-BR',theme:'light',sidebarStyle:'classic'},preferenceSaving=false,helpMode='current',helpModule='',helpTicket=0,helpTimer;
 const originalUi=new WeakMap(),originalAttributes=new WeakMap();
 const patternTranslations=Object.entries(UI_DICTIONARY).filter(([key])=>key.includes('{0}')).map(([key,value])=>({pattern:new RegExp('^'+key.split(/(\{\d+\})/).map(s=>/^\{\d+\}$/.test(s)?'(.*?)':s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$'),value}));
 function tr(value){
@@ -31,7 +31,7 @@ new MutationObserver(()=>{if(translationQueued)return;translationQueued=true;que
 const nativeAlert=window.alert.bind(window),nativeConfirm=window.confirm.bind(window);
 window.alert=message=>nativeAlert(tr(message));window.confirm=message=>nativeConfirm(tr(message));
 function applyPreferences(preferences){
- userPreferences={language:['pt-BR','en','es','it'].includes(preferences?.language)?preferences.language:'pt-BR',theme:preferences?.theme==='dark'?'dark':'light',sidebarStyle:preferences?.sidebarStyle==='classic'?'classic':'brand'};
+ userPreferences={language:['pt-BR','en','es','it'].includes(preferences?.language)?preferences.language:'pt-BR',theme:preferences?.theme==='dark'?'dark':'light',sidebarStyle:preferences?.sidebarStyle==='brand'?'brand':'classic'};
  document.documentElement.dataset.theme=userPreferences.theme;
  document.documentElement.dataset.sidebarStyle=userPreferences.sidebarStyle;
  syncSidebarBrand();

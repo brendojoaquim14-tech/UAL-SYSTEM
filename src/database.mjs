@@ -173,6 +173,21 @@ export function createDatabase(pool){
      await client.query("CREATE TABLE IF NOT EXISTS mechanical_details(app_id integer PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,settings jsonb NOT NULL,version integer NOT NULL DEFAULT 1,actor text NOT NULL,updated_at timestamptz NOT NULL DEFAULT now())");
      await client.query('INSERT INTO migrations VALUES(12)');
     }
+    if(!(await client.query('SELECT id FROM migrations WHERE id=13')).rowCount){
+     // One-time account defaults. Later personal choices must survive restarts.
+     await client.query(`ALTER TABLE users ALTER COLUMN preferences SET DEFAULT '{"language":"pt-BR","theme":"light","sidebarStyle":"classic"}'::jsonb`);
+     const sergio=await client.query("SELECT id FROM users WHERE lower(btrim(display_name)) IN ('sergio batista','sérgio batista')");
+     if(sergio.rows.length>1)throw new Error('Há mais de um Sergio Batista; identifique a conta antes de aplicar o visual padrão.');
+     const brandUserId=sergio.rows[0]?.id??null;
+     await client.query(`INSERT INTO audit(actor,action,entity,record,previous,current)
+      SELECT 'Migração de visual padrão','Alteração de visual padrão','Usuários',id,
+       jsonb_build_object('preferences',preferences)::text,
+       jsonb_build_object('preferences',preferences || jsonb_build_object('sidebarStyle',CASE WHEN id=$1 THEN 'brand' ELSE 'classic' END))::text
+      FROM users WHERE preferences->>'sidebarStyle' IS DISTINCT FROM CASE WHEN id=$1 THEN 'brand' ELSE 'classic' END`,[brandUserId]);
+     await client.query("UPDATE users SET preferences=preferences || jsonb_build_object('sidebarStyle',CASE WHEN id=$1 THEN 'brand' ELSE 'classic' END)",[brandUserId]);
+     await client.query('INSERT INTO migrations VALUES(13)');
+     console.info('Visual padrão: anterior para a equipe; contas com verde:',sergio.rows.length);
+    }
     await client.query(readFileSync(new URL('./mechanical-planning-schema.sql',import.meta.url),'utf8'));
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });
