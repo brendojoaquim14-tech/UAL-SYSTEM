@@ -331,6 +331,7 @@ function openBrandViewer(trigger){
  }
  if(viewer.open)return;
  viewer.addEventListener('close',()=>{if(trigger.isConnected)trigger.focus()},{once:true});
+ syncSidebarBrand();
  viewer.showModal();
 }
 

@@ -10,14 +10,17 @@ test('account preferences and permission-filtered help',async t=>{
    for(const path of ['preferences','help','help?q=XML'])assert.equal((await request(path)).status,401);
    assert.deepEqual(await json('preferences'),{language:'pt-BR',theme:'light'});
    await json('preferences',{language:'en'});assert.deepEqual(await json('preferences',{theme:'dark'}),{language:'en',theme:'dark'});
+   assert.deepEqual(await json('preferences',{sidebarStyle:'classic'}),{language:'en',theme:'dark',sidebarStyle:'classic'});
+   assert.deepEqual(await json('preferences',{theme:'light'}),{language:'en',theme:'light',sidebarStyle:'classic'});
+   await json('preferences',{sidebarStyle:'brand'});await json('preferences',{theme:'dark'});await json('preferences',{sidebarStyle:'classic'});
    assert.deepEqual(await json('preferences',undefined,'consulta'),{language:'pt-BR',theme:'light'});
-   for(const body of [{userId:1,theme:'dark'},{id:1,language:'es'},{language:'fr'},{theme:'auto'},{theme:null},{}])assert.equal((await call('preferences',body,'consulta')).status,400);
+   for(const body of [{userId:1,theme:'dark'},{id:1,language:'es'},{language:'fr'},{theme:'auto'},{theme:null},{sidebarStyle:'invalid'},{sidebarStyle:null},{}])assert.equal((await call('preferences',body,'consulta')).status,400);
    assert.deepEqual(await json('preferences',undefined,'consulta'),{language:'pt-BR',theme:'light'});
   });
   await t.test('preferences persist after restart and next sign-in',async()=>{
    await db.initialize();await json('logout',{});
    const login=await request('login',{body:{name:'admin',pass:'Teste-123!'}});cookies.admin=login.headers.get('set-cookie').split(';')[0];
-   const session=await json('session');assert.deepEqual(session.me.preferences,{language:'en',theme:'dark'});
+   const session=await json('session');assert.deepEqual(session.me.preferences,{language:'en',theme:'dark',sidebarStyle:'classic'});
   });
   await t.test('help modules, search and direct article IDs enforce permissions',async()=>{
    const all=await json('help?language=pt-BR',undefined,'consulta');assert.deepEqual(all.modules.map(m=>m.id),['portal','home','products','areas','apps']);assert.ok(all.articles.every(a=>!['invoices','payables','profiles','users','stock','metrics'].includes(a.module)));

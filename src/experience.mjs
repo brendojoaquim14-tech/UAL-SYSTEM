@@ -44,7 +44,7 @@ export async function experienceApi({action,req,me,b,post,q,out}){
  if(action==='preferences'){
   if(req.method!=='GET'&&!post)deny('Método não permitido.',405);
   if(!post)return out(me.preferences);
-  const keys=Object.keys(b);if(!keys.length||keys.some(k=>!['language','theme'].includes(k))||('language'in b&&!languages.includes(b.language))||('theme'in b&&!['light','dark'].includes(b.theme)))deny('Revise o idioma e a aparência.');
+  const keys=Object.keys(b);if(!keys.length||keys.some(k=>!['language','theme','sidebarStyle'].includes(k))||('language'in b&&!languages.includes(b.language))||('theme'in b&&!['light','dark'].includes(b.theme))||('sidebarStyle'in b&&!['brand','classic'].includes(b.sidebarStyle)))deny('Revise o idioma e a aparência.');
   const saved=await q('UPDATE users SET preferences=preferences || ?::jsonb WHERE id=? RETURNING preferences',JSON.stringify(b),me.id).first();return out(saved.preferences);
  }
  if(action==='help'){
