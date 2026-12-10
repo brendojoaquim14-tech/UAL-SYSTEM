@@ -19,6 +19,7 @@ INSERT INTO fiscal_automation(id) VALUES(1) ON CONFLICT DO NOTHING;
 ALTER TABLE fiscal_sync ADD COLUMN IF NOT EXISTS last_attempt_at timestamptz;
 ALTER TABLE fiscal_sync ADD COLUMN IF NOT EXISTS last_success_at timestamptz;
 CREATE INDEX IF NOT EXISTS fiscal_documents_direction_date_idx ON fiscal_documents(direction,(document->>'issued'));
+CREATE INDEX IF NOT EXISTS fiscal_documents_return_refs_idx ON fiscal_documents USING gin ((document->'referencedKeys')) WHERE document->>'purpose'='4';
 INSERT INTO fiscal_products(issuer,source_code,name,unit)
 SELECT DISTINCT ON (i.document->>'supplierDocument',item->>'code') i.document->>'supplierDocument',item->>'code',item->>'description',item->>'unit'
 FROM incoming_invoices i CROSS JOIN LATERAL jsonb_array_elements(i.document->'items') item

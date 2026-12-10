@@ -1,4 +1,4 @@
-import {createFiscalStore} from './fiscal-store.mjs';
+import {createFiscalStore,migrateFiscalReferences} from './fiscal-store.mjs';
 import {createMechanicalStore} from './mechanical-store.mjs';
 import {createScheduleStore,migrateSchedules} from './schedules.mjs';
 import {defaultProfiles} from './access.mjs';
@@ -94,6 +94,7 @@ export function createDatabase(pool){
     await client.query(readFileSync(new URL('./stock-schema.sql',import.meta.url),'utf8'));
     await client.query(readFileSync(new URL('./family-schema.sql',import.meta.url),'utf8'));
     await client.query(readFileSync(new URL('./fiscal-schema.sql',import.meta.url),'utf8'));
+    await migrateFiscalReferences(client);
     const applied=await client.query('SELECT id FROM migrations WHERE id=1');
     if(!applied.rowCount){
      const seed=JSON.parse(readFileSync(new URL('../data/seed.json',import.meta.url),'utf8'));
@@ -194,7 +195,3 @@ export function createDatabase(pool){
   }
  };
 }
-
-
-
-

@@ -5,6 +5,11 @@ import {deny} from './access.mjs';
 export const COMPANY='32565444000160';
 export const xmlParser=new XMLParser({ignoreAttributes:false,removeNSPrefix:true,parseTagValue:false,parseAttributeValue:false,trimValues:true});
 export const asList=x=>x===undefined?[]:Array.isArray(x)?x:[x];
+export function fiscalReferenceInfo(document){
+ const reference=document.reference||{},purpose=String(reference.ide?.finNFe||document.purpose||'1');
+ const keys=[...asList(reference.ide?.NFref).map(r=>r?.refNFe),...asList(reference.det).flatMap(d=>asList(d?.DFeReferenciado).map(r=>r?.chaveAcesso||r?.refNFe))];
+ return {purpose,referencedKeys:[...new Set(keys.filter(key=>typeof key==='string'&&/^\d{44}$/.test(key)))],referencesVersion:1};
+}
 export function parseFiscal(file,recipients=[COMPANY]){
  if(typeof file!=='string'||file.length>2800000)deny('Selecione XML de até 2 MB.');
  const bytes=Buffer.from(file,'base64'),xml=bytes.toString('utf8');
@@ -15,7 +20,7 @@ export function parseFiscal(file,recipients=[COMPANY]){
  if(!outgoing&&!incoming)deny('A UAL não é emitente nem destinatária deste XML.');
  const parsed=parseNfe(file,[recipient]);
  const document={...parsed.document,direction:outgoing?'emitida':'recebida',model:'55',nature:inf.ide.natOp,emitter:inf.emit,recipient:inf.dest,reference:{ide:inf.ide,emit:inf.emit,dest:inf.dest,det:asList(inf.det),transp:inf.transp||{},pag:inf.pag||{},infAdic:inf.infAdic||{}},fiscalItems:asList(inf.det).map(d=>({line:String(d['@_nItem']),code:d.prod.cProd,name:d.prod.xProd,unit:d.prod.uCom,ncm:d.prod.NCM,cfop:d.prod.CFOP,taxes:d.imposto,quantity:d.prod.qCom,unitPrice:d.prod.vUnCom,totalCents:money(d.prod.vProd)}))};
- return {...parsed,document};
+ Object.assign(document,fiscalReferenceInfo(document));return {...parsed,document};
 }
 export function validateParty(b){
  const document=String(b.document||'').replace(/\D/g,''),name=String(b.name||'').trim();
