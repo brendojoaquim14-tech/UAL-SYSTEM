@@ -1,6 +1,7 @@
 import {can,deny} from './access.mjs';
 import {readCertificate,sealCertificate,openCertificate,sealAutomationPassword,fiscalVaultReady} from './fiscal-certificate.mjs';
 import {automaticFiscalStatus,runAutomaticFiscalSync} from './fiscal-sync.mjs';
+import {fiscalWorkbook} from './fiscal-export.mjs';
 export async function fiscalApi({action,req,db,me,b,post,out,q}){
  if(!action.startsWith('fiscal-'))return null;
  const permission=['fiscal-certificate','fiscal-numbering','fiscal-automation'].includes(action)?'fiscal.configure':action==='fiscal-drafts'?'fiscal.emit':post?'fiscal.write':'fiscal.view';if(!can(me,permission))deny('Seu perfil não permite esta operação.',403);
@@ -11,11 +12,28 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
  if(action==='fiscal-stock-options'&&!post){if(!can(me,'products.view'))return out([]);return out((await q('SELECT id,data FROM products WHERE family_id=id ORDER BY id').all()).results.map(r=>({id:r.id,name:JSON.parse(r.data)[0]})));}
  if(action==='fiscal-import'&&post)return out(await db.importFiscal(b,me.id));
  if(action==='fiscal-drafts')return post?out(await db.saveFiscalDraft(b,me.id)):out((await q('SELECT * FROM fiscal_drafts ORDER BY updated_at DESC').all()).results);
- if(action==='fiscal-list'&&!post){
+ if(['fiscal-list','fiscal-export'].includes(action)&&!post){
   const direction=['recebida','emitida'].includes(p.get('direction'))?p.get('direction'):'recebida',term=(p.get('q')||'').slice(0,150),from=p.get('from')||'0001-01-01',to=p.get('to')||'9999-12-31';
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to))deny('Período inválido.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)deny('Período inválido.');
   const pattern='%'+term.replace(/[\\%_]/g,'\\$&')+'%',page=Math.max(0,Math.min(100000,Math.floor(Number(p.get('page'))||0)));
-  const where=" WHERE direction=? AND COALESCE(document->>'issued','')>=? AND COALESCE(document->>'issued','')<=? AND (access_key ILIKE ? OR document::text ILIKE ?)";
+  // A payment tag in the XML is not proof of payment. Only settled local installments count.
+  // Match by access key as well: invoices may have entered Financeiro before the fiscal import.
+  const settled=direction==='recebida'?` AND NOT EXISTS (
+   SELECT 1 FROM incoming_invoices i WHERE (i.id=fiscal_documents.incoming_id OR i.access_key=fiscal_documents.access_key)
+    AND i.status='Entrada dada'
+    AND EXISTS (SELECT 1 FROM payables paid WHERE paid.invoice_id=i.id)
+    AND NOT EXISTS (SELECT 1 FROM payables pending WHERE pending.invoice_id=i.id AND pending.paid_on IS NULL)
+  )`:'';
+  const where=" WHERE direction=? AND COALESCE(document->>'issued','')>=? AND COALESCE(document->>'issued','')<=? AND (access_key ILIKE ? OR document::text ILIKE ?)"+settled;
+  if(action==='fiscal-export'){
+   const rows=(await q(`SELECT access_key,document->>'issued' AS issued,document->>'number' AS number,document->>'series' AS series,
+    CASE WHEN direction='emitida' THEN COALESCE(document->'recipient'->>'xNome',document->>'recipientName') ELSE document->>'supplierName' END AS party,
+    CASE WHEN direction='emitida' THEN document->>'recipientDocument' ELSE document->>'supplierDocument' END AS party_document,
+    document->>'totalCents' AS total_cents,xml IS NOT NULL AS complete,
+    COALESCE(document->>'cancelled','false')='true' OR COALESCE(document->>'sefazStatus','')='2' AS cancelled
+    FROM fiscal_documents`+where+" ORDER BY document->>'issued' DESC,id DESC",direction,from,to,pattern,pattern).all()).results;
+   const file=await fiscalWorkbook(rows,{direction,from,to});return new Response(new Uint8Array(file),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="UAL-Notas-'+(direction==='emitida'?'Emitidas':'Recebidas')+'.xlsx"','Cache-Control':'no-store'}});
+  }
   const totals=await q("SELECT count(*)::integer AS total,COALESCE(sum((document->>'totalCents')::bigint),0)::text AS cents FROM fiscal_documents"+where,direction,from,to,pattern,pattern).first();
   const rows=(await q('SELECT id,access_key,direction,document,source,incoming_id,xml IS NOT NULL AS complete FROM fiscal_documents'+where+' ORDER BY document->>\'issued\' DESC,id DESC LIMIT 100 OFFSET ?',direction,from,to,pattern,pattern,page*100).all()).results;
   return out({...totals,rows,page,sync:await automaticFiscalStatus(db)});
