@@ -19,7 +19,10 @@ export async function runFiscalSync(db,{uid,password,automatic=false,fetcher=fet
     const archived=await db.archiveFiscalDistribution(d,uid);if(archived.summary)summaries++;if(archived.event)events++;
    }
   }
-  const cooldown=result.status!=='138'||result.nsu===result.maxNsu,nsu=['137','138'].includes(result.status)?result.nsu:sync.nsu;
+  // NT 2014.002: a rejeicao 656 pode informar o ultNSU para retomar apos uma hora.
+  // Esse cursor nao comprova que os documentos anteriores foram importados aqui.
+  const recoveredCursor=result.status==='656'&&/^\d{15}$/.test(result.nsu||'')&&result.nsu>=sync.nsu&&(!result.maxNsu||/^\d{15}$/.test(result.maxNsu)&&result.nsu<=result.maxNsu);
+  const cooldown=result.status!=='138'||result.nsu===result.maxNsu,nsu=['137','138'].includes(result.status)||recoveredCursor?result.nsu:sync.nsu;
   const saved=await q("UPDATE fiscal_sync SET nsu=?,lease_until=NULL,lease_token=NULL,next_at=CASE WHEN ? THEN now()+interval '1 hour' ELSE NULL END,last_status=?,last_message=?,last_success_at=CASE WHEN ? THEN now() ELSE last_success_at END WHERE id=1 AND lease_token=? RETURNING id",nsu,cooldown,result.status,result.message,['137','138'].includes(result.status),sync.token).first();if(!saved)deny('A consulta perdeu a reserva; consulte a situação antes de tentar novamente.',409);
   reserved=null;return {complete,summaries,events,status:result.status,message:result.message,more:!cooldown};
  }finally{pfx.fill(0);if(reserved)await q("UPDATE fiscal_sync SET lease_until=NULL,lease_token=NULL,next_at=now()+interval '1 hour',last_status='erro',last_message='Consulta interrompida; cursor preservado.' WHERE id=1 AND lease_token=?",reserved).run();}
