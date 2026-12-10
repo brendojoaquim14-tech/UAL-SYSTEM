@@ -27,20 +27,13 @@ async function loadSchedules(){if(view!=='apps'||!$('#schedules-list'))return;co
  const input=(r,key,value,label)=>'<input data-application-field="'+key+'" aria-label="'+esc(label)+' '+r.id+'" value="'+esc(value??'')+'" '+(key==='notes'?'maxlength="2000"':'inputmode="decimal" maxlength="30"')+'>';
  $('#schedules-list').innerHTML=sheetTable(headers,result.rows.map(r=>'<tr data-application-id="'+r.id+'" class="'+sheetRowClass(r.entry)+'">'+values(r,r.entry).map((v,i)=>'<td data-application-col="'+i+'" '+(i===20?'class="sheet-notes"':'')+'>'+(writable&&(numericFields[i]||i===20)?input(r,numericFields[i]||'notes',v,headers[i]):'<span data-record>'+esc(v)+'</span>')+'</td>').join('')+'<td data-ui>'+(writable?'<input type="checkbox" data-realized="'+r.id+'" aria-label="Realizado '+r.id+'" '+(r.realization==='Realizado'?'checked':'')+'>':esc(r.realization))+'</td>'+(writable?'<td><button type="button" data-save-application="'+r.id+'" disabled>Salvar</button><span class="application-message" role="status"></span></td>':'')+'</tr>'))+(!result.total?'<p class="empty">Nenhuma programação cadastrada.</p>':'');
 
- // Stable field indexes allow display-only column ordering and independent row selection.
+ // Keep stored column indexes while removing the selection checkbox column.
+ window.applicationCellSelection?.destroy();
  const table=$('#schedules-list table');
- if(table)for(const tr of table.rows){const cells=[...tr.children],notes=cells[20],realization=cells[27];tr.prepend(realization);tr.append(cells[1]);tr.append(notes);
- if(tr.parentElement.tagName==='THEAD')cells[0].innerHTML='<input type="checkbox" id="application-select-all" aria-label="Selecionar aplicações visíveis">';
- else cells[0].innerHTML='<input type="checkbox" data-application-select="'+tr.dataset.applicationId+'" aria-label="Selecionar aplicação '+tr.dataset.applicationId+'">';
- }
- $('#schedules-list').insertAdjacentHTML('beforeend','<div class="foot" id="application-subtotal" aria-live="polite"></div>');
- function subtotal(){const selected=[...document.querySelectorAll('[data-application-select]:checked')],totals=new Map();let cost=0,missing=0;
-  for(const box of selected){const r=rows.get(Number(box.dataset.applicationSelect)),e={...r.entry,...drafts.get(r.id)},doseEdited=['volume','doseHa','dose100','unitPrice'].some(k=>Object.hasOwn(drafts.get(r.id)||{},k)),c=doseCalculations.calculateDose(doseEdited?e:{...e,doseHa:e.dose,dose100:0},e.areaHa),unit=c.stockUnit||e.unit||'Sem unidade';if(c.stockQuantity!==null)totals.set(unit,(totals.get(unit)||0)+c.stockQuantity);if(c.costTotal===null)missing++;else cost+=c.costTotal;}
-  $('#application-subtotal').textContent=selected.length+' aplicação(ões) selecionada(s)'+[...totals].map(([u,n])=>' · '+fieldNum(n)+' '+u).join('')+' · '+(missing?'Custo parcial':'Custo total')+': '+currency(Math.round(cost*100))+(missing?' ('+missing+' item(ns) sem preço/dados)':'')+(selected.some(b=>drafts.has(Number(b.dataset.applicationSelect)))?' · Inclui alterações ainda não salvas':'');
-  const all=$('#application-select-all');all.checked=result.rows.length>0&&selected.length===result.rows.length;all.indeterminate=selected.length>0&&selected.length<result.rows.length;
- }
- $('#application-select-all').onchange=e=>{for(const box of document.querySelectorAll('[data-application-select]'))box.checked=e.target.checked;subtotal()};
- for(const box of document.querySelectorAll('[data-application-select]'))box.onchange=subtotal;subtotal();
+ if(table)for(const tr of table.rows){const cells=[...tr.children],notes=cells[20],realization=cells[27];tr.prepend(realization);tr.append(cells[1]);tr.append(notes);cells[0].remove();}
+ $('#schedules-list').insertAdjacentHTML('beforeend','<div class="foot cell-range-status" id="application-subtotal" aria-live="polite"></div>');
+ const selection=bindSheetSelection(table,{status:$('#application-subtotal'),numericColumns:new Set([2,3,5,13,14,15,17,18,21,22,23])});window.applicationCellSelection=selection;
+ function subtotal(){selection?.refresh();}
  $('#schedules-list').addEventListener('change',async event=>{
   const box=event.target;if(!box.matches('[data-realized]'))return;
   const id=Number(box.dataset.realized),r=rows.get(id),row=box.closest('tr'),controls=row.querySelectorAll('input,select,button'),message=row.querySelector('.application-message'),previous=r.realization;
