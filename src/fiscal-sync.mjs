@@ -1,0 +1,46 @@
+import {can,deny} from './access.mjs';
+import {openCertificate,readCertificate,openAutomationPassword,fiscalVaultReady} from './fiscal-certificate.mjs';
+import {fetchDistribution} from './fiscal-distribution.mjs';
+
+const query=db=>(sql,...values)=>db.prepare(sql).bind(...values);
+export async function runFiscalSync(db,{uid,password,automatic=false,fetcher=fetchDistribution}){
+ const q=query(db),certificate=await q('SELECT encrypted FROM fiscal_certificates WHERE id=1').first();if(!certificate)deny('Cadastre primeiro o certificado A1 nas configurações fiscais.');
+ const pfx=openCertificate(certificate.encrypted,password);let reserved=null;
+ try{
+  readCertificate(pfx,password);const sync=await db.reserveFiscalSync(uid);reserved=sync.token;
+  await q('UPDATE fiscal_sync SET last_attempt_at=now() WHERE id=1 AND lease_token=?',sync.token).run();
+  const result=await fetcher(pfx,password,sync.nsu);let complete=0,summaries=0,events=0;
+  if(['137','138'].includes(result.status)){
+   if(!/^\d{15}$/.test(result.nsu)||!/^\d{15}$/.test(result.maxNsu)||result.nsu<sync.nsu||result.nsu>result.maxNsu)deny('Cursor da SEFAZ inconsistente. Consulta interrompida.',502);
+   if(result.status==='138'&&result.nsu===sync.nsu)deny('A SEFAZ retornou lote sem avanço do cursor.',502);
+   for(const d of result.documents){
+    if(d.nsu>result.nsu)deny('Documento fora do intervalo de NSU retornado.',502);
+    if(d.schema.startsWith('procNFe')){await db.importFiscal({file:Buffer.from(d.xml).toString('base64')},uid,automatic?'SEFAZ automática':'SEFAZ');complete++;}
+    const archived=await db.archiveFiscalDistribution(d,uid);if(archived.summary)summaries++;if(archived.event)events++;
+   }
+  }
+  const cooldown=result.status!=='138'||result.nsu===result.maxNsu,nsu=['137','138'].includes(result.status)?result.nsu:sync.nsu;
+  const saved=await q("UPDATE fiscal_sync SET nsu=?,lease_until=NULL,lease_token=NULL,next_at=CASE WHEN ? THEN now()+interval '1 hour' ELSE NULL END,last_status=?,last_message=?,last_success_at=CASE WHEN ? THEN now() ELSE last_success_at END WHERE id=1 AND lease_token=? RETURNING id",nsu,cooldown,result.status,result.message,['137','138'].includes(result.status),sync.token).first();if(!saved)deny('A consulta perdeu a reserva; consulte a situação antes de tentar novamente.',409);
+  reserved=null;return {complete,summaries,events,status:result.status,message:result.message,more:!cooldown};
+ }finally{pfx.fill(0);if(reserved)await q("UPDATE fiscal_sync SET lease_until=NULL,lease_token=NULL,next_at=now()+interval '1 hour',last_status='erro',last_message='Consulta interrompida; cursor preservado.' WHERE id=1 AND lease_token=?",reserved).run();}
+}
+
+export async function automaticFiscalStatus(db){const q=query(db),settings=await q('SELECT enabled,encrypted_password IS NOT NULL AS saved FROM fiscal_automation WHERE id=1').first(),sync=await q('SELECT nsu,next_at,lease_until,last_status,last_message,last_attempt_at,last_success_at FROM fiscal_sync WHERE id=1').first();return {...sync,enabled:!!settings?.enabled,configured:!!settings?.saved,vaultReady:fiscalVaultReady()};}
+
+export async function runAutomaticFiscalSync(db,{fetcher=fetchDistribution}={}){
+ const q=query(db),settings=await q('SELECT a.enabled,a.encrypted_password,a.configured_by,c.metadata FROM fiscal_automation a LEFT JOIN fiscal_certificates c ON c.id=1 WHERE a.id=1').first();
+ if(!settings?.enabled||!settings.encrypted_password||!settings.metadata)return {enabled:false};
+ const state=await q('SELECT next_at,lease_until FROM fiscal_sync WHERE id=1').first();if(new Date(state.next_at)>new Date()||new Date(state.lease_until)>new Date())return {enabled:true,waiting:true};
+ let password;
+ try{
+  const user=await q('SELECT p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=?',settings.configured_by).first();if(!user?.active||!can(user,'fiscal.write'))deny('O responsável pela consulta automática precisa ter acesso fiscal ativo.',403);
+  password=openAutomationPassword(settings.encrypted_password,settings.metadata.fingerprint);
+  return {enabled:true,...await runFiscalSync(db,{uid:settings.configured_by,password:password.toString('utf8'),automatic:true,fetcher})};
+ }catch(error){
+  if(error.status===409&&error.message.includes('andamento')||error.status===429)return {enabled:true,waiting:true};
+  const message=error.status===403?'Consulta automática pausada: confira as permissões do responsável.':error.status===503?'Consulta automática pendente: configure a chave de proteção no servidor.':error.status===400||error.status===409?'Confira a senha, a validade e a configuração do certificado A1.':'Consulta interrompida; nova tentativa após o intervalo indicado.';
+  await q("UPDATE fiscal_sync SET next_at=now()+interval '1 hour',last_status='erro',last_message=? WHERE id=1 AND (lease_until IS NULL OR lease_until<=now())",message).run();return {enabled:true,error:true,message};
+ }finally{password?.fill(0)}
+}
+
+export function startFiscalSyncWorker(db){let stopped=false,timer=null,running=null;const schedule=delay=>{if(!stopped){timer=setTimeout(tick,delay);timer.unref?.();}};async function tick(){if(stopped)return;let more=false;try{running=runAutomaticFiscalSync(db);const result=await running;more=!!result.more;}catch{console.error('Não foi possível verificar a consulta fiscal automática.');}finally{running=null;schedule(more?5000:60000);}}schedule(5000);return async()=>{stopped=true;clearTimeout(timer);if(running)await running;};}

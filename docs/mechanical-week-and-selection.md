@@ -2,7 +2,7 @@
 
 Na listagem de Fitossanitário, arrastar seleciona um intervalo retangular de células. O rodapé mostra quantidade, soma e média dos campos numéricos; códigos e datas não entram na soma. Ctrl+C copia o intervalo. Duplo clique, Enter ou F2 libera a edição. O campo Realização continua como caixa de seleção com salvamento automático.
 
-A Pulverização mecânica abre na visão semanal, com parcelas nas linhas e segunda a domingo nas colunas. As células amarelas apresentam produto e dose por hectare. Ao clicar no dia, abre a ordem detalhada existente.
+A Pulverização mecânica abre na visão semanal, com parcelas nas linhas e segunda a domingo nas colunas. As células em verde apresentam produto e dose por hectare. A visão semanal é a única opção, alimentada pelas programações. A impressão usa um ícone de impressora; o XLSX tem cabeçalhos verdes, texto quebrado, larguras e alturas ajustadas, impressão em paisagem e linhas de grade ocultas.
 
 ## Referência e cálculo
 
@@ -27,3 +27,5 @@ Os testes usam dependências de desenvolvimento `jsdom`, `@electric-sql/pglite`,
 node --test tests/sheet-selection.test.mjs tests/mechanical-overview.test.mjs tests/sidebar-appearance.test.mjs tests/experience.integration.mjs tests/profiles.integration.mjs
 node tests/layout.browser.mjs
 ```
+
+A exportação é produzida no servidor a partir das mesmas programações e filtros da tela, com permissão de consulta. `tests/mechanical-export.test.mjs` confere valores, filtros, formatação e acesso.

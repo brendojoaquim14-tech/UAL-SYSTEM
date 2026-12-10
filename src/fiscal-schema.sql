@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS fiscal_issuance_settings(id integer PRIMARY KEY CHECK
 INSERT INTO fiscal_issuance_settings(id) VALUES(1) ON CONFLICT DO NOTHING;
 
 CREATE INDEX IF NOT EXISTS fiscal_distributed_key_idx ON fiscal_distributed(access_key);
+CREATE TABLE IF NOT EXISTS fiscal_automation(id integer PRIMARY KEY CHECK(id=1),enabled boolean NOT NULL DEFAULT false,encrypted_password jsonb,configured_by integer REFERENCES users(id),updated_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO fiscal_automation(id) VALUES(1) ON CONFLICT DO NOTHING;
+ALTER TABLE fiscal_sync ADD COLUMN IF NOT EXISTS last_attempt_at timestamptz;
+ALTER TABLE fiscal_sync ADD COLUMN IF NOT EXISTS last_success_at timestamptz;
 CREATE INDEX IF NOT EXISTS fiscal_documents_direction_date_idx ON fiscal_documents(direction,(document->>'issued'));
 INSERT INTO fiscal_products(issuer,source_code,name,unit)
 SELECT DISTINCT ON (i.document->>'supplierDocument',item->>'code') i.document->>'supplierDocument',item->>'code',item->>'description',item->>'unit'
