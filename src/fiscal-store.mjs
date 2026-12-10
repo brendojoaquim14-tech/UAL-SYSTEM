@@ -1,8 +1,12 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {parseDistributedRecord} from './fiscal-distribution.mjs';
 import {can,deny} from './access.mjs';
-import {parseFiscal,validateParty,validateFiscalProduct,validateDraft,COMPANY} from './fiscal.mjs';
+import {parseFiscal,validateParty,validateFiscalProduct,validateDraft,fiscalReferenceInfo,COMPANY} from './fiscal.mjs';
 const conflict=()=>deny('Registro alterado por outra pessoa. Reabra antes de salvar.',409);
+export async function migrateFiscalReferences(client){
+ const rows=(await client.query("SELECT id,document FROM fiscal_documents WHERE document->'reference' IS NOT NULL AND COALESCE(document->>'referencesVersion','')<>'1'")).rows;
+ for(const row of rows)await client.query('UPDATE fiscal_documents SET document=document || $1::jsonb WHERE id=$2',[JSON.stringify(fiscalReferenceInfo(row.document)),row.id]);
+}
 export function createFiscalStore(transaction){
  const actor=async(c,id,key)=>{const u=(await c.query('SELECT u.name,p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=$1',[id])).rows[0];if(!u?.active||!can(u,key))deny('Sem permissão para esta operação.',403);return u;};
  const audit=(c,u,action,entity,id,details)=>c.query('INSERT INTO audit(actor,action,entity,record,current) VALUES($1,$2,$3,$4,$5)',[u.name,action,entity,id,JSON.stringify(details)]);

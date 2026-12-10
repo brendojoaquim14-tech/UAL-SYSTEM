@@ -9,7 +9,7 @@ export async function fiscalWorkbook(rows,{direction,from,to}){
  sheet.getRow(3).values=['Emissão','Número','Série','Empresa','CPF/CNPJ','Valor (R$)','Disponibilidade','Chave de acesso'];sheet.getRow(3).height=24;
  for(const item of rows){
   const date=/^\d{4}-\d{2}-\d{2}$/.test(item.issued||'')?new Date(item.issued+'T00:00:00Z'):item.issued||'';
-  const row=sheet.addRow([date,String(item.number||''),String(item.series||''),item.party||'',item.party_document||'',Number(item.total_cents||0)/100,(item.cancelled?'Cancelada · ':'')+(item.complete?'XML disponível':'Resumo'),item.access_key]);
+  const row=sheet.addRow([date,String(item.number||''),String(item.series||''),item.party||'',item.party_document||'',Number(item.total_cents||0)/100,(item.cancelled?'Cancelada · ':'')+(item.purpose==='4'?'Devolução · ':'')+(item.complete?'XML disponível':'Resumo'),item.access_key]);
   row.height=32;row.getCell(1).numFmt='dd/mm/yyyy';row.getCell(6).numFmt='"R$" #,##0.00';
   row.eachCell(cell=>{cell.font={name:'Arial',size:10,color:{argb:'FF24382D'}};cell.alignment={vertical:'middle',wrapText:true};if(row.number%2===0)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF0F6F2'}};});
  }
