@@ -49,3 +49,27 @@ async function fiscalDraft(existing=null,reference=null){clearTimeout(fiscalRefr
  $('#content').innerHTML='<section class="panel"><form id="fiscal-draft" class="operation-form"><h2>'+ (existing?'Editar rascunho':'Nova NF-e — rascunho')+'</h2><div class="grid">'+select('customerId','Cliente',clients.map(p=>[p.id,p.name]),draft.customerId)+input('nature','Natureza da operação',draft.nature,'required maxlength="120"')+'</div><div id="fiscal-draft-items"></div><button type="button" id="fiscal-draft-add">Adicionar produto</button><label>Informações adicionais<textarea name="notes" maxlength="4000">'+esc(draft.notes)+'</textarea></label><p class="field-note">Este rascunho não reserva numeração nem transmite à SEFAZ. CFOP e tributação precisam ser conferidos por operação; a nota de remessa serve apenas como referência.</p><p class="error" role="alert"></p><div class="foot"><button type="button" id="fiscal-back">Voltar</button><strong id="fiscal-draft-total"></strong><button class="primary" '+(!allowed('fiscal.emit')?'disabled':'')+'>Salvar rascunho</button></div></form></section>';
  function render(){ $('#fiscal-draft-items').innerHTML=miniTable(['Produto','Quantidade','Preço unitário','CFOP','Ação'],draft.items.map((i,n)=>'<tr><td><select data-draft-item="'+n+'" data-field="productId"><option value="">Selecione</option>'+own.map(p=>'<option value="'+p.id+'" '+(p.id===i.productId?'selected':'')+'>'+esc(code(p.id)+' · '+p.name)+'</option>').join('')+'</select></td>'+['quantity','unitPrice','cfop'].map(k=>'<td><input data-draft-item="'+n+'" data-field="'+k+'" value="'+esc(i[k]||'')+'" inputmode="decimal" required></td>').join('')+'<td><button type="button" data-remove-fiscal-item="'+n+'">Excluir</button></td></tr>'));for(const e of document.querySelectorAll('[data-draft-item]'))e.onchange=()=>{draft.items[e.dataset.draftItem][e.dataset.field]=e.dataset.field==='productId'?Number(e.value):e.value;total()};for(const b of document.querySelectorAll('[data-remove-fiscal-item]'))b.onclick=()=>{draft.items.splice(Number(b.dataset.removeFiscalItem),1);render()};total();}
  function total(){$('#fiscal-draft-total').textContent=fiscalMoney(draft.items.reduce((s,i)=>s+Math.round((Number(String(i.quantity).replace(',','.'))||0)*(Number(String(i.unitPrice).replace(',','.'))||0)*100),0))}render();$('#fiscal-draft-add').onclick=()=>{draft.items.push({productId:null,quantity:'1',unitPrice:'0',cfop:''});render()};$('#fiscal-back').onclick=fiscalPage;bindForm($('#fiscal-draft'),async b=>{await api('fiscal-drafts',{id:existing?.id,version:existing?.version,document:{...draft,customerId:Number(b.customerId),nature:b.nature,notes:b.notes}});fiscalPage()});}catch(e){alert(e.message)}}
+
+async function linkFieldFiscal(productId){
+ const product=db.products.find(p=>p.id===productId);if(!product)return;
+ try{
+  const rows=(await api('fiscal-products')).filter(p=>p.kind==='produto'&&p.issuer!=='32565444000160');
+  const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const names=[product.data[0],product.data[1]].map(normalize).filter(n=>n.length>=4);
+  const matches=p=>names.some(n=>(' '+normalize(p.name)+' ').includes(' '+n+' '));
+  modal.classList.remove('product-dialog');
+  modal.innerHTML='<form><h2>Vincular produto de nota — '+esc(product.data[0])+'</h2><p>Confira descrição, composição e unidade. O vínculo será usado nas próximas entradas conferidas. Não altera saldos ou notas já confirmadas.</p><input id="field-fiscal-search" placeholder="Pesquisar descrição ou código da nota" aria-label="Pesquisar produtos das notas"><p id="field-fiscal-feedback" role="status"></p><div id="field-fiscal-results" style="max-height:55vh;overflow:auto"></div><div class="foot"><button type="button" data-act="close">Fechar</button></div></form>';
+  modal.showModal();modal.querySelector('form').onsubmit=e=>e.preventDefault();
+  const render=()=>{
+   const query=normalize($('#field-fiscal-search').value);
+   const selected=rows.filter(p=>query?normalize(p.name+' '+p.source_code+' '+p.issuer).includes(query):matches(p)||p.stock_product_id===productId).sort((a,b)=>Number(b.stock_product_id===productId)-Number(a.stock_product_id===productId)||a.name.localeCompare(b.name,'pt-BR'));
+   $('#field-fiscal-results').innerHTML=miniTable(['Código UAL','Produto da nota','Fornecedor / código','Unid.','NCM','Vínculo'],selected.map(p=>'<tr>'+cells([code(p.id),p.name,fiscalDocument(p.issuer)+' / '+p.source_code,p.unit,p.ncm])+'<td>'+(p.stock_product_id===productId?'Vinculado':p.stock_product_id?'Já vinculado a outro produto':'<button type="button" data-confirm-fiscal-link="'+p.id+'">Vincular</button>')+'</td></tr>'))+(!selected.length?'<p>Nenhuma sugestão por nome. Pesquise o nome ou código usado pelo fornecedor.</p>':'');
+   for(const button of modal.querySelectorAll('[data-confirm-fiscal-link]'))button.onclick=async()=>{
+    const p=rows.find(p=>p.id===Number(button.dataset.confirmFiscalLink));button.disabled=true;
+    try{await api('fiscal-products',{...p,stock_product_id:productId});p.stock_product_id=productId;p.version++;$('#field-fiscal-feedback').textContent='Vínculo salvo. Confira a conversão da unidade '+p.unit+' ao dar entrada.';render();}
+    catch(error){$('#field-fiscal-feedback').textContent=error.message;button.disabled=false;}
+   };
+  };
+  $('#field-fiscal-search').oninput=render;render();
+ }catch(error){alert(error.message)}
+}
