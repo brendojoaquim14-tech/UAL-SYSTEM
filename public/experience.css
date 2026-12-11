@@ -186,3 +186,20 @@ html[data-theme=dark] .product-catalog-panel #table tbody tr:hover td{background
  .universal-top-scroll{max-width:100%;box-sizing:border-box;flex-shrink:0;background:var(--surface,#fff)!important}
 }
 @media print{.universal-top-scroll{display:none!important}}
+
+/* Table headings follow the selected sidebar appearance without additional JS. */
+@media screen{
+ html{--list-heading:linear-gradient(105deg,#153d2c 0%,#203b30 29%,#303c37 55%,#3e3034 100%)}
+ html[data-theme=dark]{--list-heading:linear-gradient(105deg,#102f23 0%,#1a2e26 29%,#28312c 55%,#35282e 100%)}
+ html:not([data-sidebar-style=classic]){--list-heading:#008530}
+ html #content table thead th,html dialog table thead th,
+ html .product-catalog-panel #table thead th{
+  background:var(--list-heading)!important;color:#fff!important;
+ }
+ html #content table thead th button,html dialog table thead th button{
+  color:#fff!important;background:transparent!important;
+ }
+ html #content table thead th button:focus-visible,html dialog table thead th button:focus-visible{
+  outline:2px solid #fff;outline-offset:2px;
+ }
+}
