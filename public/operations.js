@@ -41,7 +41,7 @@ function newMetricRow(){return {id:crypto.randomUUID?crypto.randomUUID():Array.f
 let metricSearch='';
 function metricsPage(){
  metricDraft=null;
- $('#content').innerHTML='<section class="panel"><div class="bar"><input id="metric-search" type="search" placeholder="Pesquisar métrica" aria-label="Pesquisar métrica" value="'+esc(metricSearch)+'">'+(allowed('metrics.write')?'<button type="button" id="new-metric" class="primary">+NOVO</button>':'')+'</div><div id="metric-list"></div></section>';
+ $('#content').innerHTML='<section class="panel"><div class="bar"><input id="metric-search" type="search" placeholder="Pesquisar métrica" aria-label="Pesquisar métrica" value="'+esc(metricSearch)+'">'+(allowed('metrics.write')?'<button type="button" id="new-metric" class="primary">+Novo</button>':'')+'</div><div id="metric-list"></div></section>';
  function render(){const term=metricSearch.trim().toLocaleLowerCase(),rows=db.metrics.filter(m=>!term||[m.name,String(m.id)].some(v=>v.toLocaleLowerCase().includes(term)));
   $('#metric-list').innerHTML=miniTable(['Código','Métrica','Itens','Sem DAP','Situação','Ação'],rows.map(m=>'<tr>'+cells([code(m.id),m.name,m.entries.length,m.entries.filter(e=>!Number.isInteger(e.dap)).length,m.active?'Ativa':'Inativa'],[4])+'<td><button type="button" data-open-metric="'+m.id+'">'+(allowed('metrics.write')?'Editar':'Consultar')+'</button></td></tr>'))+(!rows.length?'<p class="empty">Nenhuma métrica encontrada.</p>':'');
  }
