@@ -25,6 +25,9 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
  if(['fiscal-list','fiscal-export'].includes(action)&&!post){
   const direction=['recebida','emitida'].includes(p.get('direction'))?p.get('direction'):'recebida',term=(p.get('q')||'').slice(0,150),from=p.get('from')||'0001-01-01',to=p.get('to')||'9999-12-31';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)deny('Período inválido.');
+  const availability=p.get('availability')||'';
+  if(!['','xml','summary'].includes(availability))deny('Disponibilidade inválida.');
+  const availabilityWhere=availability==='xml'?' AND xml IS NOT NULL':availability==='summary'?' AND xml IS NULL':'';
   const pattern='%'+term.replace(/[\\%_]/g,'\\$&')+'%',page=Math.max(0,Math.min(100000,Math.floor(Number(p.get('page'))||0)));
   // A payment tag in the XML is not proof of payment. Only settled local installments count.
   // Match by access key as well: invoices may have entered Financeiro before the fiscal import.
@@ -34,7 +37,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
     AND EXISTS (SELECT 1 FROM payables paid WHERE paid.invoice_id=i.id)
     AND NOT EXISTS (SELECT 1 FROM payables pending WHERE pending.invoice_id=i.id AND pending.paid_on IS NULL)
   )`:'';
-  const where=" WHERE direction=? AND COALESCE(document->>'issued','')>=? AND COALESCE(document->>'issued','')<=? AND (access_key ILIKE ? OR document::text ILIKE ?)"+settled;
+  const where=" WHERE direction=? AND COALESCE(document->>'issued','')>=? AND COALESCE(document->>'issued','')<=? AND (access_key ILIKE ? OR document::text ILIKE ?)"+settled+availabilityWhere;
   if(action==='fiscal-export'){
    const rows=(await q(`SELECT access_key,document->>'issued' AS issued,document->>'number' AS number,document->>'series' AS series,
     CASE WHEN direction='emitida' THEN COALESCE(document->'recipient'->>'xNome',document->>'recipientName') ELSE document->>'supplierName' END AS party,
