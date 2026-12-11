@@ -216,3 +216,5 @@ html[data-theme=dark] .product-catalog-panel #table tbody tr:hover td{background
  #content table thead tr:only-child th:last-child,
  dialog table thead tr:only-child th:last-child{border-bottom-right-radius:7px}
 }
+
+@media screen{html,html[data-theme],html[data-theme=dark],html:not([data-sidebar-style=classic]){--list-heading:#153d2c}}
