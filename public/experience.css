@@ -229,3 +229,17 @@ html[data-theme=dark] .product-catalog-panel #table tbody tr:hover td{background
  #content .excel-export{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:42px;min-width:42px;height:42px;padding:6px;box-sizing:border-box}
  #content .excel-export svg{display:block;width:27px;height:27px;flex:none}
 }
+
+/* Compact lists with stable controls and shared gutters. */
+@media screen{
+ #content table:not(.mechanical-calendar),dialog table:not(.mechanical-calendar){width:100%}
+ #content table:not(.mechanical-calendar) :is(th,td),dialog table:not(.mechanical-calendar) :is(th,td){padding:2px 6px;line-height:18px;height:24px;box-sizing:border-box}
+ #content table input[type=checkbox],dialog table input[type=checkbox]{width:15px;height:15px;min-height:15px;margin:0;vertical-align:middle;box-sizing:border-box}
+ #content .schedule-sheet td :is(input,select,button){height:20px;min-height:20px;line-height:18px;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0}
+ #content .schedule-sheet td input[type=checkbox]{height:15px;min-height:15px;width:15px}
+ #table>.scroll{width:calc(100% - 24px)}
+ #metric-list{margin:0 12px 12px;min-width:0}
+ #content .mechanical-calendar :is(th,td),#content .mechanical-calendar .calendar-product{font-size:12px}
+ #content .mechanical-calendar tfoot small{font-size:12px}
+ #content .mechanical-calendar .mechanical-day-cell{height:105px}
+}
