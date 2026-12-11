@@ -27,13 +27,13 @@ export async function initializeFamilies(c){
  await initializeFamilyNumbers(c);
 }
 export async function familyId(c,id){const r=(await c.query('SELECT COALESCE(family_id,id) AS id FROM products WHERE id=$1',[id])).rows[0];if(!r)deny('Produto inexistente.');return r.id;}
-export async function insertDose(c,data,actor,parentId){
+export async function insertDose(c,data,actor,parentId,separate=false){
  if(parentId!==undefined&&parentId!==null&&(!Number.isSafeInteger(parentId)||parentId<1))deny('Selecione um produto principal válido.');
  await c.query('LOCK TABLE products IN EXCLUSIVE MODE');
  const id=(await c.query('SELECT COALESCE(max(id),0)+1 AS id FROM products')).rows[0].id;if(id>1000)deny('Limite de 1000 registros de doses atingido.');
  let root;
  if(parentId){root=(await c.query('SELECT * FROM products WHERE id=$1 AND family_id=id',[parentId])).rows[0];if(!root)deny('Selecione um produto principal.');data[0]=JSON.parse(root.data)[0];}
- else {const existing=(await c.query('SELECT * FROM products WHERE family_id=id ORDER BY id')).rows;root=existing.find(p=>normalizeProduct(JSON.parse(p.data)[0])===normalizeProduct(data[0])&&(!data[8]||!JSON.parse(p.data)[8]||normalizeProduct(JSON.parse(p.data)[8])===normalizeProduct(data[8])));}
+ else if(!separate){const existing=(await c.query('SELECT * FROM products WHERE family_id=id ORDER BY id')).rows;root=existing.find(p=>normalizeProduct(JSON.parse(p.data)[0])===normalizeProduct(data[0])&&(!data[8]||!JSON.parse(p.data)[8]||normalizeProduct(JSON.parse(p.data)[8])===normalizeProduct(data[8])));}
  const rootId=root?.id||id,number=root?Number((await c.query('SELECT max(dose_number) AS n FROM products WHERE family_id=$1',[rootId])).rows[0].n)+1:1;
  const familyNumber=root?.family_number||Number((await c.query('SELECT COALESCE(MAX(family_number),0)+1 AS n FROM products')).rows[0].n);
  await c.query('INSERT INTO products(id,data,actor,family_id,dose_number,family_number) VALUES($1,$2,$3,$4,$5,$6)',[id,JSON.stringify(data),actor,rootId,number,root?null:familyNumber]);

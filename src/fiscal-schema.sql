@@ -26,3 +26,5 @@ FROM incoming_invoices i CROSS JOIN LATERAL jsonb_array_elements(i.document->'it
 WHERE item->>'code' IS NOT NULL
 ORDER BY i.document->>'supplierDocument',item->>'code',i.id DESC
 ON CONFLICT(issuer,source_code) DO NOTHING;
+
+ALTER TABLE fiscal_products ADD COLUMN IF NOT EXISTS family_name text NOT NULL DEFAULT '';

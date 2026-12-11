@@ -1,3 +1,5 @@
+import {prepareFiscalStock} from './fiscal-families.mjs';
+import {unitKey} from './stock.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {parseDistributedRecord} from './fiscal-distribution.mjs';
 import {can,deny} from './access.mjs';
@@ -18,7 +20,8 @@ export function createFiscalStore(transaction){
  async saveFiscalProduct(b,uid){return transaction(async c=>{const u=await actor(c,uid,'fiscal.write'),d=validateFiscalProduct(b);if(d.stock_product_id&&!can(u,'products.view'))deny('Sem permissão para vincular produtos de estoque.',403);if(d.stock_product_id&&!(await c.query('SELECT id FROM products WHERE id=$1 AND family_id=id',[d.stock_product_id])).rows.length)deny('Escolha o produto principal do estoque.');let id;
  if(b.id){const r=await c.query('UPDATE fiscal_products SET source_code=$1,name=$2,unit=$3,ncm=$4,kind=$5,stock_product_id=$6,version=version+1 WHERE id=$7 AND version=$8 RETURNING id',[d.source_code,d.name,d.unit,d.ncm,d.kind,d.stock_product_id,b.id,b.version]);if(!r.rows.length)conflict();id=b.id;}
  else id=(await c.query('INSERT INTO fiscal_products(issuer,source_code,name,unit,ncm,kind,stock_product_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[COMPANY,d.source_code,d.name,d.unit,d.ncm,d.kind,d.stock_product_id])).rows[0].id;
- await audit(c,u,'Cadastro','Produtos fiscais',id,d);return {id};})},
+ const family=String(b.family_name||'').trim();if(family.length>100)deny('Família deve ter até 100 caracteres.');await c.query('UPDATE fiscal_products SET family_name=$1 WHERE id=$2',[family,id]);
+ await audit(c,u,'Cadastro','Produtos fiscais',id,{...d,family_name:family});return {id};})},
  async importFiscal(b,uid,source='XML'){return transaction(async c=>{const u=await actor(c,uid,'fiscal.write'),recipients=(await c.query('SELECT recipients FROM company_settings WHERE id=1')).rows[0].recipients,parsed=parseFiscal(b.file,recipients),d=parsed.document;
  const other=d.direction==='emitida'?d.recipient:d.emitter,doc=other.CNPJ||other.CPF;
  await c.query('INSERT INTO fiscal_parties(document,name,customer,supplier,data) VALUES($1,$2,$3,$4,$5) ON CONFLICT(document) DO UPDATE SET customer=fiscal_parties.customer OR EXCLUDED.customer,supplier=fiscal_parties.supplier OR EXCLUDED.supplier',[doc,other.xNome,d.direction==='emitida',d.direction==='recebida',JSON.stringify(other)]);
@@ -36,8 +39,31 @@ export function createFiscalStore(transaction){
  await audit(c,u,'Rascunho','Emissão NF-e',id,{totalCents:d.totalCents,items:d.items.length});return {id};})},
  async saveFiscalCertificate(encrypted,metadata,uid,automaticPassword=null){return transaction(async c=>{const u=await actor(c,uid,'fiscal.configure');if(automaticPassword)await actor(c,uid,'fiscal.write');await c.query('INSERT INTO fiscal_certificates(id,encrypted,metadata,actor) VALUES(1,$1,$2,$3) ON CONFLICT(id) DO UPDATE SET encrypted=EXCLUDED.encrypted,metadata=EXCLUDED.metadata,actor=EXCLUDED.actor,updated_at=now()',[JSON.stringify(encrypted),JSON.stringify(metadata),u.name]);await c.query('UPDATE fiscal_automation SET enabled=$1,encrypted_password=$2,configured_by=$3,updated_at=now() WHERE id=1',[!!automaticPassword,automaticPassword?JSON.stringify(automaticPassword):null,uid]);await audit(c,u,'Configuração','Certificado fiscal',1,{...metadata,automatic:!!automaticPassword});return {ok:true,metadata,automatic:!!automaticPassword};})},
  async pauseFiscalAutomation(uid){return transaction(async c=>{const u=await actor(c,uid,'fiscal.configure');await c.query('UPDATE fiscal_automation SET enabled=false,encrypted_password=NULL,updated_at=now() WHERE id=1');await audit(c,u,'Configuração','Consulta fiscal automática',1,{enabled:false});return {ok:true};})},
- async linkFiscalEntry(id,incomingId,uid){return transaction(async c=>{await actor(c,uid,'fiscal.write');await actor(c,uid,'invoices.write');const d=(await c.query('SELECT document FROM fiscal_documents WHERE id=$1',[id])).rows[0];const row=(await c.query('SELECT * FROM incoming_invoices WHERE id=$1 FOR UPDATE',[incomingId])).rows[0];if(!row||!d||row.access_key!==d.document.key)deny('Entrada incompatível.');await c.query('UPDATE fiscal_documents SET incoming_id=$1 WHERE id=$2',[incomingId,id]);if(row.status!=='Pendente')return;
- const links=(await c.query('SELECT source_code,stock_product_id FROM fiscal_products WHERE issuer=$1 AND stock_product_id IS NOT NULL',[d.document.supplierDocument])).rows;const mappings={...row.mappings};let changed=false;for(const i of row.document.items){const link=links.find(p=>p.source_code===i.code);if(!mappings[i.line]&&link){mappings[i.line]=link.stock_product_id;changed=true}}if(changed)await c.query('UPDATE incoming_invoices SET mappings=$1,version=version+1 WHERE id=$2',[JSON.stringify(mappings),incomingId]);
+ async linkFiscalEntry(id,incomingId,uid){return transaction(async c=>{
+ const user=await actor(c,uid,'fiscal.write');await actor(c,uid,'invoices.write');
+ const d=(await c.query('SELECT document FROM fiscal_documents WHERE id=$1',[id])).rows[0];
+ const row=(await c.query('SELECT * FROM incoming_invoices WHERE id=$1 FOR UPDATE',[incomingId])).rows[0];
+ if(!row||!d||row.access_key!==d.document.key)deny('Entrada incompatível.');
+ if(d.document.cancelled||d.document.sefazStatus==='2')deny('Nota cancelada.');
+ await c.query('UPDATE fiscal_documents SET incoming_id=$1 WHERE id=$2',[incomingId,id]);if(row.status!=='Pendente')return;
+ const links=(await c.query('SELECT * FROM fiscal_products WHERE issuer=$1 ORDER BY id FOR UPDATE',[d.document.supplierDocument])).rows;
+ const mappings={...row.mappings},conversions={...row.stock_conversions};let changed=false;
+ for(const item of row.document.items){
+  const p=links.find(p=>p.source_code===item.code);if(!p||p.kind!=='produto')continue;
+  // Preserve translations already chosen in Entrada. Never create inventory on XML capture.
+  if(!mappings[item.line]){
+   let target=p.stock_product_id;
+   if(!target&&can(user,'products.write')&&can(user,'stock.write')){
+    target=await prepareFiscalStock(c,p,user);p.stock_product_id=target;
+   }
+   if(target){mappings[item.line]=target;changed=true;}
+  }
+  if(mappings[item.line]&&!conversions[item.line]){
+   const settings=(await c.query('SELECT unit FROM stock_products WHERE product_id=$1',[mappings[item.line]])).rows[0];
+   if(settings&&unitKey(settings.unit)===unitKey(item.unit)){conversions[item.line]={unit:settings.unit,factor:1};changed=true;}
+  }
+ }
+ if(changed)await c.query('UPDATE incoming_invoices SET mappings=$1,stock_conversions=$2,version=version+1 WHERE id=$3',[JSON.stringify(mappings),JSON.stringify(conversions),incomingId]);
  })},
  async archiveFiscalDistribution(d,uid){return transaction(async c=>{const u=await actor(c,uid,'fiscal.write'),record=parseDistributedRecord(d),bytes=Buffer.from(d.xml),hash=createHash('sha256').update(bytes).digest('hex');const old=(await c.query('SELECT xml_hash FROM fiscal_distributed WHERE nsu=$1',[d.nsu])).rows[0];if(old&&old.xml_hash!==hash)deny('A SEFAZ retornou conteúdo diferente para o mesmo NSU.',502);await c.query('INSERT INTO fiscal_distributed(nsu,schema_name,xml,xml_hash,access_key) VALUES($1,$2,$3,$4,$5) ON CONFLICT(nsu) DO NOTHING',[d.nsu,d.schema,bytes,hash,record.key||null]);
  if(record.summary){await c.query("INSERT INTO fiscal_documents(access_key,direction,document,source,actor) VALUES($1,'recebida',$2,'SEFAZ',$3) ON CONFLICT(access_key) DO UPDATE SET document=fiscal_documents.document || jsonb_build_object('sefazStatus',EXCLUDED.document->'sefazStatus')",[record.key,JSON.stringify(record.summary),u.name]);}

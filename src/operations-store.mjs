@@ -1,3 +1,4 @@
+import {familyId} from './product-families.mjs';
 import {can,deny} from './access.mjs';
 import {parseNfe,validDocument,dateOK} from './nfe.mjs';
 import {validateMetric} from './metrics.mjs';
@@ -46,7 +47,10 @@ export function createOperationsStore(transaction){
    const status=b.confirm?'Entrada dada':'Pendente';
    await c.query('UPDATE incoming_invoices SET mappings=$1,status=$2,version=version+1,confirmed_by=$3,confirmed_at=CASE WHEN $4 THEN now() ELSE NULL END WHERE id=$5',[JSON.stringify(mappings),status,b.confirm?user.name:null,!!b.confirm,b.id]);
    if(b.confirm)for(const item of old.document.items)await c.query('INSERT INTO supplier_product_links(supplier_id,supplier_code,product_id) VALUES($1,$2,$3) ON CONFLICT(supplier_id,supplier_code) DO UPDATE SET product_id=EXCLUDED.product_id',[old.supplier_id,item.code,mappings[item.line]]);
-   if(b.confirm)conversions=await postReceipt(c,old,old.document,mappings,conversions,user,alreadyCounted);
+   if(b.confirm){
+      conversions=await postReceipt(c,old,old.document,mappings,conversions,user,alreadyCounted);
+      for(const item of old.document.items)await c.query('UPDATE fiscal_products SET stock_product_id=$1,version=version+1 WHERE issuer=$2 AND source_code=$3 AND stock_product_id IS DISTINCT FROM $1',[await familyId(c,mappings[item.line]),old.document.supplierDocument,item.code]);
+    }
    await c.query('UPDATE incoming_invoices SET stock_conversions=$1 WHERE id=$2',[JSON.stringify(conversions),b.id]);
    await c.query('UPDATE incoming_invoices SET stock_already_counted=$1,stock_reason=$2 WHERE id=$3',[alreadyCounted,stockReason,b.id]);
    await c.query('UPDATE incoming_invoices SET payment_plan=$1 WHERE id=$2',[JSON.stringify({installments:plan,reason}),b.id]);
