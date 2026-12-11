@@ -203,3 +203,16 @@ html[data-theme=dark] .product-catalog-panel #table tbody tr:hover td{background
   outline:2px solid #fff;outline-offset:2px;
  }
 }
+
+/* Rounded header corners, without restoring cell grid lines. */
+@media screen{
+ #content table,dialog table{border-collapse:separate;border-spacing:0}
+ #content table thead tr:first-child th:first-child,
+ dialog table thead tr:first-child th:first-child{border-top-left-radius:7px}
+ #content table thead tr:first-child th:last-child,
+ dialog table thead tr:first-child th:last-child{border-top-right-radius:7px}
+ #content table thead tr:only-child th:first-child,
+ dialog table thead tr:only-child th:first-child{border-bottom-left-radius:7px}
+ #content table thead tr:only-child th:last-child,
+ dialog table thead tr:only-child th:last-child{border-bottom-right-radius:7px}
+}
