@@ -89,3 +89,29 @@ async function loadHelp(){
  }catch(error){if(ticket!==helpTicket||!dialog.open)return;document.querySelector('#help-module').innerHTML='';results.innerHTML='<p class="error">'+esc(tr(error.message))+'</p>';}
 }
 
+
+/* One upper scrollbar per list, including lists rebuilt by filters and dialogs. */
+(()=>{
+ const bindings=new Map();let queued=false;
+ function refresh(){
+  queued=false;
+  for(const [table,b] of bindings)if(!table.isConnected||!b.body.contains(table)){b.resize.disconnect();b.top.remove();b.body.removeEventListener('scroll',b.syncBody);bindings.delete(table);}
+  for(const table of document.querySelectorAll('#content table,dialog table')){
+   if(bindings.has(table))continue;
+   let body=table.parentElement;
+   while(body&&body!==document.body&&!/auto|scroll/.test(getComputedStyle(body).overflowX))body=body.parentElement;
+   if(!body||body===document.body){body=document.createElement('div');body.className='universal-list-scroll';table.before(body);body.append(table);}
+   if(body.previousElementSibling?.classList.contains('top-scroll'))continue;
+   if([...bindings.values()].some(b=>b.body===body))continue;
+   const top=document.createElement('div'),spacer=document.createElement('div');top.className='top-scroll universal-top-scroll';top.tabIndex=0;top.setAttribute('role','region');top.setAttribute('aria-label','Rolagem horizontal superior da listagem');top.append(spacer);body.before(top);
+   const syncBody=()=>{if(top.scrollLeft!==body.scrollLeft)top.scrollLeft=body.scrollLeft};
+   top.addEventListener('scroll',()=>{if(body.scrollLeft!==top.scrollLeft)body.scrollLeft=top.scrollLeft},{passive:true});
+   body.addEventListener('scroll',syncBody,{passive:true});
+   const size=()=>{spacer.style.width=body.scrollWidth+'px';top.hidden=body.scrollWidth<=body.clientWidth+1;const style=getComputedStyle(body);top.style.width=body.clientWidth+'px';top.style.marginLeft=style.marginLeft;top.style.marginRight=style.marginRight;syncBody()};
+   const resize=new ResizeObserver(size);resize.observe(body);resize.observe(table);bindings.set(table,{body,top,resize,syncBody});size();
+  }
+ }
+ function queue(){if(!queued){queued=true;requestAnimationFrame(refresh)}}
+ new MutationObserver(queue).observe(document.body,{childList:true,subtree:true});
+ queue();
+})();

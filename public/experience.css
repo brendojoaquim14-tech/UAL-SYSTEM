@@ -172,3 +172,17 @@ html[data-theme] aside{padding-bottom:0}aside .account{display:flex;align-items:
 .product-catalog-panel #table thead th{background:var(--surface,#fff)!important;color:inherit}
 .product-catalog-panel #table tbody tr:hover td{background:var(--surface-hover,#f4f6f5)!important}
 html[data-theme=dark] .product-catalog-panel #table tbody tr:hover td{background:#25382f!important}
+
+/* Screen-wide plain lists; semantic warning, selection and calendar colors remain. */
+@media screen{
+ html[data-theme],html{--table-alt:transparent;--table-hover:rgba(128,128,128,.07)}
+ #content table :is(th,td),dialog table :is(th,td){border:0!important}
+ #content table tbody tr:not([class]):nth-child(even),
+ dialog table tbody tr:not([class]):nth-child(even),
+ #content .schedule-sheet tbody tr:not(.metric-missing):nth-child(even){background:transparent!important}
+ #content table thead th,dialog table thead th{background:var(--surface,#fff)!important;color:var(--text,#202a35)}
+ #content :is(.scroll,.field-scroll,.schedule-sheet),dialog .scroll{border:0}
+ .universal-list-scroll{overflow-x:auto;max-width:100%;min-width:0}
+ .universal-top-scroll{max-width:100%;box-sizing:border-box;flex-shrink:0;background:var(--surface,#fff)!important}
+}
+@media print{.universal-top-scroll{display:none!important}}
