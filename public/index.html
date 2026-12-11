@@ -234,7 +234,7 @@ function shell(loading=false){
 }
 function familyCode(p){return String(p.family_number||p.family_id||p.id).padStart(4,'0')}
 function doseLabel(p){const d=p.data;return (p.product_code||familyCode(p))+ ' · '+d[0]+' · '+(d[3]?fmt(d[3])+' '+d[5]+'/ha':d[4]?fmt(d[4])+' '+d[5]+'/100L':'Dose a definir')+(d[7]?' · calda '+fmt(d[7])+' L/ha':'');}
-const parentHeaders=['Código','Produto','Doses cadastradas','Composição','Classe'];
+const parentHeaders=['Código','Produto','Doses','Composição','Classe'];
 function parentProducts(){return db.products.filter(p=>p.id===p.family_id&&(!term||[familyCode(p),...p.data].some(x=>fold(x).includes(fold(term)))));}
 function parentValues(p){return [familyCode(p),p.data[0],db.products.filter(v=>v.family_id===p.id).length,p.data[8],p.data[9]];}
 function productsPage(){
@@ -246,13 +246,14 @@ function productsPage(){
 function productParentsTable(){
  tableObserver?.disconnect();
  const rows=parentProducts(),pages=Math.max(1,Math.ceil(rows.length/50));page=Math.min(page,pages-1);
- $('#table').innerHTML='<div class="top-scroll" tabindex="0" role="region" aria-label="Rolagem horizontal superior dos produtos"><div></div></div>'+miniTable([...parentHeaders,'Ação'],rows.slice(page*50,(page+1)*50).map(p=>'<tr>'+cells(parentValues(p))+'<td><button data-family="'+p.id+'">Ver doses</button>'+(editable()?'<button data-rename-family="'+p.id+'">Renomear</button>':'')+'</td></tr>'))+(!rows.length?'<p class="empty">Nenhum produto encontrado.</p>':'')+'<div class="foot"><small>'+rows.length+' produtos · Página '+(page+1)+' de '+pages+'</small><div class="actions"><button data-act="prev" '+(!page?'disabled':'')+'>Anterior</button><button data-act="next" '+(page===pages-1?'disabled':'')+'>Próxima</button></div></div>';
+ $('#table').innerHTML='<div class="top-scroll" tabindex="0" role="region" aria-label="Rolagem horizontal superior dos produtos"><div></div></div>'+miniTable([...parentHeaders,'Ação'],rows.slice(page*50,(page+1)*50).map(p=>'<tr>'+cells(parentValues(p))+'<td><button data-family="'+p.id+'">Ver doses</button>'+(allowed('fiscal.write')?'<button data-link-fiscal="'+p.id+'">Vincular nota</button>':'')+(editable()?'<button data-rename-family="'+p.id+'">Renomear</button>':'')+'</td></tr>'))+(!rows.length?'<p class="empty">Nenhum produto encontrado.</p>':'')+'<div class="foot"><small>'+rows.length+' produtos · Página '+(page+1)+' de '+pages+'</small><div class="actions"><button data-act="prev" '+(!page?'disabled':'')+'>Anterior</button><button data-act="next" '+(page===pages-1?'disabled':'')+'>Próxima</button></div></div>';
  const top=$('#table .top-scroll'),body=$('#table .scroll');
  const resize=()=>{top.firstElementChild.style.width=body.scrollWidth+'px';top.hidden=body.scrollWidth<=body.clientWidth;top.scrollLeft=body.scrollLeft};
  top.addEventListener('scroll',()=>{if(body.scrollLeft!==top.scrollLeft)body.scrollLeft=top.scrollLeft},{passive:true});
  body.addEventListener('scroll',()=>{if(top.scrollLeft!==body.scrollLeft)top.scrollLeft=body.scrollLeft},{passive:true});
  tableObserver=new ResizeObserver(resize);tableObserver.observe(body);tableObserver.observe(body.querySelector('table'));resize();
  for(const b of document.querySelectorAll('[data-family]'))b.onclick=()=>{productFamily=Number(b.dataset.family);term='';page=0;productsPage()};
+ for(const b of document.querySelectorAll('[data-link-fiscal]'))b.onclick=()=>linkFieldFiscal(Number(b.dataset.linkFiscal));
  for(const b of document.querySelectorAll('[data-rename-family]'))b.onclick=()=>{const p=db.products.find(p=>p.id===Number(b.dataset.renameFamily));dialog('Nome do produto',input('name','Produto',p.data[0],'required maxlength="300"')+'<p>O nome será atualizado em todas as doses deste produto.</p>',v=>api('product-family',{id:p.id,version:p.version,name:v.name}));};
 }
 

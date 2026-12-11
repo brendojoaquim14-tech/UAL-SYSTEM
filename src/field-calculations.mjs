@@ -34,7 +34,7 @@ export function purchaseSummary(requirements,products,selectedWeeks){
 // H30 = 8 ha/day; J30:P30 exclude Sucess and Ceratrap before summing hectares.
 export function mechanicalCalendar(rows,days,capacity=8,today=days[0]){
  const groups=new Map(),seen=new Set(),normalized=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
- for(const r of rows){if(seen.has(r.id)||!days.includes(r.entry.date))continue;seen.add(r.id);const key=[r.areaId,r.cycle,r.pruningDate||''].join('|');if(!groups.has(key))groups.set(key,{key,areaId:r.areaId,cycle:r.cycle,pruningDate:r.pruningDate,areaData:r.areaData||[],days:Object.fromEntries(days.map(d=>[d,[]]))});groups.get(key).days[r.entry.date].push(r);}
+ for(const r of rows){if(r.realization==='Não realizado'||seen.has(r.id)||!days.includes(r.entry.date))continue;seen.add(r.id);const key=[r.areaId,r.cycle,r.pruningDate||''].join('|');if(!groups.has(key))groups.set(key,{key,areaId:r.areaId,cycle:r.cycle,pruningDate:r.pruningDate,areaData:r.areaData||[],days:Object.fromEntries(days.map(d=>[d,[]]))});groups.get(key).days[r.entry.date].push(r);}
  const sectors=[...groups.values()].sort((a,b)=>String(a.areaData[0]).localeCompare(String(b.areaData[0]),'pt-BR',{numeric:true})||String(a.areaData[1]).localeCompare(String(b.areaData[1]),'pt-BR')||a.cycle.localeCompare(b.cycle));
  for(const s of sectors){s.ddp=s.pruningDate&&today?Math.floor((Date.parse(today+'T00:00:00Z')-Date.parse(s.pruningDate+'T00:00:00Z'))/86400000):null;}
  const production=number(capacity),daily=days.map(date=>{let applications=0,hectares=0,missing=0;const tractors=new Set();
