@@ -47,3 +47,11 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
     margin-block: 0;
   }
 }
+
+@media screen {
+  #content .bar .excel-export, #content .bar #inventory-export, #content .bar #mechanical-export {height:40px!important;box-sizing:border-box}
+  #content .fiscal-list-footer .excel-export, #content .fiscal-pagination button {height:40px!important;box-sizing:border-box}
+  #content #fiscal-year {height:34px!important;min-height:34px;flex:none}
+  #content #fiscal-family-filter {width:auto;max-width:100%}
+  .bar:has(#payable-search) #payable-search {flex:1 1 12rem;min-width:min(10rem,100%)}
+}
