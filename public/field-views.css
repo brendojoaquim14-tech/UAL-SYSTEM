@@ -114,3 +114,25 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 #invoice-form .receipt-payment h2 {margin:0 0 12px}
 #invoice-form .receipt-payment-terms {display:grid;gap:4px;width:fit-content;margin:0 0 12px}
 #invoice-form #invoice-plan td [data-key="totalCents"] {width:15ch;text-align:right;font-variant-numeric:tabular-nums}
+
+.fiscal-note-sheet {display:grid;gap:0;color:var(--text)}
+.fiscal-note-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;padding:14px 18px;background:var(--note);border-inline-start:4px solid var(--brand);border-radius:6px}
+.fiscal-note-heading h2,.fiscal-note-heading p,.fiscal-note-section h3 {margin:0}
+.fiscal-note-heading p,.fiscal-note-heading small,.fiscal-note-parties dt {color:var(--muted);font-size:.85rem}
+.fiscal-note-total {display:grid;justify-items:end}
+.fiscal-note-total strong {font-size:1.25rem;font-variant-numeric:tabular-nums}
+.fiscal-note-parties {display:flex;flex-wrap:wrap;gap:12px 24px;margin:16px 0}
+.fiscal-note-parties dd {margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.fiscal-note-section {border-top:1px solid var(--line);padding:14px 0;min-width:0}
+.fiscal-note-section h3 {margin-bottom:8px;font-size:1rem}
+.fiscal-note-section .scroll table {width:100%}
+.fiscal-note-sheet .fiscal-note-classification,.fiscal-note-actions,.fiscal-note-actions>div {display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.fiscal-note-sheet .fiscal-note-classification {align-items:flex-end}
+.fiscal-note-classification label {width:min(100%,18rem);margin:0;display:grid;gap:4px}
+.fiscal-note-classification select,.fiscal-note-sheet button,.fiscal-note-actions a {box-sizing:border-box;min-height:38px;margin:0}
+.fiscal-note-actions {justify-content:space-between;border-top:1px solid var(--line);padding-top:14px}
+.fiscal-note-actions a {display:inline-flex;align-items:center;padding:6px 14px;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-weight:600}
+.fiscal-note-actions .fiscal-note-xml {color:var(--text);background:var(--surface)}
+.fiscal-note-actions .fiscal-note-pdf,#fiscal-filters #fiscal-pdfs {color:#fff;background:#08663d;border-color:#08663d}
+.fiscal-note-actions .fiscal-note-pdf:hover,#fiscal-filters #fiscal-pdfs:hover {background:#064e2f}
+@media(max-width:600px){.fiscal-note-total{justify-items:start}.fiscal-note-actions>div{width:100%}.fiscal-note-actions>div:last-child{justify-content:flex-end}}
