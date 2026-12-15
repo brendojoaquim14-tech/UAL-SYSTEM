@@ -28,12 +28,11 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 .fiscal-consult-panel .fiscal-toolbar input,.fiscal-consult-panel .fiscal-toolbar select,.fiscal-consult-panel .fiscal-toolbar button{height:34px!important;padding:6px 10px!important;font-size:13px!important}
 .fiscal-consult-panel .fiscal-toolbar label input,.fiscal-consult-panel .fiscal-toolbar select{width:100%!important;min-width:0}
 .fiscal-consult-panel #fiscal-search {
-  flex:1 1 28rem;
-  min-width:min(100%, 24rem);
+  box-sizing:border-box;
+  flex:0 0 100%;
+  width:100%;
+  min-width:0;
   max-width:none;
-}
-@media (max-width:1000px) {
-  .fiscal-consult-panel #fiscal-search {flex-basis:100%;width:100%;min-width:0}
 }
 .fiscal-consult-panel .fiscal-toolbar label[hidden]{display:none!important}
 
