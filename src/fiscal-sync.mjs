@@ -33,7 +33,12 @@ export async function automaticFiscalStatus(db){const q=query(db),settings=await
 export async function runAutomaticFiscalSync(db,{fetcher=fetchDistribution}={}){
  const q=query(db),settings=await q('SELECT a.enabled,a.encrypted_password,a.configured_by,c.metadata FROM fiscal_automation a LEFT JOIN fiscal_certificates c ON c.id=1 WHERE a.id=1').first();
  if(!settings?.enabled||!settings.encrypted_password||!settings.metadata)return {enabled:false};
- const state=await q('SELECT next_at,lease_until,last_status,last_message FROM fiscal_sync WHERE id=1').first();if(new Date(state.next_at)>new Date()||new Date(state.lease_until)>new Date())return {enabled:true,waiting:true,nextAt:state.next_at,lastStatus:state.last_status,lastMessage:state.last_message};
+ const state=await q('SELECT next_at,lease_until,last_status,last_message FROM fiscal_sync WHERE id=1').first();if(new Date(state.next_at)>new Date()||new Date(state.lease_until)>new Date()){
+  let secret,pfx;try{secret=openAutomationPassword(settings.encrypted_password,settings.metadata.fingerprint);const cert=await q('SELECT encrypted FROM fiscal_certificates WHERE id=1').first();pfx=openCertificate(cert.encrypted,secret.toString('utf8'));readCertificate(pfx,secret.toString('utf8'));console.info(JSON.stringify({event:'fiscal-local-check',valid:true}));}
+  catch(error){const reason=error.status===400||error.status===409||error.status===503?error.message:'Falha ao validar configuração local.';console.error(JSON.stringify({event:'fiscal-local-check',valid:false,message:reason}));await q("UPDATE fiscal_sync SET last_message=? WHERE id=1",reason).run();}
+  finally{secret?.fill(0);pfx?.fill(0);}
+  return {enabled:true,waiting:true,nextAt:state.next_at,lastStatus:state.last_status,lastMessage:state.last_message};
+ }
  let password;
  try{
   const user=await q('SELECT p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=?',settings.configured_by).first();if(!user?.active||!can(user,'fiscal.write'))deny('O responsável pela consulta automática precisa ter acesso fiscal ativo.',403);
@@ -41,7 +46,7 @@ export async function runAutomaticFiscalSync(db,{fetcher=fetchDistribution}={}){
   return {enabled:true,...await runFiscalSync(db,{uid:settings.configured_by,password:password.toString('utf8'),automatic:true,fetcher})};
  }catch(error){
   if(error.status===409&&error.message.includes('andamento')||error.status===429)return {enabled:true,waiting:true};
-  console.error(JSON.stringify({event:'fiscal-sync-error',stage:error.fiscalStage||'configuration',status:error.status||500}));
+  console.error(JSON.stringify({event:'fiscal-sync-error',stage:error.fiscalStage||'configuration',status:error.status||500,message:([400,409].includes(error.status)?error.message:undefined)}));
   const message=error.fiscalStage==='import'?'Falha ao importar XML do lote; o cursor foi preservado.':error.fiscalStage==='distribution'?'Falha na comunicação ou resposta da SEFAZ.':error.status===403?'Consulta automática pausada: confira as permissões do responsável.':error.status===503?'Consulta automática pendente: configure a chave de proteção no servidor.':error.status===400||error.status===409?'Confira a senha, a validade e a configuração do certificado A1.':'Consulta interrompida; nova tentativa após o intervalo indicado.';
   await q("UPDATE fiscal_sync SET next_at=now()+interval '1 hour',last_status='erro',last_message=? WHERE id=1 AND (lease_until IS NULL OR lease_until<=now())",message).run();return {enabled:true,error:true,message};
  }finally{password?.fill(0)}
