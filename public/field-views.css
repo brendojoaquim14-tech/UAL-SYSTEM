@@ -65,7 +65,7 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
   margin:0 0 18px;
 }
 .receipt-facts,.receipt-identifiers {display:flex;flex-wrap:wrap;gap:8px 22px;min-width:0}
-.receipt-identifiers {grid-column:2 / -1}
+.receipt-identifiers {grid-column:2 / -1;display:grid;grid-template-columns:auto minmax(0,1fr)}
 .receipt-header small,.receipt-header strong {display:block;text-align:left}
 .receipt-header small {color:var(--muted);margin-bottom:2px}
 .receipt-header strong {overflow-wrap:anywhere}
