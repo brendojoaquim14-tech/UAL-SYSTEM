@@ -39,7 +39,7 @@ async function fiscalPage(refresh=false){
     if(sync.waiting){
      const next=sync.nextAt&&new Date(sync.nextAt);
      message=next&&next>new Date()?'Consulta em espera. Próxima tentativa permitida às '+next.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Brasília).':'Já há uma consulta em andamento.';
-    }else if(sync.error){message=sync.message||'Falha na sincronização.';}
+    }else if(sync.status==='656'){message='SEFAZ 656: consulta bloqueada temporariamente. Nenhuma nota foi importada. A próxima tentativa automática ocorrerá após o intervalo de uma hora.';}else if(sync.error){message=sync.message||'Falha na sincronização.';}
     else{message=(sync.message||'Consulta concluída.')+' XMLs completos: '+(sync.complete||0)+' · Resumos: '+(sync.summaries||0)+'.';}
    }
   }catch(error){message='Falha ao atualizar: '+error.message;}
