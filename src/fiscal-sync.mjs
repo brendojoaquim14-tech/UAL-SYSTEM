@@ -31,7 +31,10 @@ export async function runFiscalSync(db,{uid,password,automatic=false,fetcher=fet
   const recoveredCursor=result.status==='656'&&/^\d{15}$/.test(result.nsu||'')&&result.nsu>=sync.nsu&&(!result.maxNsu||/^\d{15}$/.test(result.maxNsu)&&result.nsu<=result.maxNsu);
   const cooldown=result.status!=='138'||result.nsu===result.maxNsu,nsu=['137','138'].includes(result.status)||recoveredCursor?result.nsu:sync.nsu;
   const saved=await q("UPDATE fiscal_sync SET nsu=?,lease_until=NULL,lease_token=NULL,next_at=CASE WHEN ? THEN now()+interval '1 hour' ELSE NULL END,last_status=?,last_message=?,last_success_at=CASE WHEN ? THEN now() ELSE last_success_at END WHERE id=1 AND lease_token=? RETURNING id",nsu,cooldown,result.status,result.message,['137','138'].includes(result.status),sync.token).first();if(!saved)deny('A consulta perdeu a reserva; consulte a situação antes de tentar novamente.',409);
-  reserved=null;return {complete,summaries,events,status:result.status,message:result.message,more:!cooldown};
+  reserved=null;
+  const months=(await q("SELECT left(document->>'issued',7) AS month,count(*)::integer AS total FROM fiscal_documents WHERE direction='recebida' AND document->>'issued'>='2026-10-01' AND document->>'issued'<'2027-01-01' GROUP BY 1 ORDER BY 1").all()).results;
+  console.info(JSON.stringify({event:'fiscal-import-counts',months,status:result.status,more:!cooldown}));
+  return {complete,summaries,events,status:result.status,message:result.message,more:!cooldown};
  }catch(error){error.fiscalStage=stage;throw error;}finally{pfx.fill(0);if(reserved)await q("UPDATE fiscal_sync SET lease_until=NULL,lease_token=NULL,next_at=now()+interval '1 hour',last_status='erro',last_message='Consulta interrompida; cursor preservado.' WHERE id=1 AND lease_token=?",reserved).run();}
 }
 
@@ -40,6 +43,8 @@ export async function automaticFiscalStatus(db){const q=query(db),settings=await
 export async function runAutomaticFiscalSync(db,{fetcher=fetchDistribution}={}){
  const q=query(db),settings=await q('SELECT a.enabled,a.encrypted_password,a.configured_by,c.metadata FROM fiscal_automation a LEFT JOIN fiscal_certificates c ON c.id=1 WHERE a.id=1').first();
  if(!settings?.enabled||!settings.encrypted_password||!settings.metadata)return {enabled:false};
+ // Release the legacy local parsing backoff once. Distribution cooldowns remain intact.
+ await q("UPDATE fiscal_sync SET next_at=NULL,last_message='Retomando lote após correção de leitura.' WHERE id=1 AND last_status='erro' AND last_message='Falha ao importar XML do lote; o cursor foi preservado.' AND next_at >= '2026-12-15 17:22:43+00' AND next_at < '2026-12-15 17:22:44+00' AND lease_token IS NULL").run();
  const state=await q('SELECT next_at,lease_until,last_status,last_message FROM fiscal_sync WHERE id=1').first();if(new Date(state.next_at)>new Date()||new Date(state.lease_until)>new Date()){
   let secret,pfx;try{secret=openAutomationPassword(settings.encrypted_password,settings.metadata.fingerprint);const cert=await q('SELECT encrypted FROM fiscal_certificates WHERE id=1').first();pfx=openCertificate(cert.encrypted,secret.toString('utf8'));readCertificate(pfx,secret.toString('utf8'));console.info(JSON.stringify({event:'fiscal-local-check',valid:true}));}
   catch(error){const reason=error.status===400||error.status===409||error.status===503?error.message:'Falha ao validar configuração local.';console.error(JSON.stringify({event:'fiscal-local-check',valid:false,message:reason}));await q("UPDATE fiscal_sync SET last_message=? WHERE id=1",reason).run();}
