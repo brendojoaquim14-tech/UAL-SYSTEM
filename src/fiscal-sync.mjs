@@ -15,7 +15,14 @@ export async function runFiscalSync(db,{uid,password,automatic=false,fetcher=fet
    if(result.status==='138'&&result.nsu===sync.nsu)deny('A SEFAZ retornou lote sem avanço do cursor.',502);
    for(const d of result.documents){
     if(d.nsu>result.nsu)deny('Documento fora do intervalo de NSU retornado.',502);
-    if(d.schema.startsWith('procNFe')){await db.importFiscal({file:Buffer.from(d.xml).toString('base64')},uid,automatic?'SEFAZ automática':'SEFAZ');complete++;}
+    if(d.schema.startsWith('procNFe')){
+     try{await db.importFiscal({file:Buffer.from(d.xml).toString('base64')},uid,automatic?'SEFAZ automática':'SEFAZ');complete++;}
+     catch(error){
+      if(error.status!==400||error.message!=='Item, quantidade ou valor unitário inválido no XML.')throw error;
+      // Archive the original below before committing the batch cursor.
+      console.warn(JSON.stringify({event:'fiscal-item-review',nsu:d.nsu,message:error.message}));
+     }
+    }
     const archived=await db.archiveFiscalDistribution(d,uid);if(archived.summary)summaries++;if(archived.event)events++;
    }
   }
