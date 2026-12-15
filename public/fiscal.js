@@ -1,7 +1,7 @@
 function fiscalCatalogAddress(r){return r.data?.enderDest||r.data?.enderEmit||{};}
 function fiscalDocument(v){const d=String(v||'').replace(/\D/g,'').slice(0,14);return d.length<=11?d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/,'$1.$2.$3-$4'):d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})(\d{4})(\d{0,2})$/,'$1/$2-$3');}
 function fiscalPartyCode(r){return [r.customer?'C'+code(r.id):'',r.supplier?'F'+code(r.id):''].filter(Boolean).join(' / ');}
-Object.assign(titles,{fiscal:'Recebimento de notas',fiscalemit:'Emitir notas',fiscalclients:'Clientes e fornecedores',fiscalsuppliers:'Clientes e fornecedores',fiscalproducts:'Produtos fiscais',fiscalsettings:'Configurações fiscais'});
+Object.assign(titles,{fiscal:'Recebimento de notas',fiscalemit:'Emitir notas',fiscalclients:'Clientes e fornecedores',fiscalsuppliers:'Clientes e fornecedores',fiscalproducts:'Produtos fiscais',fiscalsettings:'Certificado fiscal'});
 let fiscalNoteType='',fiscalMonth='',fiscalYear='',fiscalAvailability='',fiscalTerm='',fiscalFrom=null,fiscalTo=null,fiscalPageIndex=0,fiscalTicket=0,fiscalRefreshTimer=null,fiscalExporting=false;
 const fiscalMoney=c=>currency(c||0);
 function fiscalRelationsHtml(record){

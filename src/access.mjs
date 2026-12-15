@@ -11,9 +11,9 @@ export const permissionGroups=[
  {label:'Produtos fiscais',path:['Financeiro','Cadastros fiscais','Produtos fiscais'],items:[['fiscal.view','Consultar cadastros fiscais'],['fiscal.write','Cadastrar e traduzir produtos']]},
  {label:'Recebimento de notas',path:['Financeiro','Recebimento de notas'],items:[['fiscal.view','Consultar documentos'],['fiscal.write','Importar e buscar documentos']]},
  {label:'Emissão fiscal',path:['Financeiro','Emitir notas'],items:[['fiscal.emit','Preparar emissão de notas']]},
- {label:'Configurações fiscais',path:['Financeiro','Configurações'],items:[['fiscal.configure','Configurar certificado A1 e numeração']]},
- {label:'Notas de entrada',path:['Financeiro','Notas de entrada'],items:[['invoices.view','Visualizar notas'],['invoices.write','Importar e confirmar notas'],['invoices.configure','Configurar destinatários aceitos']]},
- {label:'Contas a pagar',path:['Financeiro','Contas a pagar'],items:[['invoices.view','Visualizar contas (compartilhado com Notas de entrada)'],['invoices.pay','Registrar e estornar baixas manuais']]},
+ {label:'Certificado fiscal',path:['Financeiro','Cadastros fiscais','Certificado fiscal'],items:[['fiscal.configure','Configurar certificado A1 e numeração']]},
+ {label:'Entrada de notas',path:['Financeiro','Entrada de notas'],items:[['invoices.view','Visualizar notas'],['invoices.write','Importar e confirmar notas'],['invoices.configure','Configurar destinatários aceitos']]},
+ {label:'Contas a pagar',path:['Financeiro','Contas a pagar'],items:[['invoices.view','Visualizar contas (compartilhado com Entrada de notas)'],['invoices.pay','Registrar e estornar baixas manuais']]},
  {label:'Usuários',path:['Usuários e permissões','Usuários'],items:[['users.manage','Gerenciar usuários']]},
  {label:'Perfis de acesso',path:['Usuários e permissões','Perfis de acesso'],items:[['profiles.manage','Gerenciar perfis']]},
  {label:'Log de alterações',path:['Usuários e permissões','Log de alterações'],items:[['audit.view','Consultar log de alterações']]}
