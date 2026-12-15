@@ -1,3 +1,4 @@
+import {pdfZip} from './note-zip.mjs';
 import {notePdf} from './note-pdf.mjs';
 import {productFamily} from './fiscal-families.mjs';
 import {stockQuery} from './stock-api.mjs';
@@ -25,7 +26,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
  if(action==='fiscal-stock-options'&&!post){if(!can(me,'products.view'))return out([]);return out((await q('SELECT id,data FROM products WHERE family_id=id ORDER BY id').all()).results.map(r=>({id:r.id,name:JSON.parse(r.data)[0]})));}
  if(action==='fiscal-import'&&post)return out(await db.importFiscal(b,me.id));
  if(action==='fiscal-drafts')return post?out(await db.saveFiscalDraft(b,me.id)):out((await q('SELECT * FROM fiscal_drafts ORDER BY updated_at DESC').all()).results);
- if(['fiscal-list','fiscal-export'].includes(action)&&!post){
+ if(['fiscal-list','fiscal-export','fiscal-pdfs'].includes(action)&&!post){
   const direction=['recebida','emitida'].includes(p.get('direction'))?p.get('direction'):'recebida',term=(p.get('q')||'').slice(0,150),from=p.get('from')||'0001-01-01',to=p.get('to')||'9999-12-31';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)deny('Período inválido.');
   const availability=p.get('availability')||'';
@@ -43,6 +44,12 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
     AND NOT EXISTS (SELECT 1 FROM payables pending WHERE pending.invoice_id=i.id AND pending.paid_on IS NULL)
   )`:'';
   const where=" WHERE direction=? AND COALESCE(document->>'issued','')>=? AND COALESCE(document->>'issued','')<=? AND (access_key ILIKE ? OR document::text ILIKE ?)"+settled+availabilityWhere+typeWhere;
+  if(action==='fiscal-pdfs'){
+   const rows=(await q("SELECT access_key,document,xml IS NOT NULL AS complete FROM fiscal_documents"+where+" ORDER BY document->>'issued' DESC,id DESC LIMIT 501",direction,from,to,pattern,pattern).all()).results;
+   if(rows.length>500)deny('Selecione um período menor: até 500 notas por exportação.');
+   if(!rows.length)deny('Nenhuma nota encontrada nos filtros.');
+   return new Response(pdfZip(rows),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="UAL-notas-PDF.zip"','Cache-Control':'no-store'}});
+  }
   if(action==='fiscal-export'){
    const rows=(await q(`SELECT access_key,document->>'issued' AS issued,document->>'number' AS number,document->>'series' AS series,
     CASE WHEN direction='emitida' THEN COALESCE(document->'recipient'->>'xNome',document->>'recipientName') ELSE document->>'supplierName' END AS party,
