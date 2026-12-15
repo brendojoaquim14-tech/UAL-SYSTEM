@@ -31,6 +31,17 @@ export function createOperationsStore(transaction){
    const user=await actor(c,uid,'invoices.write'),old=(await c.query('SELECT * FROM incoming_invoices WHERE id=$1 FOR UPDATE',[b.id])).rows[0];
    if(!old)deny('Nota inexistente.',404);if(old.version!==b.version)conflict();if(old.status!=='Pendente')deny('Esta entrada já foi confirmada.',409);
    if(b.confirm&&(await c.query("SELECT id FROM fiscal_documents WHERE access_key=$1 AND (document->>'cancelled'='true' OR document->>'sefazStatus'='2')",[old.access_key])).rows.length)deny('Nota cancelada na central fiscal. A entrada não pode ser confirmada.');
+   if(b.noteType!==undefined){
+    if(!can(user,'fiscal.write'))deny('Sem permissão para classificar notas.',403);
+    if(!['Produção','Serviço','Adubo','Outros'].includes(b.noteType))deny('Tipo de nota inválido.');
+    const fiscal=(await c.query("SELECT id,document->>'noteType' AS type FROM fiscal_documents WHERE access_key=$1 FOR UPDATE",[old.access_key])).rows[0];
+    const before=fiscal?.type??old.document.noteType??'Não classificada';
+    if(before!=='Não classificada'&&before!==b.noteType)conflict();
+    const value=JSON.stringify(b.noteType);
+    if(fiscal)await c.query("UPDATE fiscal_documents SET document=jsonb_set(document,'{noteType}',$1::jsonb) WHERE id=$2",[value,fiscal.id]);
+    await c.query("UPDATE incoming_invoices SET document=jsonb_set(document,'{noteType}',$1::jsonb) WHERE id=$2",[value,old.id]);
+    await audit(c,user,'Classificação','Notas de entrada',old.id,{noteType:before},{noteType:b.noteType});
+   }
    if(!b.mappings||typeof b.mappings!=='object'||Array.isArray(b.mappings))deny('Revise os vínculos dos produtos.');
    const mappings={};for(const item of old.document.items){const id=b.mappings[item.line];if(id!=null&&(!Number.isSafeInteger(id)||!(await c.query('SELECT id FROM products WHERE id=$1',[id])).rows.length))deny('Selecione produtos cadastrados.');if(b.confirm&&!id)deny('Vincule todos os itens antes de confirmar.');mappings[item.line]=id||null;}
    const plan=b.paymentPlan;

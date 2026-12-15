@@ -26,6 +26,8 @@ export function createFiscalStore(transaction){
  const other=d.direction==='emitida'?d.recipient:d.emitter,doc=other.CNPJ||other.CPF;
  await c.query('INSERT INTO fiscal_parties(document,name,customer,supplier,data) VALUES($1,$2,$3,$4,$5) ON CONFLICT(document) DO UPDATE SET customer=fiscal_parties.customer OR EXCLUDED.customer,supplier=fiscal_parties.supplier OR EXCLUDED.supplier',[doc,other.xNome,d.direction==='emitida',d.direction==='recebida',JSON.stringify(other)]);
  for(const i of d.fiscalItems)await c.query('INSERT INTO fiscal_products(issuer,source_code,name,unit,ncm,data) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(issuer,source_code) DO NOTHING',[d.supplierDocument,i.code,i.name,i.unit,i.ncm||'',JSON.stringify({taxes:i.taxes,cfop:i.cfop,lastPrice:i.unitPrice})]);
+ const incomingType=(await c.query("SELECT document->>'noteType' AS type FROM incoming_invoices WHERE access_key=$1",[d.key])).rows[0]?.type;
+ if(incomingType)d.noteType=incomingType;
  const archived=(await c.query('SELECT nsu,schema_name,xml FROM fiscal_distributed WHERE access_key=$1 ORDER BY nsu',[d.key])).rows;for(const item of archived){const record=parseDistributedRecord({nsu:item.nsu,schema:item.schema_name,xml:Buffer.from(item.xml).toString('utf8')});if(record.event){d.lastEvent=record.event;if(record.event.type==='110111'&&record.event.accepted)d.cancelled=true;}if(record.summary?.sefazStatus==='2')d.cancelled=true;}
  const old=(await c.query('SELECT id,xml_hash FROM fiscal_documents WHERE access_key=$1 FOR UPDATE',[d.key])).rows[0];
  if(old?.xml_hash&&old.xml_hash!==parsed.hash)deny('Já existe XML diferente com essa chave. O original foi preservado.',409);

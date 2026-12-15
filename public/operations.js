@@ -125,8 +125,11 @@ async function invoiceDetail(id){try{
  const r=await api('invoice?id='+id);if(view!=='invoices')return;const d=r.document,edit=r.status==='Pendente'&&allowed('invoices.write');let plan=structuredClone(r.payment_plan?.installments||d.installments),reason=r.payment_plan?.reason||'';
  if(!plan.length)plan=[{number:'001',due:'',totalCents:d.totalCents}];
  const info=(label,value)=>'<div><small>'+esc(label)+'</small><strong '+(label==='Situação'?'data-ui':'data-record')+'>'+esc(value)+'</strong></div>';
+ const currentType=r.note_type||'Não classificada';
+ const classify=edit&&allowed('fiscal.write')&&currentType==='Não classificada';
+ const typeField=classify?select('receipt-note-type','Tipo de nota',['Não classificada','Produção','Serviço','Adubo','Outros'].map(t=>[t,t]),currentType):info('Tipo de nota',currentType);
  const summary='<header class="receipt-header"><button type="button" id="invoice-back">← Voltar</button>'+
-  '<div class="receipt-facts">'+info('Fornecedor',d.supplierName)+info('CPF/CNPJ',fiscalDocument(d.supplierDocument))+info('Emissão',date(d.issued))+info('Total',currency(d.totalCents))+info('Situação',r.status)+'</div>'+
+  '<div class="receipt-facts">'+info('Fornecedor',d.supplierName)+info('CPF/CNPJ',fiscalDocument(d.supplierDocument))+info('Emissão',date(d.issued))+info('Total',currency(d.totalCents))+info('Situação',r.status)+typeField+'</div>'+
   '<a class="receipt-xml" aria-label="Baixar XML original" href="/api/invoice-xml?id='+r.id+'" download>↓ XML</a>'+
   '<div class="receipt-identifiers">'+info('Destinatário',fiscalDocument(d.recipientDocument))+info('Chave de acesso',d.key)+'</div></header>';
  const items=miniTable(['Descrição original','Unidade','Quantidade','Valor unitário','Total','Produto UAL','Unidade de estoque','Entrada no estoque','Gerar estoque'],d.items.map(i=>{
@@ -154,7 +157,8 @@ async function invoiceDetail(id){try{
  renderPlan();$('#invoice-back').onclick=invoicesPage;bindInvoiceTranslations(r,d);if(!edit)return; 
  $('#receipt-terms').onchange=e=>{if(!e.target.value){plan=structuredClone(r.payment_plan?.installments||d.installments);renderPlan();return}const [n,days]=e.target.value.split('x').map(Number),base=Math.floor(d.totalCents/n);plan=Array.from({length:n},(_,i)=>{const day=new Date(d.issued+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+days*(i+1));return {number:String(i+1).padStart(3,'0'),due:day.toISOString().slice(0,10),totalCents:base+(i===n-1?d.totalCents%n:0),boleto:false}});renderPlan()};
  $('#invoice-form').onsubmit=async e=>{e.preventDefault();const confirmEntry=e.submitter?.value==='confirm';if(confirmEntry&&!confirm('Confirmar a entrada e criar '+plan.length+' conta(s) a pagar?'))return;const buttons=[...e.currentTarget.querySelectorAll('[type="submit"]')];buttons.forEach(b=>b.disabled=true);try{
-  await api('invoice',{id:r.id,version:r.version,confirm:confirmEntry,mappings:Object.fromEntries(d.items.map(i=>[i.line,Number($('[name="map-'+i.line+'"]').value)||null])),conversions:Object.fromEntries(d.items.map(i=>[i.line,{generate:$('[name="generate-'+i.line+'"]').checked,unit:receiptUnitValue($('[name="unit-'+i.line+'"]').value,r.stock_conversions[i.line]?.unit||r.stockUnits[$('[name="map-'+i.line+'"]').value]||i.unit),factor:Number($('[name="entry-'+i.line+'"]').dataset.factor)||null}])),paymentPlan:plan,paymentReason:reason});await invoiceDetail(r.id);
+  const selectedType=$('[name="receipt-note-type"]')?.value;
+  await api('invoice',{id:r.id,version:r.version,...(classify&&selectedType&&selectedType!==currentType?{noteType:selectedType}:{}),confirm:confirmEntry,mappings:Object.fromEntries(d.items.map(i=>[i.line,Number($('[name="map-'+i.line+'"]').value)||null])),conversions:Object.fromEntries(d.items.map(i=>[i.line,{generate:$('[name="generate-'+i.line+'"]').checked,unit:receiptUnitValue($('[name="unit-'+i.line+'"]').value,r.stock_conversions[i.line]?.unit||r.stockUnits[$('[name="map-'+i.line+'"]').value]||i.unit),factor:Number($('[name="entry-'+i.line+'"]').dataset.factor)||null}])),paymentPlan:plan,paymentReason:reason});await invoiceDetail(r.id);
  }catch(error){$('#invoice-form .error').textContent=error.message}finally{buttons.forEach(b=>b.disabled=false)}};
  }catch(e){alert(e.message)}}
 function payablesPage(){
