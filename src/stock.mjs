@@ -26,7 +26,7 @@ export async function postReceipt(client,invoice,document,mappings,conversions,u
  // Fixed lock order keeps multi-product receipts independent of XML ordering.
  const roots={};for(const item of document.items)roots[item.line]=await familyId(client,mappings[item.line]);
  const items=[...document.items].sort((a,b)=>roots[a.line]-roots[b.line]);
- for(const i of items){const conv=conversions[i.line];if(!conv||!conv.unit||!Number.isFinite(Number(conv.factor))||Number(conv.factor)<=0)deny('Confira a conversão de estoque de todos os itens.');
+ for(const i of items){const conv=conversions[i.line];if(conv?.generate===false){normalized[i.line]={unit:conv.unit,factor:conv.factor,generate:false};continue;}if(!conv||!conv.unit||!Number.isFinite(Number(conv.factor))||Number(conv.factor)<=0)deny('Confira a conversão de estoque de todos os itens.');
   const existing=(await client.query('SELECT unit FROM stock_products WHERE product_id=$1',[roots[i.line]])).rows[0];
   const setting=await lockStock(client,mappings[i.line],existing?.unit||conv.unit),converted=unitConvert(quantity(conv.factor),conv.unit,setting.unit);if(converted===null)deny('A unidade deste item é incompatível com o estoque do produto. Confira a conversão.');
   const factor=quantity(converted),qty=quantity(Number(i.quantity)*factor);if(qty<=0)deny('A quantidade convertida deve ser maior que zero.');normalized[i.line]={unit:setting.unit,factor};
