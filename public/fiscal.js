@@ -28,9 +28,9 @@ async function fiscalPage(refresh=false){
  $('#fiscal-export').onclick=fiscalExport;
  $('#fiscal-pdfs').onclick=async()=>{const button=$('#fiscal-pdfs');button.disabled=true;try{const response=await fetch('/api/fiscal-pdfs?'+new URLSearchParams({direction:'recebida',noteType:fiscalNoteType,availability:fiscalAvailability,q:fiscalTerm,from:fiscalFrom,to:fiscalTo}));if(!response.ok)throw Error((await response.json()).error||'Falha ao exportar');const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download='UAL-notas-PDF.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}catch(e){alert(e.message)}finally{button.disabled=false}};
  $('#fiscal-update').onclick=async()=>{
-  const button=$('#fiscal-update'), status=document.createElement('span');
-  status.setAttribute('role','status');button.after(status);button.disabled=true;
-  button.textContent='Atualizando…';status.textContent='Consultando notas…';
+  const button=$('#fiscal-update');
+  clearTimeout(fiscalRefreshTimer);button.disabled=true;
+  button.textContent='Atualizando…';
   $('#fiscal-result').setAttribute('aria-busy','true');
   let message='Consulta local atualizada.';
   try{
@@ -46,7 +46,7 @@ async function fiscalPage(refresh=false){
   if(!button.isConnected)return;
   await fiscalPage(true);
   const current=$('#fiscal-update');
-  if(current){document.getElementById('fiscal-click-result')?.remove();status.id='fiscal-click-result';current.after(status);status.textContent=message;current.disabled=false;current.textContent='Atualizar';}
+  if(current){current.disabled=false;current.textContent='Atualizar';alert(message);current.focus();}
   $('#fiscal-result')?.removeAttribute('aria-busy');
  };
 
