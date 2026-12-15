@@ -1,3 +1,4 @@
+import {notePdf} from './note-pdf.mjs';
 import {productFamily} from './fiscal-families.mjs';
 import {stockQuery} from './stock-api.mjs';
 import {catalogWorkbook} from './fiscal-catalog.mjs';
@@ -16,6 +17,8 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
  };
 
  if(action==='fiscal-catalog-export'&&!post){const type=p.get('type')==='products'?'products':'parties',rows=type==='products'?await catalogProducts():(await q('SELECT * FROM fiscal_parties ORDER BY id').all()).results,file=await catalogWorkbook(rows,{type,q:(p.get('q')||'').slice(0,150),sort:p.get('sort'),family:p.get('family')||''});return new Response(new Uint8Array(file),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="UAL-Cadastro-'+type+'.xlsx"','Cache-Control':'no-store'}});}
+ if(action==='fiscal-note-type'&&post)return out(await db.saveFiscalNoteType(b,me.id));
+ if(action==='fiscal-pdf'&&!post){const r=await q('SELECT document,access_key,xml IS NOT NULL AS complete FROM fiscal_documents WHERE id=?',Number(p.get('id'))).first();if(!r)deny('Nota não encontrada.',404);return new Response(notePdf(r),{headers:{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="UAL-nota.pdf"','Cache-Control':'no-store'}});}
  if(action==='fiscal-numbering')return post?out(await db.saveFiscalNumbering(b,me.id)):out(await q('SELECT series,next_number,version FROM fiscal_issuance_settings WHERE id=1').first());
  if(action==='fiscal-parties')return post?out(await db.saveFiscalParty(b,me.id)):out((await q('SELECT * FROM fiscal_parties ORDER BY name').all()).results);
  if(action==='fiscal-products')return post?out(await db.saveFiscalProduct(b,me.id)):out(await catalogProducts());
@@ -27,6 +30,8 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)deny('Período inválido.');
   const availability=p.get('availability')||'';
   if(!['','xml','summary'].includes(availability))deny('Disponibilidade inválida.');
+  const noteType=p.get('noteType')||'';if(!['','Não classificada','Produção','Serviço','Adubo','Outros'].includes(noteType))deny('Tipo inválido.');
+  const typeWhere=noteType?" AND COALESCE(document->>'noteType','Não classificada')='"+noteType+"'":'';
   const availabilityWhere=availability==='xml'?' AND xml IS NOT NULL':availability==='summary'?' AND xml IS NULL':'';
   const pattern='%'+term.replace(/[\\%_]/g,'\\$&')+'%',page=Math.max(0,Math.min(100000,Math.floor(Number(p.get('page'))||0)));
   // A payment tag in the XML is not proof of payment. Only settled local installments count.
@@ -37,7 +42,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
     AND EXISTS (SELECT 1 FROM payables paid WHERE paid.invoice_id=i.id)
     AND NOT EXISTS (SELECT 1 FROM payables pending WHERE pending.invoice_id=i.id AND pending.paid_on IS NULL)
   )`:'';
-  const where=" WHERE direction=? AND COALESCE(document->>'issued','')>=? AND COALESCE(document->>'issued','')<=? AND (access_key ILIKE ? OR document::text ILIKE ?)"+settled+availabilityWhere;
+  const where=" WHERE direction=? AND COALESCE(document->>'issued','')>=? AND COALESCE(document->>'issued','')<=? AND (access_key ILIKE ? OR document::text ILIKE ?)"+settled+availabilityWhere+typeWhere;
   if(action==='fiscal-export'){
    const rows=(await q(`SELECT access_key,document->>'issued' AS issued,document->>'number' AS number,document->>'series' AS series,
     CASE WHEN direction='emitida' THEN COALESCE(document->'recipient'->>'xNome',document->>'recipientName') ELSE document->>'supplierName' END AS party,
