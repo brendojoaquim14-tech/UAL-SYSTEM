@@ -27,7 +27,28 @@ async function fiscalPage(refresh=false){
  $('#fiscal-result').innerHTML=miniTable(['Emissão','Número','Série','Fornecedor','Valor','CPF/CNPJ','Tipo de nota','Disponibilidade','Ação'],data.rows.map(r=>{const d=r.document;return '<tr>'+cells([date(d.issued),d.number,d.series,d.supplierName,fiscalMoney(d.totalCents),fiscalDocument(d.supplierDocument),d.noteType||'Não classificada',(d.cancelled||d.sefazStatus==='2'?'Cancelada · ':'')+(d.purpose==='4'?'Devolução · ':'')+(r.complete?'XML disponível':'Resumo')])+'<td><button data-fiscal-open="'+r.id+'">Ver nota</button>'+(r.complete&&!d.cancelled&&d.sefazStatus!=='2'&&allowed('invoices.write')&&allowed('invoices.view')&&allowed('fiscal.write')?'<button class="primary" data-fiscal-receive="'+r.id+'">Receber</button>':!r.complete?'<span class="field-note">Recebimento aguarda XML</span>':'')+'</td></tr>'}))+(!data.rows.length?'<p class="empty">Nenhuma nota encontrada.</p>':'')+'<div class="foot fiscal-list-footer">'+(data.total>100?'<div class="fiscal-pagination"><button id="fiscal-prev" '+(data.page===0?'disabled':'')+'>Anterior</button><span>Página '+(data.page+1)+'</span><button id="fiscal-next" '+((data.page+1)*100>=data.total?'disabled':'')+'>Próxima</button></div>':'')+'<button id="fiscal-export" class="excel-export" aria-label="Exportar XLSX" title="Exportar notas filtradas (XLSX)"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><rect x="11" y="3" width="19" height="26" rx="2" fill="#21a366"/><path d="M18 3h10a2 2 0 0 1 2 2v11H18z" fill="#33c481"/><path d="M18 11h10M18 16h10M18 21h10M23 6v20" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="2" y="8" width="18" height="18" rx="2" fill="#107c41"/><path d="m7 12 7 10m0-10L7 22" stroke="white" stroke-width="2.4"/></svg></button></div>';
  $('#fiscal-export').onclick=fiscalExport;
  $('#fiscal-pdfs').onclick=async()=>{const button=$('#fiscal-pdfs');button.disabled=true;try{const response=await fetch('/api/fiscal-pdfs?'+new URLSearchParams({direction:'recebida',noteType:fiscalNoteType,availability:fiscalAvailability,q:fiscalTerm,from:fiscalFrom,to:fiscalTo}));if(!response.ok)throw Error((await response.json()).error||'Falha ao exportar');const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download='UAL-notas-PDF.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}catch(e){alert(e.message)}finally{button.disabled=false}};
- $('#fiscal-update').onclick=async()=>{const button=$('#fiscal-update');button.disabled=true;button.textContent='Atualizando…';$('#fiscal-result').setAttribute('aria-busy','true');try{await fiscalPage(true);}finally{if(button.isConnected){button.disabled=false;button.textContent='Atualizar';}$('#fiscal-result')?.removeAttribute('aria-busy');}};
+ $('#fiscal-update').onclick=async()=>{
+  const button=$('#fiscal-update'), status=document.createElement('span');
+  status.setAttribute('role','status');button.after(status);button.disabled=true;
+  button.textContent='Atualizando…';status.textContent='Consultando notas…';
+  $('#fiscal-result').setAttribute('aria-busy','true');
+  let message='Consulta local atualizada.';
+  try{
+   if(allowed('fiscal.write')){
+    const sync=await api('fiscal-sync',{});
+    if(sync.waiting){
+     const next=sync.nextAt&&new Date(sync.nextAt);
+     message=next&&next>new Date()?'Consulta em espera. Próxima tentativa permitida às '+next.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Brasília).':'Já há uma consulta em andamento.';
+    }else if(sync.error){message=sync.message||'Falha na sincronização.';}
+    else{message=(sync.message||'Consulta concluída.')+' XMLs completos: '+(sync.complete||0)+' · Resumos: '+(sync.summaries||0)+'.';}
+   }
+  }catch(error){message='Falha ao atualizar: '+error.message;}
+  if(!button.isConnected)return;
+  await fiscalPage(true);
+  const current=$('#fiscal-update');
+  if(current){document.getElementById('fiscal-click-result')?.remove();status.id='fiscal-click-result';current.after(status);status.textContent=message;current.disabled=false;current.textContent='Atualizar';}
+  $('#fiscal-result')?.removeAttribute('aria-busy');
+ };
 
  for(const button of document.querySelectorAll('[data-fiscal-receive]'))button.onclick=()=>receiveFiscalNote(Number(button.dataset.fiscalReceive),button);
  for(const b of document.querySelectorAll('[data-fiscal-open]'))b.onclick=()=>fiscalDetail(Number(b.dataset.fiscalOpen));if($('#fiscal-prev'))$('#fiscal-prev').onclick=()=>{fiscalPageIndex--;fiscalPage()};if($('#fiscal-next'))$('#fiscal-next').onclick=()=>{fiscalPageIndex++;fiscalPage()};$('#fiscal-feedback').insertAdjacentHTML('afterend',fiscalSyncStatus(data.sync||{}));scheduleFiscalRefresh(ticket);
