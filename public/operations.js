@@ -113,6 +113,14 @@ function importInvoicePage(){
  $('#content').innerHTML=sectionTitle('Financeiro / Recebimento de notas','Nova nota fiscal de entrada')+'<section class="panel"><form id="invoice-import-form" class="operation-form"><h2>Importar XML da nota fiscal</h2><p>Leia os dados da nota, confira os produtos e as parcelas antes de confirmar a entrada.</p><label>Arquivo XML (até 2 MB)<input name="xml" type="file" accept=".xml,application/xml,text/xml" required></label><p class="muted">O XML original será preservado. Não há transmissão nem consulta à SEFAZ.</p><div class="error" role="alert"></div><div class="foot"><button type="button" id="invoice-back">Voltar para listagem</button><button class="primary" type="submit">Ler XML e preencher</button></div></form></section>';
  $('#invoice-back').onclick=invoicesPage;bindForm($('#invoice-import-form'),async()=>{const result=await api('invoice-import',{file:await file64($('[name="xml"]').files[0],2000000)});await invoiceDetail(result.id)});
 }
+const receiptUnitPrice=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:10});
+function receiptAmountCents(text){
+ const value=text.trim().replace(/^R\$\s*/,'');
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(value))return null;
+ const [whole,fraction='']=value.replace(/\./g,'').split(',');
+ const cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ return Number.isSafeInteger(cents)&&cents>0?cents:null;
+}
 async function invoiceDetail(id){try{
  const r=await api('invoice?id='+id);if(view!=='invoices')return;const d=r.document,edit=r.status==='Pendente'&&allowed('invoices.write');let plan=structuredClone(r.payment_plan?.installments||d.installments),reason=r.payment_plan?.reason||'';
  if(!plan.length)plan=[{number:'001',due:'',totalCents:d.totalCents}];
@@ -121,26 +129,32 @@ async function invoiceDetail(id){try{
   '<div class="receipt-facts">'+info('Fornecedor',d.supplierName)+info('CPF/CNPJ',fiscalDocument(d.supplierDocument))+info('Emissão',date(d.issued))+info('Total',currency(d.totalCents))+info('Situação',r.status)+'</div>'+
   '<a class="receipt-xml" aria-label="Baixar XML original" href="/api/invoice-xml?id='+r.id+'" download>↓ XML</a>'+
   '<div class="receipt-identifiers">'+info('Destinatário',fiscalDocument(d.recipientDocument))+info('Chave de acesso',d.key)+'</div></header>';
- const items=miniTable(['Descrição original','Unidade','Quantidade','Valor unitário','Total','Produto UAL','Unidade de estoque','Fator de conversão','Entrada no estoque','Gerar estoque'],d.items.map(i=>{
+ const items=miniTable(['Descrição original','Unidade','Quantidade','Valor unitário','Total','Produto UAL','Unidade de estoque','Entrada no estoque','Gerar estoque'],d.items.map(i=>{
   const selected=r.mappings[i.line];
   const products=db.products.filter(p=>p.id===p.family_id||p.id===selected).map(p=>[p.id,p.data[0]]);
   if(edit&&allowed('products.write'))products.push(['new','Novo produto…']);
   const product=select('map-'+i.line,'Produto UAL do item '+i.line,products,selected).replace('<select required','<select');
   const unit=r.stock_conversions[i.line]?.unit||r.stockUnits[selected]||'';
   const unitInput=input('unit-'+i.line,'Unidade de estoque',receiptUnitLabel(unit),'maxlength="20"');
-  const factor=input('factor-'+i.line,'Fator de conversão',r.stock_conversions[i.line]?.factor??'','type="number" step="0.000001" min="0.000001"');
+  const quantity=input('entry-'+i.line,'Entrada no estoque do item '+i.line,'','type="number" step="any" min="0"');
   const generate=r.stock_conversions[i.line]?.generate??!r.stock_already_counted;
-  return '<tr>'+cells([i.description,receiptUnitLabel(i.unit),i.quantity,i.unitPrice,currency(i.totalCents)])+
-   '<td>'+product+'</td><td>'+unitInput+'</td><td>'+factor+'</td><td><small id="conversion-'+esc(i.line)+'"></small></td>'+
+  return '<tr>'+cells([i.description,receiptUnitLabel(i.unit),fmt(Number(i.quantity)),receiptUnitPrice.format(i.unitPrice),currency(i.totalCents)])+
+   '<td>'+product+'</td><td>'+unitInput+'</td><td>'+quantity+'</td>'+
    '<td><input type="checkbox" aria-label="Gerar estoque" name="generate-'+esc(i.line)+'" '+(generate?'checked':'')+'></td></tr>';
  }));
  $('#content').innerHTML=sectionTitle('Financeiro / Recebimento de notas','NF '+d.number+' / '+d.series)+'<section class="panel"><form id="invoice-form" class="operation-form">'+summary+
-  '<fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="receipt-items">'+items+'</div><h2>Parcelas para pagamento</h2><div id="invoice-plan"></div><label>Condição de pagamento<select id="receipt-terms"><option value="">Conforme nota</option><option>1x30</option><option>1x15</option><option>3x15</option></select></label><p class="muted receipt-note">Confira vencimentos e valores. A confirmação cria as contas a pagar em aberto.</p></fieldset><div class="error" role="alert"></div><div class="foot"><small>'+esc(r.confirmed_by?'Confirmada por '+r.confirmed_by:'Importada por '+r.created_by)+'</small>'+(edit?'<div class="actions"><button type="submit" name="save" value="pending">Salvar pendente</button><button type="submit" class="primary" name="save" value="confirm">Confirmar e dar entrada</button></div>':'')+'</div></form></section>';
- function renderPlan(){ $('#invoice-plan').innerHTML=miniTable(['Boleto','Vencimento','Valor (R$)','Ação'],plan.map((p,i)=>'<tr><td><input type="checkbox" aria-label="Boleto" data-plan="'+i+'" data-key="boleto" '+(p.boleto?'checked':'')+'></td><td><input aria-label="Vencimento '+(i+1)+'" type="date" data-plan="'+i+'" data-key="due" value="'+esc(p.due)+'"></td><td><input aria-label="Valor '+(i+1)+'" type="number" step="0.01" min="0.01" data-plan="'+i+'" data-key="totalCents" value="'+(p.totalCents/100).toFixed(2)+'"></td><td><button type="button" data-remove-plan="'+i+'">Remover</button></td></tr>'))+'<p id="plan-sum"></p>';const sum=()=>$('#plan-sum').textContent='Total das parcelas: '+currency(plan.reduce((s,p)=>s+p.totalCents,0));sum();for(const el of document.querySelectorAll('[data-plan]'))el.oninput=()=>{plan[el.dataset.plan][el.dataset.key]=el.dataset.key==='boleto'?el.checked:el.dataset.key==='totalCents'?Math.round(Number(el.value)*100):el.value;sum()};for(const b of document.querySelectorAll('[data-remove-plan]'))b.onclick=()=>{plan.splice(Number(b.dataset.removePlan),1);renderPlan()};}
+  '<fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="receipt-items">'+items+'</div><section class="receipt-payment"><h2>Parcelas para pagamento</h2><label class="receipt-payment-terms">Condição de pagamento<select id="receipt-terms"><option value="">Conforme nota</option><option>1x30</option><option>1x15</option><option>3x15</option></select></label><div id="invoice-plan"></div><p class="muted receipt-note">Confira vencimentos e valores. A confirmação cria as contas a pagar em aberto.</p></section></fieldset><div class="error" role="alert"></div><div class="foot"><small>'+esc(r.confirmed_by?'Confirmada por '+r.confirmed_by:'Importada por '+r.created_by)+'</small>'+(edit?'<div class="actions"><button type="submit" name="save" value="pending">Salvar pendente</button><button type="submit" class="primary" name="save" value="confirm">Confirmar e dar entrada</button></div>':'')+'</div></form></section>';
+ function renderPlan(){ $('#invoice-plan').innerHTML=miniTable(['Boleto','Vencimento','Valor (R$)','Ação'],plan.map((p,i)=>'<tr><td><input type="checkbox" aria-label="Boleto" data-plan="'+i+'" data-key="boleto" '+(p.boleto?'checked':'')+'></td><td><input aria-label="Vencimento '+(i+1)+'" type="date" data-plan="'+i+'" data-key="due" value="'+esc(p.due)+'"></td><td><input aria-label="Valor '+(i+1)+'" type="text" inputmode="decimal" required data-plan="'+i+'" data-key="totalCents" value="'+currency(p.totalCents)+'"></td><td><button type="button" data-remove-plan="'+i+'">Remover</button></td></tr>'))+'<p id="plan-sum"></p>';const sum=()=>$('#plan-sum').textContent='Total das parcelas: '+currency(plan.reduce((s,p)=>s+p.totalCents,0));sum();for(const el of document.querySelectorAll('[data-plan]')){
+  const row=plan[el.dataset.plan],key=el.dataset.key;
+  if(key==='totalCents'){
+   el.oninput=()=>{const cents=receiptAmountCents(el.value);el.setCustomValidity(cents===null?'Informe um valor em reais, por exemplo R$ 1.234,56.':'');row.totalCents=cents??0;sum()};
+   el.onblur=()=>{if(el.validity.valid)el.value=currency(row.totalCents)};
+  }else el.oninput=()=>{row[key]=key==='boleto'?el.checked:el.value};
+ }for(const b of document.querySelectorAll('[data-remove-plan]'))b.onclick=()=>{plan.splice(Number(b.dataset.removePlan),1);renderPlan()};}
  renderPlan();$('#invoice-back').onclick=invoicesPage;bindInvoiceTranslations(r,d);if(!edit)return; 
  $('#receipt-terms').onchange=e=>{if(!e.target.value){plan=structuredClone(r.payment_plan?.installments||d.installments);renderPlan();return}const [n,days]=e.target.value.split('x').map(Number),base=Math.floor(d.totalCents/n);plan=Array.from({length:n},(_,i)=>{const day=new Date(d.issued+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+days*(i+1));return {number:String(i+1).padStart(3,'0'),due:day.toISOString().slice(0,10),totalCents:base+(i===n-1?d.totalCents%n:0),boleto:false}});renderPlan()};
  $('#invoice-form').onsubmit=async e=>{e.preventDefault();const confirmEntry=e.submitter?.value==='confirm';if(confirmEntry&&!confirm('Confirmar a entrada e criar '+plan.length+' conta(s) a pagar?'))return;const buttons=[...e.currentTarget.querySelectorAll('[type="submit"]')];buttons.forEach(b=>b.disabled=true);try{
-  await api('invoice',{id:r.id,version:r.version,confirm:confirmEntry,mappings:Object.fromEntries(d.items.map(i=>[i.line,Number($('[name="map-'+i.line+'"]').value)||null])),conversions:Object.fromEntries(d.items.map(i=>[i.line,{generate:$('[name="generate-'+i.line+'"]').checked,unit:receiptUnitValue($('[name="unit-'+i.line+'"]').value,r.stock_conversions[i.line]?.unit||r.stockUnits[$('[name="map-'+i.line+'"]').value]||i.unit),factor:Number($('[name="factor-'+i.line+'"]').value)}])),paymentPlan:plan,paymentReason:reason});await invoiceDetail(r.id);
+  await api('invoice',{id:r.id,version:r.version,confirm:confirmEntry,mappings:Object.fromEntries(d.items.map(i=>[i.line,Number($('[name="map-'+i.line+'"]').value)||null])),conversions:Object.fromEntries(d.items.map(i=>[i.line,{generate:$('[name="generate-'+i.line+'"]').checked,unit:receiptUnitValue($('[name="unit-'+i.line+'"]').value,r.stock_conversions[i.line]?.unit||r.stockUnits[$('[name="map-'+i.line+'"]').value]||i.unit),factor:Number($('[name="entry-'+i.line+'"]').dataset.factor)||null}])),paymentPlan:plan,paymentReason:reason});await invoiceDetail(r.id);
  }catch(error){$('#invoice-form .error').textContent=error.message}finally{buttons.forEach(b=>b.disabled=false)}};
  }catch(e){alert(e.message)}}
 function payablesPage(){
@@ -164,12 +178,27 @@ function receiptUnitValue(label,original){
 function bindInvoiceTranslations(invoice,document){
  const normalize=u=>({l:'L',lt:'L',litro:'L',litros:'L',ml:'ml',kg:'kg',g:'g',un:'un',und:'un',unid:'un'})[String(u).trim().toLowerCase()]||String(u).trim();
  for(const item of document.items){
-  const product=$('[name="map-'+item.line+'"]'),unit=$('[name="unit-'+item.line+'"]'),factor=$('[name="factor-'+item.line+'"]');
-  function preview(){const n=Number(item.quantity)*Number(factor.value);$('#conversion-'+item.line).textContent=factor.value&&unit.value?fmt(n):'—';}
-  function choose(){const saved=invoice.stockUnits[product.value];if(saved&&!unit.value)unit.value=receiptUnitLabel(saved);else if(!unit.value){const original=normalize(item.unit);unit.value=receiptUnitLabel(original==='ml'?'L':original==='g'?'kg':original);}
-   if(!factor.value){const from=normalize(item.unit),to=normalize(receiptUnitValue(unit.value,saved||item.unit));if(from===to)factor.value='1';else if(from==='ml'&&to==='L'||from==='g'&&to==='kg')factor.value='0.001';}preview();}
+  const product=$('[name="map-'+item.line+'"]'),unit=$('[name="unit-'+item.line+'"]'),entry=$('[name="entry-'+item.line+'"]');
+  const saved=invoice.stock_conversions[item.line],source=normalize(item.unit);
+  function suggestEntry(){
+   const target=normalize(receiptUnitValue(unit.value,invoice.stockUnits[product.value]||item.unit));
+   let factor;
+   if(saved?.factor&&String(product.value)===String(invoice.mappings[item.line])&&normalize(saved.unit)===target)factor=saved.factor;
+   else if(source===target)factor=1;
+   else if((source==='ml'&&target==='L')||(source==='g'&&target==='kg'))factor=0.001;
+   else if((source==='L'&&target==='ml')||(source==='kg'&&target==='g'))factor=1000;
+   entry.dataset.factor=factor||'';
+   entry.value=factor?String(Number((Number(item.quantity)*factor).toFixed(10))):'';
+  }
+  function choose(){
+   if(!unit.value)unit.value=receiptUnitLabel(invoice.stockUnits[product.value]||(source==='ml'?'L':source==='g'?'kg':source));
+   suggestEntry();
+  }
   let previous=product.value;
-  product.onchange=()=>{if(product.value==='new'){product.value=previous;createProduct(item);return}previous=product.value;factor.value='';unit.value='';choose()};unit.oninput=preview;factor.oninput=preview;choose();
+  product.onchange=()=>{if(product.value==='new'){product.value=previous;createProduct(item);return}previous=product.value;unit.value='';choose()};
+  unit.onchange=suggestEntry;
+  entry.oninput=()=>{entry.dataset.factor=entry.valueAsNumber>0?String(entry.valueAsNumber/Number(item.quantity)):''};
+  choose();
  }
  function createProduct(item){
   modal.classList.remove('product-dialog');modal.innerHTML='<form><h2>Cadastrar produto pela nota</h2>'+input('name','Nome do produto na UAL',item.description,'required maxlength="300"')+input('unit','Unidade de estoque','','required maxlength="20" placeholder="L, kg ou un"')+input('ncm','NCM do XML',item.ncm||'Não informado','readonly')+input('cfop','CFOP do XML',item.cfop||'Não informado','readonly')+'<p class="muted">Ao salvar, o nome digitado será cadastrado e vinculado ao item. NCM e informações fiscais serão copiados do XML. O produto ficará em análise para completar os dados agronômicos.</p><div class="error" role="alert"></div><div class="foot"><button type="button" data-act="close">Cancelar</button><button class="primary" type="submit">Cadastrar e vincular</button></div></form>';modal.showModal();
