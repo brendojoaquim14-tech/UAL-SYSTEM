@@ -31,3 +31,19 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 .fiscal-consult-panel .fiscal-toolbar label[hidden]{display:none!important}
 
 #invoice-form .receipt-summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px} .receipt-xml{margin-left:auto;border:1px solid currentColor;padding:4px 8px;border-radius:4px} #invoice-form{max-width:none;width:100%;box-sizing:border-box} #invoice-form td{line-height:12.75pt;white-space:nowrap} #invoice-form td label{display:inline-flex;align-items:center;font-size:0;margin:0} #invoice-form td input,#invoice-form td select,#invoice-form td button{display:inline-block;font-size:12px;height:20px!important;margin:0;padding:0 3px!important;width:auto;max-width:180px} #invoice-form td small{display:inline} #fiscal-filters label{flex:0 0 auto!important;min-width:0!important} #fiscal-filters select{width:auto!important}
+
+/* Rótulos ocupam espaço acima da linha de controles. */
+@media screen {
+  :is(.bar, .app-filters, .operation-actions, .list-actions, .actions) {
+    align-items: flex-end;
+  }
+  :is(.bar, .app-filters, .operation-actions) > label {
+    margin-block: 0;
+  }
+  :is(.bar, .app-filters, .operation-actions, .list-actions, .actions)
+    :is(button, select, input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"])) {
+    box-sizing: border-box;
+    height: 40px;
+    margin-block: 0;
+  }
+}
