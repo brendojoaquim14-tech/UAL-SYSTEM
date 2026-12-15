@@ -52,4 +52,18 @@ export async function runAutomaticFiscalSync(db,{fetcher=fetchDistribution}={}){
  }finally{password?.fill(0)}
 }
 
-export function startFiscalSyncWorker(db){let stopped=false,timer=null,running=null;const schedule=delay=>{if(!stopped){timer=setTimeout(tick,delay);timer.unref?.();}};async function tick(){if(stopped)return;let more=false;try{running=runAutomaticFiscalSync(db);const result=await running;more=!!result.more;console.info(JSON.stringify({event:'fiscal-sync-status',enabled:result.enabled,waiting:!!result.waiting,error:!!result.error,status:result.status||result.lastStatus||null,nextAt:result.nextAt||null,message:result.lastMessage||null,complete:result.complete||0,summaries:result.summaries||0,more}));}catch{console.error('Não foi possível verificar a consulta fiscal automática.');}finally{running=null;schedule(more?5000:60000);}}schedule(5000);return async()=>{stopped=true;clearTimeout(timer);if(running)await running;};}
+async function recoverLocalInvoices(db){
+ const q=query(db);
+ const config=await q('SELECT configured_by FROM fiscal_automation WHERE id=1 AND enabled').first();
+ if(!config?.configured_by)return;
+ const candidates=(await q(`SELECT DISTINCT ON (src.access_key) src.access_key,src.xml FROM (
+   SELECT access_key,xml FROM incoming_invoices UNION ALL
+   SELECT access_key,xml FROM fiscal_distributed WHERE schema_name LIKE 'procNFe%'
+ ) src LEFT JOIN fiscal_documents f ON f.access_key=src.access_key
+ WHERE src.access_key IS NOT NULL AND src.xml IS NOT NULL AND f.xml IS NULL ORDER BY src.access_key`).all()).results;
+ let recovered=0;
+ for(const row of candidates){try{await db.importFiscal({file:Buffer.from(row.xml).toString('base64')},config.configured_by,'Recuperação local');recovered++;}catch(error){if(![400,409].includes(error.status))throw error;console.warn(JSON.stringify({event:'fiscal-recovery-rejection',reason:error.message}));}}
+ const months=(await q("SELECT left(document->>'issued',7) AS month,count(*)::integer AS total FROM fiscal_documents WHERE direction='recebida' GROUP BY 1 ORDER BY 1 DESC LIMIT 12").all()).results;
+ console.info(JSON.stringify({event:'fiscal-recovery',candidates:candidates.length,recovered,months}));
+}
+export function startFiscalSyncWorker(db){let first=true;let stopped=false,timer=null,running=null;const schedule=delay=>{if(!stopped){timer=setTimeout(tick,delay);timer.unref?.();}};async function tick(){if(stopped)return;let more=false;try{if(first){first=false;await recoverLocalInvoices(db);}running=runAutomaticFiscalSync(db);const result=await running;more=!!result.more;console.info(JSON.stringify({event:'fiscal-sync-status',enabled:result.enabled,waiting:!!result.waiting,error:!!result.error,status:result.status||result.lastStatus||null,nextAt:result.nextAt||null,message:result.lastMessage||null,complete:result.complete||0,summaries:result.summaries||0,more}));}catch{console.error('Não foi possível verificar a consulta fiscal automática.');}finally{running=null;schedule(more?5000:60000);}}schedule(5000);return async()=>{stopped=true;clearTimeout(timer);if(running)await running;};}
