@@ -55,3 +55,37 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
   #content #fiscal-family-filter {width:auto;max-width:100%}
   .bar:has(#payable-search) #payable-search {flex:1 1 12rem;min-width:min(10rem,100%)}
 }
+
+/* Recebimento de notas */
+#invoice-form .receipt-header {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:start;
+  gap:12px 16px;
+  margin:0 0 18px;
+}
+.receipt-facts,.receipt-identifiers {display:flex;flex-wrap:wrap;gap:8px 22px;min-width:0}
+.receipt-identifiers {grid-column:2 / -1}
+.receipt-header small,.receipt-header strong {display:block;text-align:left}
+.receipt-header small {color:var(--muted);margin-bottom:2px}
+.receipt-header strong {overflow-wrap:anywhere}
+#invoice-form .receipt-header :is(#invoice-back,.receipt-xml) {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  height:36px;white-space:nowrap;margin:0;padding:0 12px;border:1px solid var(--line,#bfd3c5);
+  border-radius:6px;text-decoration:none;color:inherit;font:inherit;
+}
+#invoice-form .receipt-items :is(th,td) {text-align:left;white-space:nowrap;padding-inline:6px}
+#invoice-form .receipt-items td label {display:inline-flex;min-width:0}
+#invoice-form .receipt-items td :is(input:not([type=checkbox]),select) {
+  width:auto;min-width:4ch;max-width:none;field-sizing:content;text-align:left;
+}
+#invoice-form .receipt-items td input[type=number] {min-width:6ch}
+#invoice-form .receipt-items {margin-bottom:20px}
+#invoice-form .receipt-note {border-top:1px solid var(--line,#d7e2da);margin:20px 0 6px;padding-top:12px}
+#invoice-form > .foot {margin-top:12px}
+@media (max-width:700px) {
+  #invoice-form .receipt-header {grid-template-columns:minmax(0,1fr) auto}
+  .receipt-header #invoice-back {justify-self:start}
+  .receipt-header .receipt-xml {grid-row:1;grid-column:2}
+  .receipt-facts,.receipt-identifiers {grid-column:1 / -1}
+}
