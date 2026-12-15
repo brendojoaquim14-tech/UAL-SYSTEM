@@ -21,7 +21,7 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 .fiscal-consult-panel .fiscal-toolbar{padding:12px;gap:10px!important}.fiscal-consult-panel .fiscal-list-footer{padding:10px 12px}.fiscal-consult-panel .empty{padding:24px 16px}
 
 /* Compact fiscal filters, with wrapping on small screens. */
-.fiscal-consult-panel .fiscal-toolbar{gap:8px!important;padding:12px!important}
+.fiscal-consult-panel .fiscal-toolbar{display:flex;flex-wrap:wrap;gap:8px!important;padding:12px!important}
 .fiscal-consult-panel .fiscal-toolbar label{min-width:110px;flex:0 1 140px;gap:3px;font-size:12px}
 .fiscal-consult-panel .fiscal-toolbar label:has(#fiscal-year){flex-basis:80px;min-width:80px}
 .fiscal-consult-panel .fiscal-toolbar label:has(#fiscal-availability){flex-basis:160px}
@@ -29,10 +29,10 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 .fiscal-consult-panel .fiscal-toolbar label input,.fiscal-consult-panel .fiscal-toolbar select{width:100%!important;min-width:0}
 .fiscal-consult-panel #fiscal-search {
   box-sizing:border-box;
-  flex:0 0 100%;
-  width:100%;
-  min-width:0;
-  max-width:none;
+  flex:1 1 10rem;
+  width:auto;
+  min-width:min(10rem,100%);
+  max-width:100%;
 }
 .fiscal-consult-panel .fiscal-toolbar label[hidden]{display:none!important}
 
