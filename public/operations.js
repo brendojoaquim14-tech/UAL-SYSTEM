@@ -121,9 +121,33 @@ function receiptAmountCents(text){
  const cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
  return Number.isSafeInteger(cents)&&cents>0?cents:null;
 }
+const receiptPaymentTerms=new Map([
+ ['À vista',[0]],['1x',[30]],['2x',[30,60]],['3x',[30,60,90]],['4x',[30,60,90,120]],
+ ['60d',[60]],['90d',[90]],['120d',[120]]
+]);
+function receiptDueDate(issued,days){
+ const date=new Date(issued+'T12:00:00Z');
+ date.setUTCDate(date.getUTCDate()+days);
+ return date.toISOString().slice(0,10);
+}
+function matchingReceiptTerm(issued,plan){
+ for(const [label,days] of receiptPaymentTerms){
+  if(days.length===plan.length&&days.every((offset,i)=>receiptDueDate(issued,offset)===plan[i].due))return label;
+ }
+ return '';
+}
+function scheduleReceiptPayments(issued,total,days,previous){
+ const base=Math.floor(total/days.length);
+ return days.map((offset,i)=>({
+  number:String(i+1).padStart(3,'0'),due:receiptDueDate(issued,offset),
+  totalCents:base+(i===days.length-1?total%days.length:0),boleto:previous[i]?.boleto===true
+ }));
+}
 async function invoiceDetail(id){try{
  const r=await api('invoice?id='+id);if(view!=='invoices')return;const d=r.document,edit=r.status==='Pendente'&&allowed('invoices.write');let plan=structuredClone(r.payment_plan?.installments||d.installments),reason=r.payment_plan?.reason||'';
  if(!plan.length)plan=[{number:'001',due:'',totalCents:d.totalCents}];
+ const originalPlan=structuredClone(plan);
+ const termOptions=Array.from(receiptPaymentTerms.keys(),label=>'<option>'+label+'</option>').join('');
  const info=(label,value)=>'<div><small>'+esc(label)+'</small><strong '+(label==='Situação'?'data-ui':'data-record')+'>'+esc(value)+'</strong></div>';
  const currentType=r.note_type||'Não classificada';
  const classify=edit&&allowed('fiscal.write')&&currentType==='Não classificada';
@@ -146,16 +170,24 @@ async function invoiceDetail(id){try{
    '<td><input type="checkbox" aria-label="Gerar estoque" name="generate-'+esc(i.line)+'" '+(generate?'checked':'')+'></td></tr>';
  }));
  $('#content').innerHTML=sectionTitle('Financeiro / Recebimento de notas','NF '+d.number+' / '+d.series)+'<section class="panel"><form id="invoice-form" class="operation-form">'+summary+
-  '<fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="receipt-items">'+items+'</div><section class="receipt-payment"><h2>Parcelas para pagamento</h2><label class="receipt-payment-terms">Condição de pagamento<select id="receipt-terms"><option value="">Conforme nota</option><option>1x30</option><option>1x15</option><option>3x15</option></select></label><div id="invoice-plan"></div><p class="muted receipt-note">Confira vencimentos e valores. A confirmação cria as contas a pagar em aberto.</p></section></fieldset><div class="error" role="alert"></div><div class="foot"><small>'+esc(r.confirmed_by?'Confirmada por '+r.confirmed_by:'Importada por '+r.created_by)+'</small>'+(edit?'<div class="actions"><button type="submit" name="save" value="pending">Salvar pendente</button><button type="submit" class="primary" name="save" value="confirm">Confirmar e dar entrada</button></div>':'')+'</div></form></section>';
- function renderPlan(){ $('#invoice-plan').innerHTML=miniTable(['Boleto','Vencimento','Valor (R$)','Ação'],plan.map((p,i)=>'<tr><td><input type="checkbox" aria-label="Boleto" data-plan="'+i+'" data-key="boleto" '+(p.boleto?'checked':'')+'></td><td><input aria-label="Vencimento '+(i+1)+'" type="date" data-plan="'+i+'" data-key="due" value="'+esc(p.due)+'"></td><td><input aria-label="Valor '+(i+1)+'" type="text" inputmode="decimal" required data-plan="'+i+'" data-key="totalCents" value="'+currency(p.totalCents)+'"></td><td><button type="button" data-remove-plan="'+i+'">Remover</button></td></tr>'))+'<p id="plan-sum"></p>';const sum=()=>$('#plan-sum').textContent='Total das parcelas: '+currency(plan.reduce((s,p)=>s+p.totalCents,0));sum();for(const el of document.querySelectorAll('[data-plan]')){
+  '<fieldset '+(!edit?'disabled':'')+' style="border:0;padding:0;min-width:0"><div class="receipt-items">'+items+'</div><section class="receipt-payment"><h2>Parcelas para pagamento</h2><div class="receipt-payment-controls"><label class="receipt-payment-terms">Condição de pagamento<select id="receipt-terms"><option value="">Conforme nota</option>'+termOptions+'</select></label>'+(edit?'<button type="button" id="receipt-recalculate">Atualizar parcelas</button>':'')+'</div><div id="invoice-plan"></div><p class="muted receipt-note">Confira vencimentos e valores. A confirmação cria as contas a pagar em aberto.</p></section></fieldset><div class="error" role="alert"></div><div class="foot"><small>'+esc(r.confirmed_by?'Confirmada por '+r.confirmed_by:'Importada por '+r.created_by)+'</small>'+(edit?'<div class="actions"><button type="submit" name="save" value="pending">Salvar pendente</button><button type="submit" class="primary" name="save" value="confirm">Confirmar e dar entrada</button></div>':'')+'</div></form></section>';
+ function renderPlan(){ $('#receipt-terms').value=matchingReceiptTerm(d.issued,plan);$('#invoice-plan').innerHTML=miniTable(['Boleto','Vencimento','Valor (R$)','Ação'],plan.map((p,i)=>'<tr><td><input type="checkbox" aria-label="Boleto" data-plan="'+i+'" data-key="boleto" '+(p.boleto?'checked':'')+'></td><td><input aria-label="Vencimento '+(i+1)+'" type="date" data-plan="'+i+'" data-key="due" value="'+esc(p.due)+'"></td><td><input aria-label="Valor '+(i+1)+'" type="text" inputmode="decimal" required data-plan="'+i+'" data-key="totalCents" value="'+currency(p.totalCents)+'"></td><td><button type="button" data-remove-plan="'+i+'">Remover</button></td></tr>'))+'<p id="plan-sum"></p>';const sum=()=>$('#plan-sum').textContent='Total das parcelas: '+currency(plan.reduce((s,p)=>s+p.totalCents,0));sum();for(const el of document.querySelectorAll('[data-plan]')){
   const row=plan[el.dataset.plan],key=el.dataset.key;
   if(key==='totalCents'){
    el.oninput=()=>{const cents=receiptAmountCents(el.value);el.setCustomValidity(cents===null?'Informe um valor em reais, por exemplo R$ 1.234,56.':'');row.totalCents=cents??0;sum()};
    el.onblur=()=>{if(el.validity.valid)el.value=currency(row.totalCents)};
-  }else el.oninput=()=>{row[key]=key==='boleto'?el.checked:el.value};
+  }else el.oninput=()=>{row[key]=key==='boleto'?el.checked:el.value;if(key==='due')$('#receipt-terms').value=matchingReceiptTerm(d.issued,plan)};
  }for(const b of document.querySelectorAll('[data-remove-plan]'))b.onclick=()=>{plan.splice(Number(b.dataset.removePlan),1);renderPlan()};}
  renderPlan();$('#invoice-back').onclick=invoicesPage;bindInvoiceTranslations(r,d);if(!edit)return; 
- $('#receipt-terms').onchange=e=>{if(!e.target.value){plan=structuredClone(r.payment_plan?.installments||d.installments);renderPlan();return}const [n,days]=e.target.value.split('x').map(Number),base=Math.floor(d.totalCents/n);plan=Array.from({length:n},(_,i)=>{const day=new Date(d.issued+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+days*(i+1));return {number:String(i+1).padStart(3,'0'),due:day.toISOString().slice(0,10),totalCents:base+(i===n-1?d.totalCents%n:0),boleto:false}});renderPlan()};
+ function updateSchedule(){
+  const days=receiptPaymentTerms.get($('#receipt-terms').value);
+  const error=$('#invoice-form .error');
+  if(days&&d.totalCents<days.length){error.textContent='O valor da nota é insuficiente para essa quantidade de parcelas.';$('#receipt-terms').value=matchingReceiptTerm(d.issued,plan);return;}
+  plan=days?scheduleReceiptPayments(d.issued,d.totalCents,days,plan):structuredClone(originalPlan);
+  error.textContent='';renderPlan();
+ }
+ $('#receipt-terms').onchange=updateSchedule;
+ $('#receipt-recalculate').onclick=updateSchedule;
  $('#invoice-form').onsubmit=async e=>{e.preventDefault();const confirmEntry=e.submitter?.value==='confirm';if(confirmEntry&&!confirm('Confirmar a entrada e criar '+plan.length+' conta(s) a pagar?'))return;const buttons=[...e.currentTarget.querySelectorAll('[type="submit"]')];buttons.forEach(b=>b.disabled=true);try{
   const selectedType=$('[name="receipt-note-type"]')?.value;
   await api('invoice',{id:r.id,version:r.version,...(classify&&selectedType&&selectedType!==currentType?{noteType:selectedType}:{}),confirm:confirmEntry,mappings:Object.fromEntries(d.items.map(i=>[i.line,Number($('[name="map-'+i.line+'"]').value)||null])),conversions:Object.fromEntries(d.items.map(i=>[i.line,{generate:$('[name="generate-'+i.line+'"]').checked,unit:receiptUnitValue($('[name="unit-'+i.line+'"]').value,r.stock_conversions[i.line]?.unit||r.stockUnits[$('[name="map-'+i.line+'"]').value]||i.unit),factor:Number($('[name="entry-'+i.line+'"]').dataset.factor)||null}])),paymentPlan:plan,paymentReason:reason});await invoiceDetail(r.id);
