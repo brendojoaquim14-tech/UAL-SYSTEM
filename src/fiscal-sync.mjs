@@ -40,22 +40,18 @@ export async function runFiscalSync(db,{uid,password,automatic=false,fetcher=fet
 
 export async function automaticFiscalStatus(db){const q=query(db),settings=await q('SELECT enabled,encrypted_password IS NOT NULL AS saved FROM fiscal_automation WHERE id=1').first(),sync=await q('SELECT nsu,next_at,lease_until,last_status,last_message,last_attempt_at,last_success_at FROM fiscal_sync WHERE id=1').first();return {...sync,enabled:!!settings?.enabled,configured:!!settings?.saved,vaultReady:fiscalVaultReady()};}
 
-export async function runAutomaticFiscalSync(db,{fetcher=fetchDistribution}={}){
+export async function runManualFiscalSync(db,uid,{fetcher=fetchDistribution}={}){
  const q=query(db),settings=await q('SELECT a.enabled,a.encrypted_password,a.configured_by,c.metadata FROM fiscal_automation a LEFT JOIN fiscal_certificates c ON c.id=1 WHERE a.id=1').first();
  if(!settings?.enabled||!settings.encrypted_password||!settings.metadata)return {enabled:false};
- // Release the legacy local parsing backoff once. Distribution cooldowns remain intact.
- await q("UPDATE fiscal_sync SET next_at=NULL,last_message='Retomando lote após correção de leitura.' WHERE id=1 AND last_status='erro' AND last_message='Falha ao importar XML do lote; o cursor foi preservado.' AND next_at >= '2026-12-15 17:22:43+00' AND next_at < '2026-12-15 17:22:44+00' AND lease_token IS NULL").run();
  const state=await q('SELECT next_at,lease_until,last_status,last_message FROM fiscal_sync WHERE id=1').first();if(new Date(state.next_at)>new Date()||new Date(state.lease_until)>new Date()){
-  let secret,pfx;try{secret=openAutomationPassword(settings.encrypted_password,settings.metadata.fingerprint);const cert=await q('SELECT encrypted FROM fiscal_certificates WHERE id=1').first();pfx=openCertificate(cert.encrypted,secret.toString('utf8'));readCertificate(pfx,secret.toString('utf8'));console.info(JSON.stringify({event:'fiscal-local-check',valid:true}));}
-  catch(error){const reason=error.status===400||error.status===409||error.status===503?error.message:'Falha ao validar configuração local.';console.error(JSON.stringify({event:'fiscal-local-check',valid:false,message:reason}));await q("UPDATE fiscal_sync SET last_message=? WHERE id=1",reason).run();}
-  finally{secret?.fill(0);pfx?.fill(0);}
   return {enabled:true,waiting:true,nextAt:state.next_at,lastStatus:state.last_status,lastMessage:state.last_message};
  }
  let password;
  try{
-  const user=await q('SELECT p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=?',settings.configured_by).first();if(!user?.active||!can(user,'fiscal.write'))deny('O responsável pela consulta automática precisa ter acesso fiscal ativo.',403);
+  const user=await q('SELECT p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=?',uid).first();if(!user?.active||!can(user,'fiscal.write'))deny('O responsável pela consulta automática precisa ter acesso fiscal ativo.',403);
+  await recoverLocalInvoices(db);
   password=openAutomationPassword(settings.encrypted_password,settings.metadata.fingerprint);
-  return {enabled:true,...await runFiscalSync(db,{uid:settings.configured_by,password:password.toString('utf8'),automatic:true,fetcher})};
+  return {enabled:true,...await runFiscalSync(db,{uid,password:password.toString('utf8'),automatic:false,fetcher})};
  }catch(error){
   if(error.status===409&&error.message.includes('andamento')||error.status===429)return {enabled:true,waiting:true};
   console.error(JSON.stringify({event:'fiscal-sync-error',stage:error.fiscalStage||'configuration',status:error.status||500,message:([400,409].includes(error.status)?error.message:undefined)}));
@@ -78,4 +74,3 @@ async function recoverLocalInvoices(db){
  const months=(await q("SELECT left(document->>'issued',7) AS month,count(*)::integer AS total FROM fiscal_documents WHERE direction='recebida' GROUP BY 1 ORDER BY 1 DESC LIMIT 12").all()).results;
  console.info(JSON.stringify({event:'fiscal-recovery',candidates:candidates.length,recovered,months}));
 }
-export function startFiscalSyncWorker(db){let first=true;let stopped=false,timer=null,running=null;const schedule=delay=>{if(!stopped){timer=setTimeout(tick,delay);timer.unref?.();}};async function tick(){if(stopped)return;let more=false;try{if(first){first=false;await recoverLocalInvoices(db);}running=runAutomaticFiscalSync(db);const result=await running;more=!!result.more;console.info(JSON.stringify({event:'fiscal-sync-status',enabled:result.enabled,waiting:!!result.waiting,error:!!result.error,status:result.status||result.lastStatus||null,nextAt:result.nextAt||null,message:result.lastMessage||null,complete:result.complete||0,summaries:result.summaries||0,more}));}catch{console.error('Não foi possível verificar a consulta fiscal automática.');}finally{running=null;schedule(more?5000:60000);}}schedule(5000);return async()=>{stopped=true;clearTimeout(timer);if(running)await running;};}

@@ -5,7 +5,7 @@ import {stockQuery} from './stock-api.mjs';
 import {catalogWorkbook} from './fiscal-catalog.mjs';
 import {can,deny} from './access.mjs';
 import {readCertificate,sealCertificate,openCertificate,sealAutomationPassword,fiscalVaultReady} from './fiscal-certificate.mjs';
-import {automaticFiscalStatus,runAutomaticFiscalSync} from './fiscal-sync.mjs';
+import {automaticFiscalStatus,runManualFiscalSync} from './fiscal-sync.mjs';
 import {fiscalWorkbook} from './fiscal-export.mjs';
 export async function fiscalApi({action,req,db,me,b,post,out,q}){
  if(!action.startsWith('fiscal-'))return null;
@@ -88,6 +88,6 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
   const pfx=b.file?Buffer.from(b.file,'base64'):openCertificate(existing.encrypted,b.password);
   try{const {metadata}=readCertificate(pfx,b.password),automaticPassword=b.automatic===true?sealAutomationPassword(b.password,metadata.fingerprint):null;return out(await db.saveFiscalCertificate(b.file?sealCertificate(pfx,b.password):existing.encrypted,metadata,me.id,automaticPassword));}finally{pfx.fill(0)}
  }
- if(action==='fiscal-sync'&&post){const result=await runAutomaticFiscalSync(db);if(!result.enabled)deny('Ative a consulta automática nas configurações fiscais.');return out(result);}
+ if(action==='fiscal-sync'&&post){const result=await runManualFiscalSync(db,me.id);if(!result.enabled)deny('Habilite o uso do certificado em Financeiro / Cadastros fiscais / Certificado fiscal.');return out(result);}
  deny('Operação fiscal não disponível.',405);
 }
