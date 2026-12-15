@@ -189,6 +189,14 @@ export function createDatabase(pool){
      await client.query('INSERT INTO migrations VALUES(13)');
      console.info('Visual padrão: anterior para a equipe; contas com verde:',sergio.rows.length);
     }
+    if(!(await client.query('SELECT id FROM migrations WHERE id=14')).rowCount){
+     await client.query(`INSERT INTO fiscal_parties(document,name,supplier,default_note_type) VALUES
+       ('05145037000121','POSTO IRRIGANTE LTDA',true,'Abastecimento'),
+       ('11977831000215','CENTRAL DE ADUBOS COMERCIO E REPRESENTACOES LTDA',true,'Adubo')
+       ON CONFLICT(document) DO UPDATE SET supplier=true,default_note_type=EXCLUDED.default_note_type,version=fiscal_parties.version+1
+       WHERE fiscal_parties.default_note_type IS NULL`);
+     await client.query('INSERT INTO migrations VALUES(14)');
+    }
     await client.query(readFileSync(new URL('./mechanical-planning-schema.sql',import.meta.url),'utf8'));
     await client.query('DELETE FROM sessions WHERE expires<$1',[Date.now()]);
    });

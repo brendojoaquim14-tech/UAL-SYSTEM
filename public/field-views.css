@@ -138,3 +138,6 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 .fiscal-note-actions .fiscal-note-pdf,#fiscal-filters #fiscal-pdfs {color:#fff;background:#08663d;border-color:#08663d}
 .fiscal-note-actions .fiscal-note-pdf:hover,#fiscal-filters #fiscal-pdfs:hover {background:#064e2f}
 @media(max-width:600px){.fiscal-note-total{justify-items:start}.fiscal-note-actions>div{width:100%}.fiscal-note-actions>div:last-child{justify-content:flex-end}}
+
+#invoice-form #invoice-plan :is(th,td,input,button) {font-family:inherit;font-size:.875rem;line-height:1.25}
+#invoice-form #invoice-plan th {font-weight:700}

@@ -33,7 +33,7 @@ export function createOperationsStore(transaction){
    if(b.confirm&&(await c.query("SELECT id FROM fiscal_documents WHERE access_key=$1 AND (document->>'cancelled'='true' OR document->>'sefazStatus'='2')",[old.access_key])).rows.length)deny('Nota cancelada na central fiscal. A entrada não pode ser confirmada.');
    if(b.noteType!==undefined){
     if(!can(user,'fiscal.write'))deny('Sem permissão para classificar notas.',403);
-    if(!['Produção','Serviço','Adubo','Outros'].includes(b.noteType))deny('Tipo de nota inválido.');
+    if(!['Produção','Serviço','Abastecimento','Adubo','Outros'].includes(b.noteType))deny('Tipo de nota inválido.');
     const fiscal=(await c.query("SELECT id,document->>'noteType' AS type FROM fiscal_documents WHERE access_key=$1 FOR UPDATE",[old.access_key])).rows[0];
     const before=fiscal?.type??old.document.noteType??'Não classificada';
     if(before!=='Não classificada'&&before!==b.noteType)conflict();

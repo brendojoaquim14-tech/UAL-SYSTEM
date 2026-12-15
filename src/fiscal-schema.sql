@@ -28,3 +28,11 @@ ORDER BY i.document->>'supplierDocument',item->>'code',i.id DESC
 ON CONFLICT(issuer,source_code) DO NOTHING;
 
 ALTER TABLE fiscal_products ADD COLUMN IF NOT EXISTS family_name text NOT NULL DEFAULT '';
+
+ALTER TABLE fiscal_parties ADD COLUMN IF NOT EXISTS default_note_type text;
+CREATE OR REPLACE FUNCTION fiscal_effective_note_type(doc jsonb, direction text)
+RETURNS text LANGUAGE sql STABLE AS $$
+ SELECT COALESCE(NULLIF(doc->>'noteType','Não classificada'),
+   CASE WHEN direction='recebida' THEN (SELECT default_note_type FROM fiscal_parties
+     WHERE supplier AND document=doc->>'supplierDocument') END, 'Não classificada');
+$$;

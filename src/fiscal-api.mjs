@@ -31,8 +31,8 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)deny('Período inválido.');
   const availability=p.get('availability')||'';
   if(!['','ready','pending','returns','cancelled','xml','summary'].includes(availability))deny('Disponibilidade inválida.');
-  const noteType=p.get('noteType')||'';if(!['','Não classificada','Produção','Serviço','Adubo','Outros'].includes(noteType))deny('Tipo inválido.');
-  const typeWhere=noteType?" AND COALESCE(document->>'noteType','Não classificada')='"+noteType+"'":'';
+  const noteType=p.get('noteType')||'';if(!['','Não classificada','Produção','Serviço','Abastecimento','Adubo','Outros'].includes(noteType))deny('Tipo inválido.');
+  const typeWhere=noteType?" AND fiscal_effective_note_type(document,direction)='"+noteType+"'":'';
   const cancelled="(COALESCE(document->>'cancelled','false')='true' OR COALESCE(document->>'sefazStatus','')='2')";
   const received="EXISTS (SELECT 1 FROM incoming_invoices i WHERE (i.id=fiscal_documents.incoming_id OR i.access_key=fiscal_documents.access_key) AND i.status='Entrada dada')";
   const relatedReturn="EXISTS (SELECT 1 FROM fiscal_documents ret WHERE ret.document->>'purpose'='4' AND ret.document->'referencedKeys' @> jsonb_build_array(fiscal_documents.access_key) AND ret.id<>fiscal_documents.id)";
@@ -69,12 +69,12 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
    const file=await fiscalWorkbook(rows,{direction,from,to});return new Response(new Uint8Array(file),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="UAL-Notas-'+(direction==='emitida'?'Emitidas':'Recebidas')+'.xlsx"','Cache-Control':'no-store'}});
   }
   const totals=await q("SELECT count(*)::integer AS total,COALESCE(sum((document->>'totalCents')::bigint),0)::text AS cents FROM fiscal_documents"+where,direction,from,to,pattern,pattern).first();
-  const rows=(await q('SELECT id,access_key,direction,document,source,incoming_id,xml IS NOT NULL AS complete,'+received+' AS received,'+relatedReturn+' AS has_return FROM fiscal_documents'+where+' ORDER BY document->>\'issued\' DESC,id DESC LIMIT 100 OFFSET ?',direction,from,to,pattern,pattern,page*100).all()).results;
+  const rows=(await q('SELECT id,access_key,direction,document,fiscal_effective_note_type(document,direction) AS note_type,source,incoming_id,xml IS NOT NULL AS complete,'+received+' AS received,'+relatedReturn+' AS has_return FROM fiscal_documents'+where+' ORDER BY document->>\'issued\' DESC,id DESC LIMIT 100 OFFSET ?',direction,from,to,pattern,pattern,page*100).all()).results;
   return out({...totals,rows,page,sync:await automaticFiscalStatus(db)});
  }
  if(action==='fiscal-xml'&&!post){const d=await q('SELECT access_key,xml FROM fiscal_documents WHERE id=?',Number(p.get('id'))).first();if(!d?.xml)deny('XML completo ainda não disponível.',404);return new Response(new Uint8Array(d.xml),{headers:{'Content-Type':'application/xml','Content-Disposition':'attachment; filename="'+d.access_key+'.xml"','Cache-Control':'no-store'}});}
  if(action==='fiscal-document'&&!post){
-  const d=await q('SELECT id,access_key,direction,document,incoming_id,xml IS NOT NULL AS complete,EXISTS (SELECT 1 FROM incoming_invoices i WHERE (i.id=fiscal_documents.incoming_id OR i.access_key=fiscal_documents.access_key) AND i.status=\'Entrada dada\') AS received FROM fiscal_documents WHERE id=?',Number(p.get('id'))).first();if(!d)deny('Nota não encontrada.',404);
+  const d=await q('SELECT id,access_key,direction,document,fiscal_effective_note_type(document,direction) AS note_type,incoming_id,xml IS NOT NULL AS complete,EXISTS (SELECT 1 FROM incoming_invoices i WHERE (i.id=fiscal_documents.incoming_id OR i.access_key=fiscal_documents.access_key) AND i.status=\'Entrada dada\') AS received FROM fiscal_documents WHERE id=?',Number(p.get('id'))).first();if(!d)deny('Nota não encontrada.',404);
   const columns="id,access_key,document->>'number' AS number,document->>'series' AS series,document->>'issued' AS issued,document->>'supplierName' AS supplier,document->>'totalCents' AS total_cents,COALESCE(document->>'cancelled','false')='true' OR COALESCE(document->>'sefazStatus','')='2' AS cancelled";
   d.relatedReturns=(await q('SELECT '+columns+" FROM fiscal_documents WHERE document->>'purpose'='4' AND document->'referencedKeys' @> ?::jsonb AND id<>? ORDER BY document->>'issued',id",JSON.stringify([d.access_key]),d.id).all()).results;
   const keys=d.document.referencedKeys||[];d.references=keys.length?(await q('SELECT '+columns+' FROM fiscal_documents WHERE access_key=ANY(?::text[]) AND id<>? ORDER BY id',keys,d.id).all()).results:[];
