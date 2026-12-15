@@ -37,7 +37,7 @@ export function parseNfe(base64,recipients){
  const issued=scalar(inf.ide?.dhEmi??inf.ide?.dEmi,'emissão').slice(0,10);if(!dateOK(issued))deny('Data de emissão inválida.');
  const items=list(inf.det).map(det=>{const p=det.prod||{},line=scalar(det['@_nItem'],'número do item'),quantity=scalar(p.qCom,'quantidade'),unitPrice=scalar(p.vUnCom,'valor unitário');
  if(!/^\d{1,4}$/.test(line)||Number(line)<1||!/^\d+(\.\d{1,4})?$/.test(quantity)||Number(quantity)<=0||!/^\d+(\.\d{1,10})?$/.test(unitPrice))deny('Item, quantidade ou valor unitário inválido no XML.');
- return {line,code:scalar(p.cProd,'código'),description:scalar(p.xProd,'produto'),unit:scalar(p.uCom,'unidade'),quantity,unitPrice,totalCents:money(p.vProd)};});
+ return {ncm:p.NCM||'',cfop:p.CFOP||'',cest:p.CEST||'',ean:p.cEAN||'',taxUnit:p.uTrib||'',taxQuantity:p.qTrib||'',taxes:det.imposto||{},fiscalProduct:p,line,code:scalar(p.cProd,'código'),description:scalar(p.xProd,'produto'),unit:scalar(p.uCom,'unidade'),quantity,unitPrice,totalCents:money(p.vProd)};});
  if(!items.length||items.length>1000||new Set(items.map(x=>x.line)).size!==items.length)deny('Itens da NF-e inválidos.');
  const installments=list(inf.cobr?.dup).map((d,i)=>{const due=scalar(d.dVenc,'vencimento',false);if(due&&!dateOK(due))deny('Vencimento inválido no XML.');return {number:scalar(d.nDup,'duplicata',false)||String(i+1),due,totalCents:money(d.vDup)};});
  return {bytes,hash:createHash('sha256').update(bytes).digest('hex'),document:{key,number,series,issued,supplierDocument,supplierName:scalar(inf.emit.xNome,'fornecedor'),recipientDocument:document,recipientName:scalar(inf.dest.xNome,'destinatário',false),totalCents:money(inf.total?.ICMSTot?.vNF),items,installments,protocol:scalar(protocol.nProt,'protocolo')}};

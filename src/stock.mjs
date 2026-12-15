@@ -1,3 +1,4 @@
+import {parseNfe} from './nfe.mjs';
 import {deny,can} from './access.mjs';
 import {familyId,insertDose} from './product-families.mjs';
 export const round6=n=>Math.round((n+Number.EPSILON)*1000000)/1000000;
@@ -48,9 +49,11 @@ export function createStockStore(transaction){
    await c.query('INSERT INTO stock_moves(product_id,quantity,unit,kind,actor,notes) VALUES($1,$2,$3,\'Contagem\',$4,$5)',[b.productId,delta,setting.unit,user.name,b.notes||'Contagem inicial']);
    await c.query('UPDATE stock_products SET counted_at=now(),version=version+1 WHERE product_id=$1',[b.productId]);return {balance:amount};
   })},
-  async productFromInvoice(b,uid){return transaction(async c=>{const user=await actor(c,uid,'products.write');if(!can(user,'invoices.write'))deny('Seu perfil não permite traduzir notas.',403);const invoice=(await c.query('SELECT document,status FROM incoming_invoices WHERE id=$1',[b.invoiceId])).rows[0],item=invoice?.document.items.find(i=>i.line===b.line);if(!item||invoice.status!=='Pendente')deny('Selecione um item de nota pendente.');if(typeof b.name!=='string'||!b.name.trim()||b.name.length>300||typeof b.unit!=='string'||!b.unit.trim()||b.unit.length>20)deny('Informe nome e unidade.');
+  async productFromInvoice(b,uid){return transaction(async c=>{const user=await actor(c,uid,'products.write');if(!can(user,'invoices.write'))deny('Seu perfil não permite traduzir notas.',403);const invoice=(await c.query('SELECT document,status,xml FROM incoming_invoices WHERE id=$1 FOR UPDATE',[b.invoiceId])).rows[0],item=invoice?parseNfe(Buffer.from(invoice.xml).toString('base64'),[invoice.document.recipientDocument]).document.items.find(i=>i.line===b.line):null;if(!item||invoice.status!=='Pendente')deny('Selecione um item de nota pendente.');if(typeof b.name!=='string'||!b.name.trim()||b.name.length>300||typeof b.unit!=='string'||!b.unit.trim()||b.unit.length>20)deny('Informe nome e unidade.');
    const data=Array(19).fill('');data[0]=b.name.trim();data[5]=unitKey(b.unit);data[15]=invoice.document.supplierName;data[17]='Em análise';data[18]='Cadastrado pela tradução da NF '+invoice.document.number+'. Descrição original: '+item.description;
-   const created=await insertDose(c,data,user.name);await lockStock(c,created.id,b.unit);return created;
+   const created=await insertDose(c,data,user.name);await lockStock(c,created.id,b.unit);
+   await c.query('INSERT INTO fiscal_products(issuer,source_code,name,unit,ncm,data,stock_product_id) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(issuer,source_code) DO UPDATE SET stock_product_id=EXCLUDED.stock_product_id,version=fiscal_products.version+1',[invoice.document.supplierDocument,item.code,item.description,item.unit,item.ncm,JSON.stringify({taxes:item.taxes,cfop:item.cfop,cest:item.cest,ean:item.ean,taxUnit:item.taxUnit,taxQuantity:item.taxQuantity,fiscalProduct:item.fiscalProduct,lastPrice:item.unitPrice}),created.id]);
+   await c.query('INSERT INTO audit(actor,action,entity,record,current) VALUES($1,$2,$3,$4,$5)',[user.name,'Tradução','Produto pela nota',created.id,JSON.stringify({invoiceId:b.invoiceId,line:item.line,name:data[0],unit:data[5],ncm:item.ncm,cfop:item.cfop})]);return created;
   })},
   async consumeStock(b,uid){return transaction(async c=>{
    const user=await actor(c,uid,'stock.write');if(!can(user,'apps.view'))deny('A baixa exige consulta do fito.',403);
