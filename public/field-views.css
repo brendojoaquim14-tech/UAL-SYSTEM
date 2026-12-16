@@ -141,3 +141,14 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 
 #invoice-form #invoice-plan :is(th,td,input,button) {font-family:inherit;font-size:.875rem;line-height:1.25}
 #invoice-form #invoice-plan th {font-weight:700}
+
+#content .schedule-filters {display:flex;flex-wrap:wrap;gap:5px 8px;align-items:end;padding:8px 10px}
+#content .schedule-filters label {flex:0 1 auto;gap:2px;margin:0;font-size:12px;line-height:1.2}
+#content .schedule-filters .schedule-search {flex:1 1 14rem}
+#content .schedule-filters .schedule-area-filter {flex:1 1 17rem;max-width:29rem}
+#content .schedule-filters :is(input,select,button) {width:100%;min-width:0;min-height:32px;height:32px;margin:0;padding:3px 7px;font-size:13px;line-height:1.2}
+#content .schedule-filters button {width:auto}
+@media(max-width:600px){
+ #content .schedule-filters label {flex:1 1 7rem}
+ #content .schedule-filters :is(.schedule-search,.schedule-area-filter) {flex-basis:100%;max-width:none}
+}

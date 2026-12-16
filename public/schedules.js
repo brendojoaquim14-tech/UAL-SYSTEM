@@ -1,24 +1,40 @@
-let schedulesWeek='',schedulesTerm='',schedulesPeriod='2027.1',schedulesArea='',schedulesPruning='',scheduleRequest=0;
+let schedulesWeek='',schedulesTerm='',schedulesPeriod='2027.1',schedulesLatada='',schedulesArea='',schedulesPruning='',scheduleRequest=0;
 const scheduleCols=['SEM','DAP','PARCELA','SAP','Data','Código','Produtos','Grupo','Classe','Alvo','Unid.','Vol. (L/ha)','Dose/ha','Dose/100L','Forma','Dose final/ha','R$/ha','Situação','Observações'];
 function isoWeek(value){return Number(fieldCalculations.excelWeek(value).split('/')[0])||'';}
 function sheetRowClass(e){if(e.dap===null)return 'sheet-pending';if(/extra/i.test(e.situation||''))return 'sheet-extra';if(/2[°º]|2ª/.test(e.form||''))return 'sheet-second';if(/herbicida/i.test(e.form||''))return 'sheet-herbicide';return 'sheet-standard';}
 function scheduleValues(e,parcel){return [isoWeek(e.date),e.dap??'',parcel,Number.isInteger(e.dap)?Math.floor(e.dap/7):'',e.date?date(e.date):'',String(e.productCode||'').replace(/^\d+/,n=>n.padStart(4,'0')),e.productName||e.sourceProduct||'',e.group||'',e.class||'',e.target||'',e.unit||'',e.volume??'',e.doseHa??'',e.dose100??'',e.form||'',e.dose??'',e.costHa==null?'':currency(Math.round(e.costHa*100)),e.situation||'',e.notes||''];}
 function sheetTable(headers,rows){return '<div class="schedule-sheet scroll" tabindex="0" aria-label="Planilha da programação"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
 async function schedulesPage(){
- $('#content').innerHTML='<section class="panel"><div class="schedule-filters"><label class="schedule-search">Pesquisar programações<input id="schedules-search" type="search" placeholder="Pesquisar programação, parcela, ciclo ou métrica" value="'+esc(schedulesTerm)+'"></label><label>Prog.<select id="schedules-period"></select></label><label>Parcela / área<select id="schedules-area"><option value="">Todas as parcelas</option></select></label><label>Data de poda<select id="schedules-pruning" disabled><option value="">Selecione a área</option></select></label>'+(allowed('apps.write')?'<button class="primary" id="new-schedule">+Novo</button>':'')+'</div><div id="schedules-list"></div></section>';
+ $('#content').innerHTML='<section class="panel"><div class="schedule-filters"><label class="schedule-search">Pesquisar programações<input id="schedules-search" type="search" placeholder="Pesquisar programação, parcela, ciclo ou métrica" value="'+esc(schedulesTerm)+'"></label><label>Prog.<select id="schedules-period"></select></label><label>Latada<select id="schedules-latada"><option value="">Todas</option></select></label><label class="schedule-area-filter">Área e variedade<select id="schedules-area" disabled><option value="">Selecione a latada</option></select></label><label>Data de poda<select id="schedules-pruning" disabled><option value="">Selecione a área</option></select></label>'+(allowed('apps.write')?'<button class="primary" id="new-schedule">+Novo</button>':'')+'</div><div id="schedules-list"></div></section>';
  const periods=new Set(['2027.1','2027.2','2028.1','2028.2',schedulesPeriod]);
- const period=$('#schedules-period'),area=$('#schedules-area'),pruning=$('#schedules-pruning');let prunings=[];
+ const period=$('#schedules-period'),latada=$('#schedules-latada'),area=$('#schedules-area'),pruning=$('#schedules-pruning');let prunings=[],areas=[];
+ function renderAreas(){
+  const available=areas.filter(a=>a.latada===schedulesLatada);
+  if(!available.some(a=>String(a.id)===schedulesArea))schedulesArea='';
+  area.disabled=!schedulesLatada;
+  area.innerHTML='<option value="">'+(schedulesLatada?'Todas as áreas':'Selecione a latada')+'</option>'+available.map(a=>{
+   const ha=String(a.hectares??'').replace('.',',');
+   const label=[a.valve?'Válvula '+a.valve:'',ha?ha+' ha':'',a.variety].filter(Boolean).join(' · ');
+   return '<option value="'+esc(a.id)+'">'+esc(label)+'</option>';
+  }).join('');
+  area.value=schedulesArea;
+ }
  function renderPeriods(){period.innerHTML='<option value="">Todos</option>'+[...periods].filter(Boolean).sort().map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');period.value=schedulesPeriod;}
  function renderDates(){const dates=[...new Set(prunings.filter(p=>String(p.area_id)===schedulesArea&&(!schedulesPeriod||p.cycle===schedulesPeriod)).map(p=>p.date).filter(Boolean))].sort();if(!dates.includes(schedulesPruning))schedulesPruning='';pruning.disabled=!schedulesArea;pruning.innerHTML='<option value="">'+(schedulesArea?'Todas as datas':'Selecione a área')+'</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(date(d))+'</option>').join('');pruning.value=schedulesPruning;}
  const weekLabel=document.createElement('label');weekLabel.textContent='A partir da semana';const week=document.createElement('select');week.id='schedules-week';week.innerHTML='<option value="">Todas</option>'+Array.from({length:53},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');week.value=schedulesWeek;weekLabel.append(week);document.querySelector('.schedule-filters').insertBefore(weekLabel,$('#new-schedule'));week.onchange=()=>{schedulesWeek=week.value;loadSchedules()};
  renderPeriods();let timer;$('#schedules-search').oninput=e=>{schedulesTerm=e.target.value;clearTimeout(timer);timer=setTimeout(loadSchedules,250)};
+ latada.onchange=()=>{schedulesLatada=latada.value;schedulesArea='';schedulesPruning='';renderAreas();renderDates();loadSchedules()};
  period.onchange=()=>{schedulesPeriod=period.value;renderDates();loadSchedules()};area.onchange=()=>{schedulesArea=area.value;schedulesPruning='';renderDates();loadSchedules()};pruning.onchange=()=>{schedulesPruning=pruning.value;loadSchedules()};
  if($('#new-schedule'))$('#new-schedule').onclick=()=>newSchedule().catch(e=>alert(e.message));
- loadSchedules();try{const options=await api('schedule-filters');if(!period.isConnected)return;prunings=options.prunings;for(const p of prunings)periods.add(p.cycle);renderPeriods();
- area.innerHTML='<option value="">Todas as parcelas</option>'+options.areas.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');area.value=schedulesArea;renderDates();}catch(e){if(period.isConnected)$('#schedules-list').innerHTML='<p class="error">'+esc(e.message)+'</p>';}
+ try{const options=await api('schedule-filters');if(!period.isConnected)return;prunings=options.prunings;for(const p of prunings)periods.add(p.cycle);renderPeriods();
+ areas=options.areas;
+ const latadas=[...new Set(areas.map(a=>a.latada).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+ if(!latadas.includes(schedulesLatada))schedulesLatada='';
+ latada.innerHTML='<option value="">Todas</option>'+latadas.map(value=>'<option value="'+esc(value)+'">Latada '+esc(value)+'</option>').join('');
+ latada.value=schedulesLatada;renderAreas();renderDates();loadSchedules();}catch(e){if(period.isConnected)$('#schedules-list').innerHTML='<p class="error">'+esc(e.message)+'</p>';}
 }
 async function loadSchedules(){if(view!=='apps'||!$('#schedules-list'))return;const ticket=++scheduleRequest;try{
- const result=await api('schedule-applications?q='+encodeURIComponent(schedulesTerm)+'&cycle='+encodeURIComponent(schedulesPeriod)+'&areaId='+encodeURIComponent(schedulesArea)+'&pruningDate='+encodeURIComponent(schedulesPruning)+'&fromWeek='+encodeURIComponent(schedulesWeek));if(view!=='apps'||ticket!==scheduleRequest||!$('#schedules-list'))return;
+ const result=await api('schedule-applications?q='+encodeURIComponent(schedulesTerm)+'&cycle='+encodeURIComponent(schedulesPeriod)+'&latada='+encodeURIComponent(schedulesLatada)+'&areaId='+encodeURIComponent(schedulesArea)+'&pruningDate='+encodeURIComponent(schedulesPruning)+'&fromWeek='+encodeURIComponent(schedulesWeek));if(view!=='apps'||ticket!==scheduleRequest||!$('#schedules-list'))return;
 
  const writable=allowed('apps.write'),drafts=new Map(),rows=new Map(result.rows.map(r=>[r.id,r]));
  const numericFields={13:'volume',14:'doseHa',15:'dose100',21:'unitPrice'};
