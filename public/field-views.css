@@ -155,9 +155,9 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
 
 @media screen {
  #content #schedules-list {padding:0 8px 6px}
- #content #schedules-list .schedule-sheet :is(th,td) {box-sizing:border-box;height:20px;padding:0 4px;font-size:12px;line-height:16px;vertical-align:middle}
- #content #schedules-list .schedule-sheet th {height:22px}
- #content #schedules-list td :is(input,button) {box-sizing:border-box;vertical-align:middle;height:18px;min-height:18px;line-height:16px;padding:0 3px;font-size:12px}
+ #content #schedules-list .schedule-sheet :is(th,td) {box-sizing:border-box;height:17px;padding:0 3px;font-size:10px;line-height:13px;vertical-align:middle}
+ #content #schedules-list .schedule-sheet th {height:18px}
+ #content #schedules-list td :is(input,button) {box-sizing:border-box;vertical-align:middle;height:15px;min-height:15px;line-height:13px;padding:0 2px;font-size:10px}
  #content #schedules-list td input[data-application-field]:not([data-application-field="notes"]) {width:9ch;min-width:0}
  #content #schedules-list td input[data-application-field="notes"] {width:26ch;min-width:0}
  #content #schedules-list td input[type="checkbox"] {width:14px;height:14px;min-height:14px;margin:0;padding:0}
