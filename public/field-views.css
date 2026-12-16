@@ -169,3 +169,30 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
  #content #schedules-list td :is(input:not([type="checkbox"]),button) {min-height:24px;height:24px}
  #content #schedules-list td input[type="checkbox"] {width:20px;height:20px}
 }
+
+@media screen {
+ #content .mechanical-panel .field-toolbar {display:flex;flex-wrap:wrap;gap:5px 8px;padding:8px 10px!important}
+ #content .mechanical-panel .field-toolbar label {flex:0 1 auto;min-width:0;gap:2px;font-size:12px;line-height:1.2}
+ #content .mechanical-panel .field-toolbar .field-grow {flex:1 1 17rem;max-width:29rem}
+ #content .mechanical-panel .field-toolbar :is(select,input,button) {min-height:32px;height:32px!important;margin:0;padding:3px 7px;font-size:13px;box-sizing:border-box}
+ #content .mechanical-panel .field-toolbar :is(select,input) {width:100%;min-width:0}
+ #content .mechanical-panel #mechanical-export,#content .mechanical-panel #mechanical-print {height:32px!important;width:32px;padding:3px}
+ #content .mechanical-panel .field-form-picker {padding:4px 10px;font-size:12px}
+ #content .mechanical-week-title {margin:5px 0;font-size:13px}
+ #content .mechanical-week-scroll {margin:4px 8px 6px}
+ #content .mechanical-calendar {min-width:1080px}
+ #content .mechanical-calendar :is(th,td,.calendar-product,tfoot strong,tfoot small) {font-size:10px;line-height:13px}
+ #content .mechanical-calendar :is(th,td) {box-sizing:border-box;padding:1px 3px}
+ #content .mechanical-calendar thead tr:nth-child(1) th {height:18px;top:0}
+ #content .mechanical-calendar thead tr:nth-child(2) th {height:18px;top:18px}
+ #content .mechanical-calendar thead tr:nth-child(3) th {height:18px;top:36px}
+ #content .mechanical-calendar .mechanical-day-cell {height:17px;min-width:80px}
+ #content .mechanical-calendar .sector-meta-0 {min-width:72px}
+ #content .mechanical-calendar .sector-meta-3 {min-width:56px}
+ #content .mechanical-calendar .sector-meta-5 {min-width:65px}
+ #content .mechanical-calendar :is(.mechanical-monitoring,.mechanical-observation) {min-width:66px;overflow-wrap:anywhere}
+ #content .mechanical-calendar .week-note-edit {height:15px;min-height:15px;margin:0;padding:0 3px!important;line-height:13px}
+}
+@media screen and (pointer:coarse) {
+ #content .mechanical-calendar .week-note-edit {min-height:24px}
+}

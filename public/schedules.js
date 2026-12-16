@@ -4,6 +4,11 @@ function isoWeek(value){return Number(fieldCalculations.excelWeek(value).split('
 function sheetRowClass(e){if(e.dap===null)return 'sheet-pending';if(/extra/i.test(e.situation||''))return 'sheet-extra';if(/2[°º]|2ª/.test(e.form||''))return 'sheet-second';if(/herbicida/i.test(e.form||''))return 'sheet-herbicide';return 'sheet-standard';}
 function scheduleValues(e,parcel){return [isoWeek(e.date),e.dap??'',parcel,Number.isInteger(e.dap)?Math.floor(e.dap/7):'',e.date?date(e.date):'',String(e.productCode||'').replace(/^\d+/,n=>n.padStart(4,'0')),e.productName||e.sourceProduct||'',e.group||'',e.class||'',e.target||'',e.unit||'',e.volume??'',e.doseHa??'',e.dose100??'',e.form||'',e.dose??'',e.costHa==null?'':currency(Math.round(e.costHa*100)),e.situation||'',e.notes||''];}
 function sheetTable(headers,rows){return '<div class="schedule-sheet scroll" tabindex="0" aria-label="Planilha da programação"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
+function listedLatadas(areas){return [...new Set(areas.map(a=>a.latada).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));}
+function fieldAreaLabel(area){
+ const ha=String(area.hectares??'').replace('.',',');
+ return [area.valve?'Válvula '+area.valve:'',ha?ha+' ha':'',area.variety].filter(Boolean).join(' · ');
+}
 async function schedulesPage(){
  $('#content').innerHTML='<section class="panel"><div class="schedule-filters"><label class="schedule-search">Pesquisar programações<input id="schedules-search" type="search" placeholder="Pesquisar programação, parcela, ciclo ou métrica" value="'+esc(schedulesTerm)+'"></label><label>Prog.<select id="schedules-period"></select></label><label>Latada<select id="schedules-latada"><option value="">Todas</option></select></label><label class="schedule-area-filter">Área e variedade<select id="schedules-area" disabled><option value="">Selecione a latada</option></select></label><label>Data de poda<select id="schedules-pruning" disabled><option value="">Selecione a área</option></select></label>'+(allowed('apps.write')?'<button class="primary" id="new-schedule">+Novo</button>':'')+'</div><div id="schedules-list"></div></section>';
  const periods=new Set(['2027.1','2027.2','2028.1','2028.2',schedulesPeriod]);
@@ -13,8 +18,7 @@ async function schedulesPage(){
   if(!available.some(a=>String(a.id)===schedulesArea))schedulesArea='';
   area.disabled=!schedulesLatada;
   area.innerHTML='<option value="">'+(schedulesLatada?'Todas as áreas':'Selecione a latada')+'</option>'+available.map(a=>{
-   const ha=String(a.hectares??'').replace('.',',');
-   const label=[a.valve?'Válvula '+a.valve:'',ha?ha+' ha':'',a.variety].filter(Boolean).join(' · ');
+   const label=fieldAreaLabel(a);
    return '<option value="'+esc(a.id)+'">'+esc(label)+'</option>';
   }).join('');
   area.value=schedulesArea;
@@ -28,7 +32,7 @@ async function schedulesPage(){
  if($('#new-schedule'))$('#new-schedule').onclick=()=>newSchedule().catch(e=>alert(e.message));
  try{const options=await api('schedule-filters');if(!period.isConnected)return;prunings=options.prunings;for(const p of prunings)periods.add(p.cycle);renderPeriods();
  areas=options.areas;
- const latadas=[...new Set(areas.map(a=>a.latada).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+ const latadas=listedLatadas(areas);
  if(!latadas.includes(schedulesLatada))schedulesLatada='';
  latada.innerHTML='<option value="">Todas</option>'+latadas.map(value=>'<option value="'+esc(value)+'">Latada '+esc(value)+'</option>').join('');
  latada.value=schedulesLatada;renderAreas();renderDates();loadSchedules();}catch(e){if(period.isConnected)$('#schedules-list').innerHTML='<p class="error">'+esc(e.message)+'</p>';}
