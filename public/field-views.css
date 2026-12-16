@@ -152,3 +152,20 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
  #content .schedule-filters label {flex:1 1 7rem}
  #content .schedule-filters :is(.schedule-search,.schedule-area-filter) {flex-basis:100%;max-width:none}
 }
+
+@media screen {
+ #content #schedules-list {padding:0 8px 6px}
+ #content #schedules-list .schedule-sheet :is(th,td) {box-sizing:border-box;height:20px;padding:0 4px;font-size:12px;line-height:16px;vertical-align:middle}
+ #content #schedules-list .schedule-sheet th {height:22px}
+ #content #schedules-list td :is(input,button) {box-sizing:border-box;vertical-align:middle;height:18px;min-height:18px;line-height:16px;padding:0 3px;font-size:12px}
+ #content #schedules-list td input[data-application-field]:not([data-application-field="notes"]) {width:9ch;min-width:0}
+ #content #schedules-list td input[data-application-field="notes"] {width:26ch;min-width:0}
+ #content #schedules-list td input[type="checkbox"] {width:14px;height:14px;min-height:14px;margin:0;padding:0}
+ #content #schedules-list .application-message:empty {display:none}
+ #content #schedules-list .cell-range-status {min-height:24px;padding:3px 8px!important}
+}
+@media screen and (pointer:coarse) {
+ #content #schedules-list .schedule-sheet td,
+ #content #schedules-list td :is(input:not([type="checkbox"]),button) {min-height:24px;height:24px}
+ #content #schedules-list td input[type="checkbox"] {width:20px;height:20px}
+}
