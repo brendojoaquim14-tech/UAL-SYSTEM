@@ -191,7 +191,19 @@ html[data-theme=dark] .fiscal-sync-status{background:#253b2f;color:#d8ebdf}
  #content .mechanical-calendar .sector-meta-3 {min-width:56px}
  #content .mechanical-calendar .sector-meta-5 {min-width:65px}
  #content .mechanical-calendar :is(.mechanical-monitoring,.mechanical-observation) {min-width:66px;overflow-wrap:anywhere}
- #content .mechanical-calendar .week-note-edit {height:15px;min-height:15px;margin:0;padding:0 3px!important;line-height:13px}
+ #content .mechanical-calendar tbody :is(th,td) {
+  height:17px;padding:0 3px;vertical-align:middle;
+ }
+ #content .mechanical-calendar .sector-meta {white-space:nowrap;max-width:none}
+ #content .mechanical-calendar .mechanical-day-cell {max-width:none}
+ #content .mechanical-calendar .day-products-first {display:flex;align-items:center;gap:3px}
+ #content .mechanical-calendar .calendar-product {white-space:nowrap}
+ #content .mechanical-calendar .day-products-first:has([aria-expanded="false"]) + .day-products-more {display:none}
+ #content .mechanical-calendar .day-products-toggle {
+  box-sizing:border-box;flex:none;min-width:18px;height:15px;min-height:15px;margin:0;
+  padding:0 3px;border-radius:3px;font-family:inherit;font-size:10px;line-height:13px;
+ }
+ #content .mechanical-calendar .week-note-edit {display:inline-block;vertical-align:middle;height:15px;min-height:15px;margin:0;padding:0 3px!important;line-height:13px}
 }
 @media screen and (pointer:coarse) {
  #content .mechanical-calendar .week-note-edit {min-height:24px}
