@@ -1,3 +1,4 @@
+import {productionStore, initializeProduction} from './production.mjs';
 import {createFiscalStore,migrateFiscalReferences} from './fiscal-store.mjs';
 import {createMechanicalStore} from './mechanical-store.mjs';
 import {createScheduleStore,migrateSchedules} from './schedules.mjs';
@@ -33,6 +34,7 @@ export function createDatabase(pool){
   finally{client.release()}
  }
  return {
+  ...productionStore(transaction),
   ...createAccessStore(transaction),
   ...createFiscalStore(transaction),
   ...createOperationsStore(transaction),
@@ -95,6 +97,7 @@ export function createDatabase(pool){
     await client.query(readFileSync(new URL('./family-schema.sql',import.meta.url),'utf8'));
     await client.query(readFileSync(new URL('./fiscal-schema.sql',import.meta.url),'utf8'));
     await migrateFiscalReferences(client);
+    await initializeProduction(client, process.env.UAL_PRODUCTION_CREW_SEED);
     const applied=await client.query('SELECT id FROM migrations WHERE id=1');
     if(!applied.rowCount){
      const seed=JSON.parse(readFileSync(new URL('../data/seed.json',import.meta.url),'utf8'));

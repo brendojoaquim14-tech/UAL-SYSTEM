@@ -4,6 +4,8 @@ export const permissionGroups=[
  {label:'Áreas',path:['Campo','Cadastro','Áreas'],items:[['areas.view','Visualizar áreas e podas'],['areas.write','Cadastrar e editar áreas e podas']]},
  {label:'Métricas',path:['Campo','Cadastro','Métricas'],items:[['metrics.view','Visualizar métricas'],['metrics.write','Cadastrar e editar métricas']]},
  {label:'Fitossanitário',path:['Campo','Produção','Fitossanitário'],items:[['apps.view','Visualizar aplicações'],['apps.write','Cadastrar e editar aplicações']]},
+ {label:'Equipe de produção',path:['Campo','Cadastro','Equipe de produção'],items:[['crew.view','Consultar equipe'],['crew.write','Cadastrar e editar integrantes']]},
+ {label:'Apontamento de produção',path:['Campo','Produção','Apontamento de produção'],items:[['production.view','Consultar apontamentos'],['production.write','Lançar e editar produção']]},
  {label:'Pulverização mecânica',path:['Campo','Produção','Pulverização mecânica'],items:[['apps.view','Visualizar ordens (compartilhado com Fitossanitário)'],['apps.write','Configurar preparo (compartilhado com Fitossanitário)']]},
  {label:'Necessidade × Estoque',path:['Estoque','Necessidade × Estoque'],items:[['stock.view','Visualizar estoque e movimentos'],['stock.write','Contagens e baixas de estoque'],['planning.view','Comparar necessidade e estoque']]},
  {label:'Clientes',path:['Financeiro','Cadastros fiscais','Clientes'],items:[['fiscal.view','Consultar cadastros fiscais'],['fiscal.write','Cadastrar e editar']]},
