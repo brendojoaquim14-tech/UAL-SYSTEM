@@ -264,8 +264,29 @@ function home(){
 const caption=v=>({products:'Cadastro de produtos',areas:'Cadastro de áreas',prunings:'Podas por área e ciclo',apps:'Fitossanitário',users:'Usuários e permissões',audit:'Log de alterações'}[v]);
 function areaName(id){const d=db.areas.find(r=>r.id==id)?.data;return d?'Latada '+d[0]+' · '+d[1]+' · '+d[3]:''}
 function prodName(id){const r=productIndex.get(Number(id))||db.products.find(r=>r.id==id);return r?doseLabel(r):''}
-function headers(){if(view==='users')return ['Usuário','Nome','Perfil','Situação do perfil'];if(view==='audit')return ['Data (UTC)','Usuário','Ação','Cadastro','Registro','Antes','Depois'];if(view==='apps')return ['Data','Área / parcela','Produto','Responsável','Observações','Ciclo','DAP / DT','Unid.','Calda (L/ha)','Dose/ha','Dose/100L','Dose','Forma','Situação','Métrica','Realização'];return [...(view==='products'?['Código']:[]),...(view==='areas'?[...fields.areas.slice(0,4),...cycles().map(c=>'Data de poda '+c)]:fields[view])]}
-function values(r){if(view==='users')return [r.name,r.display_name||r.name,r.role,r.active?'Ativo':'Inativo'];if(view==='audit')return [r.at,r.actor,r.action,r.entity,r.record,detail(r.previous,r.entity),detail(r.current,r.entity)];if(view==='products')return [r.product_code||code(r.id),...r.data];if(view==='areas')return [...r.data.slice(0,4),...cycles().map(c=>date(pruningFor(r.id,c)?.data[2]))];if(view==='prunings')return [areaName(r.data[0]),r.data[1],date(r.data[2])];return [date(r.data[0]),areaName(r.data[1]),prodName(r.data[2]),...r.data.slice(3,5),r.data[5]||'A conferir',r.schedule?.dap??'',r.schedule?.unit||'',r.schedule?.volume||'',r.schedule?.doseHa||'',r.schedule?.dose100||'',r.schedule?.dose||'',r.schedule?.form||'',r.schedule?.situation||'',r.schedule?.metricName||'',r.data[6]||'A conferir']}
+let matrixAreas, matrixPrunings, matrices;
+function areaMatrices(){
+ if(matrixAreas===db.areas && matrixPrunings===db.prunings && matrices)return matrices;
+ const areas=new Map(db.areas.map(a=>[String(a.id),a.data])),groups=new Map();
+ const normalize=v=>String(v??'').trim().replace(/\s+/g,' ').toLocaleUpperCase('pt-BR');
+ matrices=new Map();
+ for(const {data:[id,cycle,day]} of db.prunings){
+  const area=areas.get(String(id));
+  if(!area||!day||!area[3])continue;
+  const key=JSON.stringify([normalize(area[0]),cycle,day,normalize(area[3])]);
+  if(!groups.has(key))groups.set(key,{latada:area[0],valves:new Set(),members:[]});
+  const group=groups.get(key);
+  group.valves.add(normalize(area[1]));
+  group.members.push(id+'|'+cycle);
+ }
+ for(const {latada,valves,members} of groups.values()){
+  const label=latada+'-'+[...valves].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})).join('/');
+  for(const key of members)matrices.set(key,label);
+ }
+ matrixAreas=db.areas;matrixPrunings=db.prunings;return matrices;
+}
+function headers(){if(view==='users')return ['Usuário','Nome','Perfil','Situação do perfil'];if(view==='audit')return ['Data (UTC)','Usuário','Ação','Cadastro','Registro','Antes','Depois'];if(view==='apps')return ['Data','Área / parcela','Produto','Responsável','Observações','Ciclo','DAP / DT','Unid.','Calda (L/ha)','Dose/ha','Dose/100L','Dose','Forma','Situação','Métrica','Realização'];return [...(view==='products'?['Código']:[]),...(view==='areas'?['Latada (área)',...fields.areas.slice(1,4),...cycles().flatMap(c=>['Data de poda '+c,'Matriz '+c])]:fields[view])]}
+function values(r){if(view==='users')return [r.name,r.display_name||r.name,r.role,r.active?'Ativo':'Inativo'];if(view==='audit')return [r.at,r.actor,r.action,r.entity,r.record,detail(r.previous,r.entity),detail(r.current,r.entity)];if(view==='products')return [r.product_code||code(r.id),...r.data];if(view==='areas')return [...r.data.slice(0,4),...cycles().flatMap(c=>[date(pruningFor(r.id,c)?.data[2]),areaMatrices().get(r.id+'|'+c)||''])];if(view==='prunings')return [areaName(r.data[0]),r.data[1],date(r.data[2])];return [date(r.data[0]),areaName(r.data[1]),prodName(r.data[2]),...r.data.slice(3,5),r.data[5]||'A conferir',r.schedule?.dap??'',r.schedule?.unit||'',r.schedule?.volume||'',r.schedule?.doseHa||'',r.schedule?.dose100||'',r.schedule?.dose||'',r.schedule?.form||'',r.schedule?.situation||'',r.schedule?.metricName||'',r.data[6]||'A conferir']}
 function detail(raw,entity){if(!raw)return '';const d=JSON.parse(raw),k={Produtos:'products','Áreas':'areas','Aplicações':'apps'}[entity];return Array.isArray(d)?d.map((v,i)=>(fields[k]?.[i]||['Usuário','Perfil'][i])+': '+(v??'')).join('\n'):JSON.stringify(d,null,2)}
 const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function filtered(){return db[view].filter(r=>(view!=='products'||!productFamily||r.family_id===productFamily)&&(view!=='prunings'||cycles().includes(r.data[1]))&&(view!=='apps'||(!appArea||String(r.data[1])===appArea)&&(!appCycle||r.data[5]===appCycle))&&(!term||values(r).some(v=>fold(v).includes(fold(term)))))}
@@ -304,7 +325,7 @@ function pruningFor(area,cycle){return db.prunings.find(p=>String(p.data[0])===S
 function editArea(r){
  const d=r?.data||[],visibleCycles=cycles();
  const podas=visibleCycles.map(c=>pruningFor(r?.id,c));
- const html=fields.areas.slice(0,4).map((label,i)=>input(i,label,d[i]??'',i===2?'type="number" step="any" min="0.000001" required':'required maxlength="4000"')).join('')+
+ const html=fields.areas.slice(0,4).map((label,i)=>input(i,i===0?'Latada (área)':label,d[i]??'',i===2?'type="number" step="any" min="0.000001" required':'required maxlength="4000"')).join('')+
  visibleCycles.map((c,i)=>input('poda'+i,'Data de poda '+c+' (segunda-feira)',podas[i]?.data[2]||'',pruningDateAttrs)).join('');
  dialog(r?'Editar área':'Nova área',html,b=>api('areas',{
   id:r?.id,version:r?.version,data:[b[0].trim(),b[1].trim(),Number(b[2]),b[3].trim(),d[4]||''],
