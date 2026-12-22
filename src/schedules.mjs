@@ -8,8 +8,7 @@ const conflict=()=>deny('Registro atualizado em outra sessão. Reabra a programa
 async function actor(c,uid){const u=(await c.query('SELECT u.id,u.name,p.active,p.permissions,p.system_admin FROM users u JOIN profiles p ON p.id=u.profile_id WHERE u.id=$1',[uid])).rows[0];if(!u?.active||!can(u,'apps.write'))deny('Seu perfil não permite esta operação.',403);return u;}
 const audit=(c,u,action,id,before,after)=>c.query('INSERT INTO audit(actor,action,entity,record,previous,current) VALUES($1,$2,$3,$4,$5,$6)',[u.name,action,'Programações fitossanitárias',id,before?JSON.stringify(before):null,JSON.stringify(after)]);
 
-export function createScheduleStore(transaction){return {
- async createSchedule(b,uid){return transaction(async c=>{
+async function createAreaSchedule(c,b,uid){
   const user=await actor(c,uid);
   if(!['metrics.view','areas.view','products.view'].every(p=>can(user,p)))deny('Seu perfil não permite aplicar métricas.',403);
   const metric=(await c.query('SELECT * FROM metrics WHERE id=$1 FOR SHARE',[b.metricId])).rows[0];
@@ -59,8 +58,17 @@ export function createScheduleStore(transaction){return {
   }
   await audit(c,user,'Inclusão',schedule.id,null,{...snapshot,workYear:year,cycle:b.cycle});
   return {id:schedule.id,count:selection.length};
+ }
+export function createScheduleStore(transaction){return {
+ async createSchedule(b,uid){return transaction(async c=>{
+  if(b.latada===undefined)return createAreaSchedule(c,b,uid);
+  const areas=(await c.query("SELECT id FROM areas WHERE data::jsonb->>0=$1 ORDER BY id FOR SHARE",[String(b.latada)])).rows;
+  const dates=b.areaDates||{};
+  if(!areas.length||areas.length!==Object.keys(dates).length||areas.some(a=>!dateOK(dates[a.id])))deny('Confira a data de poda de cada válvula da latada neste ciclo.');
+  const ids=[];
+  for(const a of areas){const result=await createAreaSchedule(c,{...b,areaId:a.id,baseDate:dates[a.id]},uid);ids.push(result.id);}
+  return {ids};
  })},
-
  async setScheduleApplication(b,uid){return transaction(async c=>{
   const user=await actor(c,uid);
   const keys=['doseHa','dose100','volume','unitPrice'];
