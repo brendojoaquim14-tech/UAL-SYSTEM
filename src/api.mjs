@@ -30,6 +30,7 @@ const roles=['Administrador','Operador','Consulta'];
 const labels={products:'Produtos',areas:'Áreas',apps:'Aplicações',prunings:'Podas'};
 const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
 function dateOK(s){return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
+function mondayPruning(value){if(value && new Date(value+'T00:00:00Z').getUTCDay()!==1)fail('A data de poda deve ser uma segunda-feira.');}
 async function api(req,db,secure){
 
  const q=(s,...v)=>v.length?db.prepare(s).bind(...v):db.prepare(s);
@@ -89,15 +90,21 @@ async function api(req,db,secure){
  if(action==='apps'&&Array.isArray(b.data)&&b.data.length===6)b.data.push('Realizado');
  const d=b.data;if(!Array.isArray(d)||d.length!==fields[action].length||d.some(v=>v!=null&&!['number','string'].includes(typeof v)||String(v??'').length>4000)||!String(d[0]??'').trim())fail('Revise os campos obrigatórios.');
  if(action==='prunings'){
+ mondayPruning(d[2]);
  if(!Number.isSafeInteger(Number(d[0]))||Number(d[0])<1)fail('Selecione uma área cadastrada.');d[0]=String(Number(d[0]));
  if(!/^\d{4}\.[12]$/.test(String(d[1]))||!dateOK(d[2]))fail('Informe um ciclo válido e a data de poda.');
  if(!await q('SELECT id FROM areas WHERE id=?',d[0]).first())fail('Selecione uma área cadastrada.');
  if(b.id){const old=await q('SELECT data FROM prunings WHERE id=?',b.id).first();if(!old)fail('Poda inexistente.');const previous=JSON.parse(old.data);if(String(previous[0])!==String(d[0])||previous[1]!==d[1])fail('Área e ciclo da poda não podem ser alterados.');}
  }
  if(action==='areas'&&(!d[1]||!d[3]||!(Number(d[2])>0)||(d[4]&&!dateOK(d[4]))))fail('Revise os dados da área.');
+ if(action==='areas'&&d[4]&&new Date(d[4]+'T00:00:00Z').getUTCDay()!==1){
+  const previous=b.id&&await q('SELECT data FROM areas WHERE id=?',b.id).first();
+  if(!previous||JSON.parse(previous.data)[4]!==d[4])mondayPruning(d[4]);
+ }
  if(action==='areas'&&b.prunings!==undefined){
  if(!Array.isArray(b.prunings)||b.prunings.length!==4||new Set(b.prunings.map(p=>p?.cycle)).size!==4||
  b.prunings.some(p=>!p||!/^\d{4}\.[12]$/.test(p.cycle)||typeof p.date!=='string'||(p.date&&!dateOK(p.date))||!Number.isInteger(p.version)||p.version<0))fail('Revise as datas de poda por ciclo.');
+ for(const pruning of b.prunings)mondayPruning(pruning.date);
  await db.saveAreaWithPrunings({id:b.id,version:b.version,data:d,prunings:b.prunings,actor:me.name});
  return out({});
  }

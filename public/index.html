@@ -299,12 +299,13 @@ function input(key,label,val='',attrs=''){return '<label>'+esc(label)+'<input na
 function select(key,label,options,val){return '<label>'+label+'<select required name="'+key+'"><option data-ui value="">Selecione</option>'+options.map(([id,s])=>'<option '+(['reference','payable-status','6','17','5'].includes(String(key))||id==='all'?'data-ui ':'')+'value="'+esc(id)+'" '+(String(id)===String(val)?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label>'}
 function dialog(title,html,save){modal.classList.toggle('product-dialog',view==='products'&&!title.includes('senha'));modal.innerHTML='<form><h2>'+title+'</h2><div class="grid">'+html+'</div><div class="error" role="alert"></div><div class="foot"><button type="button" data-act="close">Cancelar</button><button type="submit" class="primary">Salvar</button></div></form>';modal.showModal();const unit=modal.querySelector('[name="5"]');if(modal.classList.contains('product-dialog')&&unit){unit.addEventListener('change',updateDoseLabel);updateDoseLabel();for(const key of ['13','14'])modal.querySelector('[name="'+key+'"]').readOnly=true;calculateProductDose();for(const key of ['3','4','5','7','12'])modal.querySelector('[name="'+key+'"]').addEventListener('input',calculateProductDose)}bindForm(modal.querySelector('form'),async b=>{await save(b);modal.close();await navigate(view)})}
 
+const pruningDateAttrs='type="date" min="0001-01-01" step="7" title="Selecione uma segunda-feira"';
 function pruningFor(area,cycle){return db.prunings.find(p=>String(p.data[0])===String(area)&&p.data[1]===cycle)}
 function editArea(r){
  const d=r?.data||[],visibleCycles=cycles();
  const podas=visibleCycles.map(c=>pruningFor(r?.id,c));
  const html=fields.areas.slice(0,4).map((label,i)=>input(i,label,d[i]??'',i===2?'type="number" step="any" min="0.000001" required':'required maxlength="4000"')).join('')+
- visibleCycles.map((c,i)=>input('poda'+i,'Data de poda '+c,podas[i]?.data[2]||'','type="date"')).join('');
+ visibleCycles.map((c,i)=>input('poda'+i,'Data de poda '+c+' (segunda-feira)',podas[i]?.data[2]||'',pruningDateAttrs)).join('');
  dialog(r?'Editar área':'Nova área',html,b=>api('areas',{
   id:r?.id,version:r?.version,data:[b[0].trim(),b[1].trim(),Number(b[2]),b[3].trim(),d[4]||''],
   prunings:visibleCycles.map((cycle,i)=>({cycle,date:b['poda'+i],version:podas[i]?.version||0}))
@@ -317,7 +318,7 @@ function edit(id){const r=db[view].find(x=>x.id===id),parent=view==='products'&&
  if(view==='prunings'){
   if(i===0)return select(i,label,db.areas.map(x=>[x.id,areaName(x.id)]),d[i]).replace('<select required','<select '+(r?'disabled':'required'));
   if(i===1)return select(i,label,[...new Set([...cycles(),...(d[i]?[d[i]]:[])])].map(x=>[x,x]),d[i]).replace('<select required','<select '+(r?'disabled':'required'));
-  return input(i,label,d[i]||'','type="date" required');
+  return input(i,label+' (segunda-feira)',d[i]||'',pruningDateAttrs+' required');
  }
  if(view==='apps'&&i===6)return select(i,label,[['Realizado','Realizado'],['Não realizado','Não realizado']],d[i]||(!r?'Realizado':''));
  if(view==='apps'&&i===5)return select(i,label,[...new Set([...cycles(),...(d[i]?[d[i]]:[])])].map(x=>[x,x]),d[i])+'<small>Selecione o ciclo agrícola da aplicação, independentemente do ano da data.</small>';
