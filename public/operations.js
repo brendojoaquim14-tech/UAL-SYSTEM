@@ -154,7 +154,7 @@ function scheduleReceiptPayments(issued,total,days,previous){
   totalCents:base+(i===days.length-1?total%days.length:0),boleto:previous[i]?.boleto===true
  }));
 }
-async function invoiceDetail(id){try{
+async function invoiceDetail(id,returnToList=invoicesPage){try{
  const r=await api('invoice?id='+id);if(view!=='invoices')return;const d=r.document,edit=r.status==='Pendente'&&allowed('invoices.write');let plan=structuredClone(r.payment_plan?.installments||d.installments),reason=r.payment_plan?.reason||'';
  if(!plan.length)plan=[{number:'001',due:'',totalCents:d.totalCents}];
  const originalPlan=structuredClone(plan);
@@ -190,7 +190,7 @@ async function invoiceDetail(id){try{
   }else if(key==='boleto')el.oninput=()=>{row.boleto=el.checked;$('#payment-method-'+el.dataset.plan).textContent=receiptPaymentMethod(row.boleto)};
   else el.oninput=()=>{row[key]=el.value;if(key==='due')$('#receipt-terms').value=matchingReceiptTerm(d.issued,plan)};
  }for(const b of document.querySelectorAll('[data-remove-plan]'))b.onclick=()=>{plan.splice(Number(b.dataset.removePlan),1);renderPlan()};}
- renderPlan();$('#invoice-back').onclick=invoicesPage;bindInvoiceTranslations(r,d);if(!edit)return; 
+ renderPlan();$('#invoice-back').onclick=returnToList;bindInvoiceTranslations(r,d);if(!edit)return; 
  function updateSchedule(){
   const days=receiptPaymentTerms.get($('#receipt-terms').value);
   const error=$('#invoice-form .error');
@@ -202,7 +202,7 @@ async function invoiceDetail(id){try{
  $('#receipt-recalculate').onclick=updateSchedule;
  $('#invoice-form').onsubmit=async e=>{e.preventDefault();const confirmEntry=e.submitter?.value==='confirm';if(confirmEntry&&!confirm('Confirmar a entrada e criar '+plan.length+' conta(s) a pagar?'))return;const buttons=[...e.currentTarget.querySelectorAll('[type="submit"]')];buttons.forEach(b=>b.disabled=true);try{
   const selectedType=$('[name="receipt-note-type"]')?.value;
-  await api('invoice',{id:r.id,version:r.version,...(classify&&selectedType&&selectedType!==currentType?{noteType:selectedType}:{}),confirm:confirmEntry,mappings:Object.fromEntries(d.items.map(i=>[i.line,Number($('[name="map-'+i.line+'"]').value)||null])),conversions:Object.fromEntries(d.items.map(i=>[i.line,{generate:$('[name="generate-'+i.line+'"]').checked,unit:receiptUnitValue($('[name="unit-'+i.line+'"]').value,r.stock_conversions[i.line]?.unit||r.stockUnits[$('[name="map-'+i.line+'"]').value]||i.unit),factor:Number($('[name="entry-'+i.line+'"]').dataset.factor)||null}])),paymentPlan:plan,paymentReason:reason});await invoiceDetail(r.id);
+  await api('invoice',{id:r.id,version:r.version,...(classify&&selectedType&&selectedType!==currentType?{noteType:selectedType}:{}),confirm:confirmEntry,mappings:Object.fromEntries(d.items.map(i=>[i.line,Number($('[name="map-'+i.line+'"]').value)||null])),conversions:Object.fromEntries(d.items.map(i=>[i.line,{generate:$('[name="generate-'+i.line+'"]').checked,unit:receiptUnitValue($('[name="unit-'+i.line+'"]').value,r.stock_conversions[i.line]?.unit||r.stockUnits[$('[name="map-'+i.line+'"]').value]||i.unit),factor:Number($('[name="entry-'+i.line+'"]').dataset.factor)||null}])),paymentPlan:plan,paymentReason:reason});await invoiceDetail(r.id,returnToList);
  }catch(error){$('#invoice-form .error').textContent=error.message}finally{buttons.forEach(b=>b.disabled=false)}};
  }catch(e){alert(e.message)}}
 function payablesPage(){

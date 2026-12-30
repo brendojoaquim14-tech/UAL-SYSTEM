@@ -136,4 +136,4 @@ async function linkFieldFiscal(productId){
  }catch(error){alert(error.message)}
 }
 
-async function receiveFiscalNote(id,button){button.disabled=true;try{const entry=await api('fiscal-entry',{id});if(modal.open)modal.close();await navigate('invoices');await invoiceDetail(entry.id);}catch(error){alert(error.message)}finally{if(button.isConnected)button.disabled=false;}}
+async function receiveFiscalNote(id,button){button.disabled=true;try{const entry=await api('fiscal-entry',{id});if(modal.open)modal.close();await navigate('invoices');await invoiceDetail(entry.id,()=>navigate('fiscal'));}catch(error){alert(error.message)}finally{if(button.isConnected)button.disabled=false;}}
