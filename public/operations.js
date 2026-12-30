@@ -163,9 +163,9 @@ async function invoiceDetail(id,returnToList=invoicesPage){try{
  const currentType=r.note_type||'Não classificada';
  const classify=edit&&allowed('fiscal.write')&&!r.has_classification;
  const typeField=classify?select('receipt-note-type','Tipo de nota',noteTypeOptions,currentType):info('Tipo de nota',noteTypeLabel(currentType));
- const summary='<header class="receipt-header"><h2 class="receipt-heading">Conferir entrada da nota fiscal</h2><button type="button" id="invoice-back">← Voltar para listagem</button>'+
+ const summary='<header class="receipt-header"><h2 class="receipt-heading">Conferir entrada da nota fiscal</h2><button type="button" id="invoice-back" title="Voltar para listagem" aria-label="Voltar para listagem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5 3 12l7 7M3 12h12a6 6 0 0 1 6 6"/></svg><span>Voltar</span></button>'+
   '<div class="receipt-supplier">'+info('Fornecedor informado na nota',d.supplierName)+info('CPF/CNPJ',fiscalDocument(d.supplierDocument))+'</div><div class="receipt-facts">'+info('Emissão',date(d.issued))+info('Total',currency(d.totalCents))+info('Situação',r.status)+typeField+'</div>'+
-  '<a class="receipt-xml" aria-label="Baixar XML original" href="/api/invoice-xml?id='+r.id+'" download>↓ XML</a>'+
+  '<a class="receipt-xml" aria-label="Baixar XML original" href="/api/invoice-xml?id='+r.id+'" download title="Baixar XML original"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 11v7m-3-3 3 3 3-3"/></svg><span>XML</span></a>'+
   '<div class="receipt-identifiers">'+info('Destinatário',fiscalDocument(d.recipientDocument))+info('Chave de acesso',d.key)+'</div></header>';
  const items=miniTable(['Descrição original','Unidade','Quantidade','Valor unitário','Total','Produto UAL','Unidade de estoque','Entrada no estoque','Gerar estoque'],d.items.map(i=>{
   const selected=r.mappings[i.line];

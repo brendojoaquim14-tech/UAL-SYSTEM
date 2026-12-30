@@ -268,3 +268,38 @@ html[data-theme=dark] #invoice-form :is(.receipt-items,#invoice-plan) th {backgr
  #invoice-form > .foot .actions {width:100%;margin:0}
  #invoice-form > .foot button {flex:1;height:auto;min-height:40px}
 }
+
+/* Conferência compacta, com hierarquia centralizada e ações gráficas. */
+#invoice-form {max-width:1480px;margin-inline:auto}
+#invoice-form .receipt-header {grid-template-columns:minmax(90px,1fr) auto minmax(90px,1fr);gap:12px 16px;padding:14px;margin-bottom:16px}
+#invoice-form .receipt-heading {grid-area:1/2;text-align:center;font-size:18px}
+#invoice-form .receipt-header #invoice-back {grid-area:1/1;justify-self:start}
+#invoice-form .receipt-header .receipt-xml {grid-area:1/3;justify-self:end;color:#08663d;background:#eef6f1}
+#invoice-form .receipt-header :is(#invoice-back,.receipt-xml) {gap:7px;font-size:13px;font-weight:600;height:34px;padding:0 10px}
+#invoice-form .receipt-header :is(#invoice-back,.receipt-xml):hover {background:#e0eee5;border-color:#83ad94}
+#invoice-form .receipt-header svg {flex-shrink:0}
+#invoice-form .receipt-supplier {padding:10px 12px;justify-content:space-between;gap:8px 24px}
+#invoice-form .receipt-facts {grid-template-columns:repeat(3,minmax(0,1fr)) minmax(160px,1.3fr);gap:10px 20px}
+#invoice-form .receipt-facts strong {min-height:30px}
+#invoice-form .receipt-facts select {height:30px;padding:3px 8px}
+#invoice-form .receipt-identifiers {padding-top:10px;grid-template-columns:minmax(150px,.75fr) minmax(0,3fr)}
+#invoice-form .receipt-identifiers strong {font-size:13px}
+#invoice-form .receipt-items {margin-bottom:14px}
+#invoice-form :is(.receipt-items,.receipt-payment) h2 {font-size:16px;margin-bottom:10px}
+#invoice-form :is(.receipt-items,#invoice-plan) :is(th,td) {padding:4px 7px;font-size:13px}
+#invoice-form :is(.receipt-items,#invoice-plan) td :is(input:not([type=checkbox]),select,button) {height:28px!important;min-height:28px;line-height:18px}
+#invoice-form .receipt-payment {padding-top:14px}
+#invoice-form .receipt-payment-controls {gap:8px;margin-bottom:10px}
+#invoice-form .receipt-payment-controls :is(select,button) {height:34px;font-size:13px;padding:5px 10px}
+#invoice-form .receipt-payment-terms {font-size:13px;gap:3px}
+#invoice-form #plan-sum {margin-top:8px;padding:6px 0;font-size:14px}
+#invoice-form > .foot {margin-top:10px;padding-top:12px}
+#invoice-form > .foot button {height:36px;padding:6px 14px;font-size:13px}
+html[data-theme=dark] #invoice-form .receipt-header .receipt-xml {background:#263b30;color:#d7eddf}
+@media(max-width:700px){
+ #invoice-form .receipt-heading {grid-area:1/1/2/4;font-size:16px}
+ #invoice-form .receipt-header #invoice-back {grid-area:2/1}
+ #invoice-form .receipt-header .receipt-xml {grid-area:2/3}
+ #invoice-form .receipt-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #invoice-form .receipt-identifiers {grid-template-columns:minmax(0,1fr)}
+}
