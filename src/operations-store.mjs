@@ -43,7 +43,8 @@ export function createOperationsStore(transaction){
     await audit(c,user,'Classificação','Notas de entrada',old.id,{noteType:before},{noteType:b.noteType});
    }
    if(!b.mappings||typeof b.mappings!=='object'||Array.isArray(b.mappings))deny('Revise os vínculos dos produtos.');
-   const mappings={};for(const item of old.document.items){const id=b.mappings[item.line];if(id!=null&&(!Number.isSafeInteger(id)||!(await c.query('SELECT id FROM products WHERE id=$1',[id])).rows.length))deny('Selecione produtos cadastrados.');if(b.confirm&&!id)deny('Vincule todos os itens antes de confirmar.');mappings[item.line]=id||null;}
+   const service=old.document.model==='NFSE';
+   const mappings={};for(const item of service?[]:old.document.items){const id=b.mappings[item.line];if(id!=null&&(!Number.isSafeInteger(id)||!(await c.query('SELECT id FROM products WHERE id=$1',[id])).rows.length))deny('Selecione produtos cadastrados.');if(b.confirm&&!id)deny('Vincule todos os itens antes de confirmar.');mappings[item.line]=id||null;}
    const plan=b.paymentPlan;
    if(!Array.isArray(plan)||plan.length>120||(b.confirm&&!plan.length))deny('Informe as parcelas para pagamento.');
    for(const p of plan)if(!p||typeof p.number!=='string'||!p.number.trim()||p.number.length>60||!Number.isSafeInteger(p.totalCents)||p.totalCents<=0||(p.due!==''||b.confirm)&&!dateOK(p.due))deny('Confira o número, vencimento e valor de cada parcela.');
@@ -57,8 +58,8 @@ export function createOperationsStore(transaction){
    if(stockReason.length>2000||alreadyCounted&&stockReason.length<5)deny('Explique por que a mercadoria já está incluída na contagem.');
    const status=b.confirm?'Entrada dada':'Pendente';
    await c.query('UPDATE incoming_invoices SET mappings=$1,status=$2,version=version+1,confirmed_by=$3,confirmed_at=CASE WHEN $4 THEN now() ELSE NULL END WHERE id=$5',[JSON.stringify(mappings),status,b.confirm?user.name:null,!!b.confirm,b.id]);
-   if(b.confirm)for(const item of old.document.items)await c.query('INSERT INTO supplier_product_links(supplier_id,supplier_code,product_id) VALUES($1,$2,$3) ON CONFLICT(supplier_id,supplier_code) DO UPDATE SET product_id=EXCLUDED.product_id',[old.supplier_id,item.code,mappings[item.line]]);
-   if(b.confirm){
+   if(b.confirm&&!service)for(const item of old.document.items)await c.query('INSERT INTO supplier_product_links(supplier_id,supplier_code,product_id) VALUES($1,$2,$3) ON CONFLICT(supplier_id,supplier_code) DO UPDATE SET product_id=EXCLUDED.product_id',[old.supplier_id,item.code,mappings[item.line]]);
+   if(b.confirm&&!service){
       conversions=await postReceipt(c,old,old.document,mappings,conversions,user,alreadyCounted);
       for(const item of old.document.items)await c.query('UPDATE fiscal_products SET stock_product_id=$1,version=version+1 WHERE issuer=$2 AND source_code=$3 AND stock_product_id IS DISTINCT FROM $1',[await familyId(c,mappings[item.line]),old.document.supplierDocument,item.code]);
     }
@@ -89,3 +90,4 @@ export function createOperationsStore(transaction){
   })}
  };
 }
+

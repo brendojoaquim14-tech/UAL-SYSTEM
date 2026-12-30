@@ -1,3 +1,4 @@
+import {runNfseSync} from './nfse.mjs';
 import {can,deny} from './access.mjs';
 import {openCertificate,readCertificate,openAutomationPassword,fiscalVaultReady} from './fiscal-certificate.mjs';
 import {fetchDistribution} from './fiscal-distribution.mjs';
@@ -84,8 +85,10 @@ export function startFiscalWorker(db){
    active=(async()=>{
     const state=await automaticFiscalStatus(db);
     if(!state.enabled)return;
+    const nfseOwner=await query(db)('SELECT configured_by FROM fiscal_automation WHERE id=1 AND enabled').first();
+    if(nfseOwner?.configured_by)await runNfseSync(db,nfseOwner.configured_by);
     const until=Math.max(Date.parse(state.next_at)||0,Date.parse(state.lease_until)||0);
-    if(until>Date.now()){delay=Math.min(3600000,until-Date.now()+2000);return;}
+    if(until>Date.now()){delay=Math.min(60000,until-Date.now()+2000);return;}
     const owner=await query(db)('SELECT configured_by FROM fiscal_automation WHERE id=1 AND enabled').first();
     if(owner?.configured_by){const result=await runManualFiscalSync(db,owner.configured_by,{automatic:true});if(result.more)delay=5000;}
    })();
@@ -96,3 +99,4 @@ export function startFiscalWorker(db){
  schedule(5000);
  return async()=>{stopped=true;clearTimeout(timer);await active;};
 }
+

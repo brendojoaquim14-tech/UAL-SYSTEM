@@ -24,7 +24,7 @@ async function fiscalPage(refresh=false){
  $('#fiscal-clear').onclick=()=>{fiscalNoteType='';fiscalTerm='';fiscalAvailability='ready';fiscalMonth='';fiscalYear=year;fiscalFrom=year+'-01-01';fiscalTo=year+'-12-31';fiscalPageIndex=0;fiscalPage()};
  if($('#fiscal-import'))$('#fiscal-import').onclick=fiscalImport;
  $('#fiscal-feedback').textContent=data.total+' nota(s) encontrada(s) no período '+(fiscalFrom?date(fiscalFrom):'sem início')+' a '+(fiscalTo?date(fiscalTo):'sem fim')+'.';
- $('#fiscal-result').innerHTML=miniTable(['Emissão','Número','Série','Fornecedor','Valor','CPF/CNPJ','Tipo de nota','Disponibilidade','Ação'],data.rows.map(r=>{const d=r.document;return '<tr>'+cells([date(d.issued),d.number,d.series,compactSupplier(d.supplierName),fiscalMoney(d.totalCents),fiscalDocument(d.supplierDocument),noteTypeLabel(r.note_type||d.noteType||'Não classificada'),(d.cancelled||d.sefazStatus==='2'?'Cancelada · ':'')+(d.purpose==='4'?'Devolução · ':r.has_return?'Com devolução · ':'')+(r.complete?'XML disponível':'Resumo')])+'<td><button data-fiscal-open="'+r.id+'">Ver nota</button>'+(r.received?'<span class="field-note">Entrada confirmada</span>':r.complete&&!d.cancelled&&d.sefazStatus!=='2'&&allowed('invoices.write')&&allowed('invoices.view')&&allowed('fiscal.write')?'<button class="primary" data-fiscal-receive="'+r.id+'">Receber</button>':!r.complete&&!d.cancelled&&d.sefazStatus!=='2'?'<span class="field-note" title="O portal recebeu os dados gerais da nota. O XML completo traz os produtos e quantidades para conferir a entrada.">Aguarda XML com os itens</span>':'')+'</td></tr>'}))+(!data.rows.length?'<p class="empty">Nenhuma nota encontrada.</p>':'')+'<div class="foot fiscal-list-footer">'+(data.total>100?'<div class="fiscal-pagination"><button id="fiscal-prev" '+(data.page===0?'disabled':'')+'>Anterior</button><span>Página '+(data.page+1)+'</span><button id="fiscal-next" '+((data.page+1)*100>=data.total?'disabled':'')+'>Próxima</button></div>':'')+'<button id="fiscal-export" class="excel-export" aria-label="Exportar XLSX" title="Exportar notas filtradas (XLSX)"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><rect x="11" y="3" width="19" height="26" rx="2" fill="#21a366"/><path d="M18 3h10a2 2 0 0 1 2 2v11H18z" fill="#33c481"/><path d="M18 11h10M18 16h10M18 21h10M23 6v20" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="2" y="8" width="18" height="18" rx="2" fill="#107c41"/><path d="m7 12 7 10m0-10L7 22" stroke="white" stroke-width="2.4"/></svg></button></div>';
+ $('#fiscal-result').innerHTML=miniTable(['Emissão','Número','Série','Fornecedor','Valor','CPF/CNPJ','Tipo de nota','Disponibilidade','Ação'],data.rows.map(r=>{const d=r.document;return '<tr>'+cells([date(d.issued),(d.model==='NFSE'?'NFS-e ':'')+d.number,d.series,compactSupplier(d.supplierName),fiscalMoney(d.totalCents),fiscalDocument(d.supplierDocument),noteTypeLabel(r.note_type||d.noteType||'Não classificada'),(d.cancelled||d.sefazStatus==='2'?'Cancelada · ':'')+(d.purpose==='4'?'Devolução · ':r.has_return?'Com devolução · ':'')+(r.complete?'XML disponível':'Resumo')])+'<td><button data-fiscal-open="'+r.id+'">Ver nota</button>'+(r.received?'<span class="field-note">Entrada confirmada</span>':r.complete&&!d.cancelled&&d.sefazStatus!=='2'&&allowed('invoices.write')&&allowed('invoices.view')&&allowed('fiscal.write')?'<button class="primary" data-fiscal-receive="'+r.id+'">Receber</button>':!r.complete&&!d.cancelled&&d.sefazStatus!=='2'?'<span class="field-note" title="O portal recebeu os dados gerais da nota. O XML completo traz os produtos e quantidades para conferir a entrada.">Aguarda XML com os itens</span>':'')+'</td></tr>'}))+(!data.rows.length?'<p class="empty">Nenhuma nota encontrada.</p>':'')+'<div class="foot fiscal-list-footer">'+(data.total>100?'<div class="fiscal-pagination"><button id="fiscal-prev" '+(data.page===0?'disabled':'')+'>Anterior</button><span>Página '+(data.page+1)+'</span><button id="fiscal-next" '+((data.page+1)*100>=data.total?'disabled':'')+'>Próxima</button></div>':'')+'<button id="fiscal-export" class="excel-export" aria-label="Exportar XLSX" title="Exportar notas filtradas (XLSX)"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><rect x="11" y="3" width="19" height="26" rx="2" fill="#21a366"/><path d="M18 3h10a2 2 0 0 1 2 2v11H18z" fill="#33c481"/><path d="M18 11h10M18 16h10M18 21h10M23 6v20" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="2" y="8" width="18" height="18" rx="2" fill="#107c41"/><path d="m7 12 7 10m0-10L7 22" stroke="white" stroke-width="2.4"/></svg></button></div>';
  $('#fiscal-export').onclick=fiscalExport;
  $('#fiscal-pdfs').onclick=async()=>{const button=$('#fiscal-pdfs');button.disabled=true;try{const response=await fetch('/api/fiscal-pdfs?'+new URLSearchParams({direction:'recebida',noteType:fiscalNoteType,availability:fiscalAvailability,q:fiscalTerm,from:fiscalFrom,to:fiscalTo}));if(!response.ok)throw Error((await response.json()).error||'Falha ao exportar');const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download='UAL-notas-PDF.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}catch(e){alert(e.message)}finally{button.disabled=false}};
  $('#fiscal-update').onclick=async()=>{
@@ -36,11 +36,13 @@ async function fiscalPage(refresh=false){
   try{
    if(allowed('fiscal.write')){
     const sync=await api('fiscal-sync',{});
+    const nfseMessage=sync.nfse?(sync.nfse.waiting?'NFS-e: consulta em espera.':('NFS-e: '+(sync.nfse.message||'Consulta concluída.')+' Novas notas: '+(sync.nfse.complete||0)+'.')):'';
     if(sync.waiting){
      const next=sync.nextAt&&new Date(sync.nextAt);
      message=next&&next>new Date()?'Consulta em espera. Próxima tentativa permitida às '+next.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Brasília).':'Já há uma consulta em andamento.';
     }else if(sync.status==='656'){message='SEFAZ 656: consulta bloqueada temporariamente. Nenhuma nota foi importada. O portal retomará a busca após o intervalo de uma hora.';}else if(sync.error){message=sync.message||'Falha na sincronização.';}
     else{message=(sync.message||'Consulta concluída.')+' XMLs completos: '+(sync.complete||0)+' · Resumos: '+(sync.summaries||0)+'.';}
+    message+='\n'+nfseMessage;
    }
   }catch(error){message='Falha ao atualizar: '+error.message;}
   if(!button.isConnected)return;
@@ -51,7 +53,7 @@ async function fiscalPage(refresh=false){
  };
 
  for(const button of document.querySelectorAll('[data-fiscal-receive]'))button.onclick=()=>receiveFiscalNote(Number(button.dataset.fiscalReceive),button);
- for(const b of document.querySelectorAll('[data-fiscal-open]'))b.onclick=()=>fiscalDetail(Number(b.dataset.fiscalOpen));if($('#fiscal-prev'))$('#fiscal-prev').onclick=()=>{fiscalPageIndex--;fiscalPage()};if($('#fiscal-next'))$('#fiscal-next').onclick=()=>{fiscalPageIndex++;fiscalPage()};$('#fiscal-feedback').insertAdjacentHTML('afterend',fiscalSyncStatus(data.sync||{}));
+ for(const b of document.querySelectorAll('[data-fiscal-open]'))b.onclick=()=>fiscalDetail(Number(b.dataset.fiscalOpen));if($('#fiscal-prev'))$('#fiscal-prev').onclick=()=>{fiscalPageIndex--;fiscalPage()};if($('#fiscal-next'))$('#fiscal-next').onclick=()=>{fiscalPageIndex++;fiscalPage()};$('#fiscal-feedback').insertAdjacentHTML('afterend',fiscalSyncStatus(data.sync||{})+nfseSyncStatus(data.nfse));
  }catch(e){if(ticket===fiscalTicket){if(refresh&&$('#fiscal-feedback'))$('#fiscal-feedback').textContent='Não foi possível atualizar: '+e.message;else $('#content').innerHTML='<p class="error">'+esc(e.message)+'</p>';}}
 }
 async function fiscalExport(){
@@ -78,16 +80,16 @@ async function fiscalDetail(id){try{
   '<p class="field-note">'+(r.complete?'Nenhum item listado.':'Aguarda XML completo para exibir produtos e quantidades.')+'</p>';
  const relations=fiscalRelationsHtml(r);
  modal.classList.add('product-dialog');
- modal.innerHTML='<article class="fiscal-note-sheet"><header class="fiscal-note-heading"><div><h2>NF-e '+esc(d.number)+' · '+esc(r.direction)+'</h2>'+
+ modal.innerHTML='<article class="fiscal-note-sheet"><header class="fiscal-note-heading"><div><h2>'+(d.model==='NFSE'?'NFS-e ':'NF-e ')+esc(d.number)+' · '+esc(r.direction)+'</h2>'+
   (d.nature?'<p data-record>'+esc(d.nature)+'</p>':'')+'</div><div class="fiscal-note-total"><small>Total da nota</small><strong>'+fiscalMoney(d.totalCents)+'</strong></div></header>'+
   '<dl class="fiscal-note-parties">'+property('Emitente',d.supplierName)+property('CPF/CNPJ do emitente',fiscalDocument(d.supplierDocument))+property('Destinatário',d.recipient?.xNome||d.recipientName)+property('CPF/CNPJ do destinatário',fiscalDocument(d.recipientDocument))+property('Emissão',d.issued?date(d.issued):'')+'</dl>'+
   (cancelled?'<p class="error">Cancelada na SEFAZ. Confira os movimentos de estoque já registrados.</p>':'')+
   (d.lastEvent?'<p class="muted">Último evento: '+esc(d.lastEvent.name)+' · '+esc(d.lastEvent.date)+'</p>':'')+
   (relations?'<section class="fiscal-note-section">'+relations+'</section>':'')+
-  '<section class="fiscal-note-section"><h3>Itens da nota</h3>'+itemTable+'</section>'+
+  '<section class="fiscal-note-section"><h3>'+(d.model==='NFSE'?'Serviço da NFS-e':'Itens da nota')+'</h3>'+itemTable+'</section>'+
   '<section class="fiscal-note-section fiscal-note-classification">'+select('noteType','Tipo de nota (classificação interna)', noteTypeOptions,r.note_type||d.noteType||'Não classificada')+
   (allowed('fiscal.write')?'<button id="fiscal-type-save">Salvar tipo</button>':'')+'</section>'+
-  '<footer class="fiscal-note-actions"><div><a class="fiscal-note-pdf" target="_blank" rel="noopener" href="/api/fiscal-pdf?id='+id+'">'+(r.complete?'Exportar DANFE em PDF':'Exportar resumo em PDF')+'</a>'+
+  '<footer class="fiscal-note-actions"><div><a class="fiscal-note-pdf" target="_blank" rel="noopener" href="/api/fiscal-pdf?id='+id+'">'+(d.model==='NFSE'?'Exportar DANFSe em PDF':r.complete?'Exportar DANFE em PDF':'Exportar resumo em PDF')+'</a>'+
   (r.complete?'<a class="fiscal-note-xml" href="/api/fiscal-xml?id='+id+'">↓ Baixar XML</a>':'')+'</div><div>'+
   (r.received?'<small>Entrada confirmada</small>':'')+(canReceive?'<button id="fiscal-entry">Receber</button>':'')+
   (r.direction==='emitida'&&r.complete&&allowed('fiscal.emit')?'<button id="fiscal-model">Usar como modelo</button>':'')+
@@ -137,3 +139,6 @@ async function linkFieldFiscal(productId){
 }
 
 async function receiveFiscalNote(id,button){button.disabled=true;try{const entry=await api('fiscal-entry',{id});if(modal.open)modal.close();await navigate('invoices');await invoiceDetail(entry.id,()=>navigate('fiscal'));}catch(error){alert(error.message)}finally{if(button.isConnected)button.disabled=false;}}
+
+
+function nfseSyncStatus(s){if(!s)return '';const next=s.next_at?new Date(s.next_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'';return '<p class="field-note fiscal-sync-status" role="status">'+esc('NFS-e / ADN · '+(s.last_message||'Consulta ainda não executada.')+(s.last_status?' · '+s.last_status:'')+(next?' · Próxima consulta: '+next:''))+'</p>';}

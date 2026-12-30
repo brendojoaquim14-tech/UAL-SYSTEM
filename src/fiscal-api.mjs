@@ -1,3 +1,4 @@
+import {runNfseSync,nfseStatus,nfsePdf} from './nfse.mjs';
 import {pdfZip} from './note-zip.mjs';
 import {notePdf,fiscalPdfName} from './note-pdf.mjs';
 import {productFamily} from './fiscal-families.mjs';
@@ -19,7 +20,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
 
  if(action==='fiscal-catalog-export'&&!post){const type=p.get('type')==='products'?'products':'parties',rows=type==='products'?await catalogProducts():(await q('SELECT * FROM fiscal_parties ORDER BY id').all()).results,file=await catalogWorkbook(rows,{type,q:(p.get('q')||'').slice(0,150),sort:p.get('sort'),family:p.get('family')||''});return new Response(new Uint8Array(file),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="UAL-Cadastro-'+type+'.xlsx"','Cache-Control':'no-store'}});}
  if(action==='fiscal-note-type'&&post)return out(await db.saveFiscalNoteType(b,me.id));
- if(action==='fiscal-pdf'&&!post){const r=await q('SELECT document,access_key,xml,xml IS NOT NULL AS complete FROM fiscal_documents WHERE id=?',Number(p.get('id'))).first();if(!r)deny('Nota não encontrada.',404);return new Response(await notePdf(r),{headers:{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+fiscalPdfName(r)+'"','Cache-Control':'no-store'}});}
+ if(action==='fiscal-pdf'&&!post){const r=await q('SELECT document,access_key,xml,xml IS NOT NULL AS complete FROM fiscal_documents WHERE id=?',Number(p.get('id'))).first();if(!r)deny('Nota não encontrada.',404);return new Response(r.document.model==='NFSE'?await nfsePdf(db,r.access_key):await notePdf(r),{headers:{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+fiscalPdfName(r)+'"','Cache-Control':'no-store'}});}
  if(action==='fiscal-numbering')return post?out(await db.saveFiscalNumbering(b,me.id)):out(await q('SELECT series,next_number,version FROM fiscal_issuance_settings WHERE id=1').first());
  if(action==='fiscal-parties')return post?out(await db.saveFiscalParty(b,me.id)):out((await q('SELECT * FROM fiscal_parties ORDER BY name').all()).results);
  if(action==='fiscal-products')return post?out(await db.saveFiscalProduct(b,me.id)):out(await catalogProducts());
@@ -57,6 +58,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
    const rows=(await q("SELECT access_key,document-'reference'-'fiscalItems'-'items' AS document,xml,xml IS NOT NULL AS complete FROM fiscal_documents"+where+" ORDER BY document->>'issued' DESC,id DESC LIMIT 501",direction,from,to,pattern,pattern).all()).results;
    if(rows.length>500)deny('Selecione um período menor: até 500 notas por exportação.');
    if(!rows.length)deny('Nenhuma nota encontrada nos filtros.');
+   for(const row of rows)if(row.document.model==='NFSE')row.pdf=await nfsePdf(db,row.access_key);
    return new Response(await pdfZip(rows),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="UAL-notas-PDF.zip"','Cache-Control':'no-store'}});
   }
   if(action==='fiscal-export'){
@@ -70,7 +72,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
   }
   const totals=await q("SELECT count(*)::integer AS total,COALESCE(sum((document->>'totalCents')::bigint),0)::text AS cents FROM fiscal_documents"+where,direction,from,to,pattern,pattern).first();
   const rows=(await q('SELECT id,access_key,direction,document,fiscal_effective_note_type(document,direction) AS note_type,source,incoming_id,xml IS NOT NULL AS complete,'+received+' AS received,'+relatedReturn+' AS has_return FROM fiscal_documents'+where+' ORDER BY document->>\'issued\' DESC,id DESC LIMIT 100 OFFSET ?',direction,from,to,pattern,pattern,page*100).all()).results;
-  return out({...totals,rows,page,sync:await automaticFiscalStatus(db)});
+  return out({...totals,rows,page,sync:await automaticFiscalStatus(db),nfse:await nfseStatus(db)});
  }
  if(action==='fiscal-xml'&&!post){const d=await q('SELECT access_key,xml FROM fiscal_documents WHERE id=?',Number(p.get('id'))).first();if(!d?.xml)deny('XML completo ainda não disponível.',404);return new Response(new Uint8Array(d.xml),{headers:{'Content-Type':'application/xml','Content-Disposition':'attachment; filename="'+d.access_key+'.xml"','Cache-Control':'no-store'}});}
  if(action==='fiscal-document'&&!post){
@@ -85,7 +87,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
   const d=await q('SELECT * FROM fiscal_documents WHERE id=?',b.id).first();if(!d||d.direction!=='recebida'||!d.xml)deny('Selecione uma nota recebida com XML completo.');
   if(d.document.cancelled||d.document.sefazStatus==='2')deny('Nota cancelada: revise o estoque já registrado antes de qualquer nova entrada.');
   let incoming=await q('SELECT id FROM incoming_invoices WHERE access_key=?',d.access_key).first();
-  if(!incoming){try{incoming=await db.importInvoice({file:Buffer.from(d.xml).toString('base64')},me.id)}catch(e){if(e.status!==409&&e.code!=='23505')throw e;incoming=await q('SELECT id FROM incoming_invoices WHERE access_key=?',d.access_key).first();if(!incoming)throw e;}}
+  if(!incoming){try{incoming=d.model==='NFSE'?await db.importServiceInvoice(d.id,me.id):await db.importInvoice({file:Buffer.from(d.xml).toString('base64')},me.id)}catch(e){if(e.status!==409&&e.code!=='23505')throw e;incoming=await q('SELECT id FROM incoming_invoices WHERE access_key=?',d.access_key).first();if(!incoming)throw e;}}
   await db.linkFiscalEntry(d.id,incoming.id,me.id);
   return out({id:incoming.id});
  }
@@ -97,6 +99,7 @@ export async function fiscalApi({action,req,db,me,b,post,out,q}){
   const pfx=b.file?Buffer.from(b.file,'base64'):openCertificate(existing.encrypted,b.password);
   try{const {metadata}=readCertificate(pfx,b.password),automaticPassword=b.automatic===true?sealAutomationPassword(b.password,metadata.fingerprint):null;return out(await db.saveFiscalCertificate(b.file?sealCertificate(pfx,b.password):existing.encrypted,metadata,me.id,automaticPassword));}finally{pfx.fill(0)}
  }
- if(action==='fiscal-sync'&&post){const result=await runManualFiscalSync(db,me.id);if(!result.enabled)deny('Habilite o uso do certificado em Financeiro / Cadastros fiscais / Certificado fiscal.');return out(result);}
+ if(action==='fiscal-sync'&&post){const nfse=await runNfseSync(db,me.id);let result;try{result=await runManualFiscalSync(db,me.id)}catch(e){result={error:true,message:e.message};}return out({...result,nfse});}
  deny('Operação fiscal não disponível.',405);
 }
+

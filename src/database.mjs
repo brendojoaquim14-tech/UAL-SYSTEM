@@ -1,3 +1,4 @@
+import {nfseStore} from './nfse.mjs';
 import {productionStore, initializeProduction} from './production.mjs';
 import {createFiscalStore,migrateFiscalReferences} from './fiscal-store.mjs';
 import {createMechanicalStore} from './mechanical-store.mjs';
@@ -34,6 +35,7 @@ export function createDatabase(pool){
   finally{client.release()}
  }
  return {
+  ...nfseStore(transaction),
   ...productionStore(transaction),
   ...createAccessStore(transaction),
   ...createFiscalStore(transaction),
@@ -96,6 +98,7 @@ export function createDatabase(pool){
     await client.query(readFileSync(new URL('./stock-schema.sql',import.meta.url),'utf8'));
     await client.query(readFileSync(new URL('./family-schema.sql',import.meta.url),'utf8'));
     await client.query(readFileSync(new URL('./fiscal-schema.sql',import.meta.url),'utf8'));
+    await client.query(readFileSync(new URL('./nfse-schema.sql',import.meta.url),'utf8'));
     await migrateFiscalReferences(client);
     await initializeProduction(client, process.env.UAL_PRODUCTION_CREW_SEED);
     const applied=await client.query('SELECT id FROM migrations WHERE id=1');
@@ -206,3 +209,4 @@ export function createDatabase(pool){
   }
  };
 }
+

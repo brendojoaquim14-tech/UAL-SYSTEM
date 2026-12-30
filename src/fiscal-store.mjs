@@ -52,7 +52,7 @@ export function createFiscalStore(transaction){
  const row=(await c.query('SELECT * FROM incoming_invoices WHERE id=$1 FOR UPDATE',[incomingId])).rows[0];
  if(!row||!d||row.access_key!==d.document.key)deny('Entrada incompatível.');
  if(d.document.cancelled||d.document.sefazStatus==='2')deny('Nota cancelada.');
- await c.query('UPDATE fiscal_documents SET incoming_id=$1 WHERE id=$2',[incomingId,id]);if(row.status!=='Pendente')return;
+ await c.query('UPDATE fiscal_documents SET incoming_id=$1 WHERE id=$2',[incomingId,id]);if(row.status!=='Pendente'||row.document.model==='NFSE')return;
  const links=(await c.query('SELECT * FROM fiscal_products WHERE issuer=$1 ORDER BY id FOR UPDATE',[d.document.supplierDocument])).rows;
  const mappings={...row.mappings},conversions={...row.stock_conversions};let changed=false;
  for(const item of row.document.items){
@@ -82,3 +82,4 @@ export function createFiscalStore(transaction){
  async reserveFiscalSync(uid){return transaction(async c=>{await actor(c,uid,'fiscal.write');const s=(await c.query('SELECT * FROM fiscal_sync WHERE id=1 FOR UPDATE')).rows[0];if(s.next_at&&new Date(s.next_at)>new Date())deny('Aguarde até '+new Date(s.next_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' para consultar novamente.',429);if(s.lease_until&&new Date(s.lease_until)>new Date())deny('Já existe uma consulta em andamento.',409);const token=randomUUID();await c.query("UPDATE fiscal_sync SET lease_until=now()+interval '10 minutes',lease_token=$1 WHERE id=1",[token]);return {...s,token};})}
  };
 }
+

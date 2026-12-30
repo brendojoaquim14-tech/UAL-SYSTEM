@@ -25,13 +25,14 @@ function summaryPdf(r){
 export function fiscalPdfName(row){
  const number=String(row.document.number||'').replace(/\D/g,'');
  const key=String(row.access_key).replace(/\D/g,'');
- return (row.complete?'DANFE':'Resumo')+'-'+number+'-'+key+'.pdf';
+ return (row.document.model==='NFSE'?'DANFSe':row.complete?'DANFE':'Resumo')+'-'+number+'-'+key+'.pdf';
 }
 
 function* inputRecords(rows){
  for(const row of rows){
   const record={name:fiscalPdfName(row)};
-  if(row.complete){
+  if(row.pdf){record.summary=Buffer.from(row.pdf).toString('base64');}
+  else if(row.complete){
    if(!row.xml?.length)throw Error('XML ausente ao gerar o DANFE.');
    record.xml=Buffer.from(row.xml).toString('utf8');
    record.cancelled=!!row.document.cancelled||row.document.sefazStatus==='2';
@@ -59,3 +60,4 @@ export async function renderFiscalFiles(rows,format){
 export function notePdf(row){
  return row.complete?renderFiscalFiles([row],'pdf'):summaryPdf(row);
 }
+
